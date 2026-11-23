@@ -1,0 +1,13 @@
+{
+  "name": "Digitaq Developer",
+  "shortName": "Developer",
+  "themeColor": "#5B33E8",
+  "loginText": "",
+  "bundleId": "digitaq-developer",
+  "version": "0.6.41",
+  "buildNumber": "1",
+  "serverUrl": "https://example.com",
+  "pushTopic": "com.example.developer",
+  "icon": "icon.png",
+  "features": { "photos": true, "videos": true, "posts": true, "chat": false, "board": true, "editor": true, "photoEdit": false, "phoneSync": false }
+}

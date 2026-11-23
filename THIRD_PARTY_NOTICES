@@ -1,0 +1,93 @@
+Third-party notices / 第三方组件说明
+
+Digitaq Developer includes the third-party components listed below. The project license is the Apache License 2.0 in LICENSE; the project copyright and notice are in NOTICE.
+
+本项目包含下列第三方组件。项目许可证为 LICENSE 中的 Apache License 2.0；项目版权和通知见 NOTICE。
+
+The complete third-party license texts are kept as separate files under `licenses/`. This file is the index of package versions, SPDX identifiers, attributions, and verification status; it intentionally does not duplicate those texts.
+
+第三方许可原文以独立文件保存在 `licenses/`。本文件只作包版本、SPDX 标识、归属和核对状态索引，不重复许可正文。
+
+## Component inventory / 组件清单
+
+| Component / 组件 | Version | SPDX license | Attribution / 归属 | Original text / 原文 | Status / 状态 |
+| --- | ---: | --- | --- | --- | --- |
+| `@hono/node-server` | 2.1.7 | MIT | Yusuke Wada and Hono contributors | `licenses/npm-hono-node-server-2.1.7-LICENSE` | Copied from the locked package license file / 已从锁定包许可文件复制 |
+| `agent-base` | 9.0.0 | MIT | Nathan Rajlich | `licenses/npm-agent-base-9.0.0-LICENSE` | Copied from the locked package license file / 已从锁定包许可文件复制 |
+| `argparse` | 3.0.4 | PSF-2.0 | Python Software Foundation (PSF); copyright notice covers 2001–2010 | `licenses/npm-argparse-3.0.4-LICENSE` | Copied from the locked package license file / 已从锁定包许可文件复制 |
+| `asn1.js` | 5.4.1 | MIT | Fedor Indutny | `licenses/npm-asn1.js-5.4.1-LICENSE` | Copied from the locked package license file / 已从锁定包许可文件复制 |
+| `bcryptjs` | 3.0.3 | BSD-3-Clause | Nevins Bartolomeo; Shane Girish; Daniel Wirtz and contributors | `licenses/npm-bcryptjs-3.0.3-LICENSE` | Copied from the locked package license file / 已从锁定包许可文件复制 |
+| `bn.js` | 4.12.5 | MIT | Fedor Indutny | `licenses/npm-bn.js-4.12.5-LICENSE` | Copied from the locked package license file / 已从锁定包许可文件复制 |
+| `buffer-equal-constant-time` | 1.0.1 | BSD-3-Clause | GoInstant Inc., a salesforce.com company | `licenses/npm-buffer-equal-constant-time-1.0.1-LICENSE.txt` | Copied from the locked package license file / 已从锁定包许可文件复制 |
+| `debug` | 4.4.3 | MIT | TJ Holowaychuk; Josh Junon | `licenses/npm-debug-4.4.3-LICENSE` | Copied from the locked package license file / 已从锁定包许可文件复制 |
+| `ecdsa-sig-formatter` | 1.0.11 | Apache-2.0 | D2L Corporation | `licenses/npm-ecdsa-sig-formatter-1.0.11-LICENSE` | Copied from the locked package license file / 已从锁定包许可文件复制 |
+| `entities` | 8.1.0 | BSD-2-Clause | Felix Böhm | `licenses/npm-entities-8.1.0-LICENSE` | Copied from the locked package license file / 已从锁定包许可文件复制 |
+| `hono` | 4.13.18 | MIT | Yusuke Wada and Hono contributors | `licenses/npm-hono-4.13.18-LICENSE` | Copied from the locked package license file / 已从锁定包许可文件复制 |
+| `http_ece` | 1.2.1 | MIT | Martin Thomson; Marco Castelluccio | `licenses/npm-http_ece-1.2.1-LICENSE` | The npm package ships no license file; text copied from the upstream repository LICENSE (github.com/martinthomson/encrypted-content-encoding) / 包内无许可文件，原文取自上游仓库 LICENSE |
+| `https-proxy-agent` | 9.1.0 | MIT | Nathan Rajlich | `licenses/npm-https-proxy-agent-9.1.0-LICENSE` | Copied from the locked package license file / 已从锁定包许可文件复制 |
+| `inherits` | 2.0.4 | ISC | Isaac Z. Schlueter | `licenses/npm-inherits-2.0.4-LICENSE` | Copied from the locked package license file / 已从锁定包许可文件复制 |
+| `jwa` | 2.0.1 | MIT | Brian J. Brennan | `licenses/npm-jwa-2.0.1-LICENSE` | Copied from the locked package license file / 已从锁定包许可文件复制 |
+| `jws` | 4.0.1 | MIT | Brian J. Brennan | `licenses/npm-jws-4.0.1-LICENSE` | Copied from the locked package license file / 已从锁定包许可文件复制 |
+| `linkify-it` | 6.1.0 | MIT | Vitaly Puzrin | `licenses/npm-linkify-it-6.1.0-LICENSE` | Copied from the locked package license file / 已从锁定包许可文件复制 |
+| `markdown-it` | 15.0.3 | MIT | Vitaly Puzrin; Alex Kocharin | `licenses/npm-markdown-it-15.0.3-LICENSE` | Copied from the locked package license file / 已从锁定包许可文件复制 |
+| `mdurl` | 2.1.0 | MIT | Vitaly Puzrin; Alex Kocharin; Joyent, Inc. and Node contributors | `licenses/npm-mdurl-2.1.0-LICENSE` | Copied from the locked package license file / 已从锁定包许可文件复制 |
+| `minimalistic-assert` | 1.0.1 | ISC | Calvin Metcalf | `licenses/npm-minimalistic-assert-1.0.1-LICENSE` | Copied from the locked package license file / 已从锁定包许可文件复制 |
+| `ms` | 2.1.3 | MIT | Vercel, Inc. | `licenses/npm-ms-2.1.3-license.md` | Copied from the locked package license file / 已从锁定包许可文件复制 |
+| `proxy-agent-negotiate` | 1.1.0 | MIT | Nathan Rajlich | `licenses/npm-proxy-agent-negotiate-1.1.0-LICENSE` | The npm package and its upstream directory ship no license file; package metadata declares MIT and the monorepo (TooTallNate/proxy-agents) uses the identical MIT text for its sibling packages, which is reproduced here / 包及上游目录均无许可文件；元数据声明 MIT，同仓库兄弟包使用相同 MIT 文本，此处照录 |
+| `punycode.js` | 2.3.1 | MIT | Mathias Bynens | `licenses/npm-punycode.js-2.3.1-LICENSE-MIT.txt` | Copied from the locked package license file / 已从锁定包许可文件复制 |
+| `safe-buffer` | 5.2.1 | MIT | Feross Aboukhadijeh | `licenses/npm-safe-buffer-5.2.1-LICENSE` | Copied from the locked package license file / 已从锁定包许可文件复制 |
+| `safer-buffer` | 2.1.2 | MIT | Nikita Skovoroda | `licenses/npm-safer-buffer-2.1.2-LICENSE` | Copied from the locked package license file / 已从锁定包许可文件复制 |
+| `uc.micro` | 3.0.0 | MIT | Mathias Bynens | `licenses/npm-uc.micro-3.0.0-LICENSE.txt` | Copied from the locked package license file / 已从锁定包许可文件复制 |
+| `web-push` | 4.0.0 | MPL-2.0 | Marco Castelluccio | `licenses/npm-web-push-4.0.0-LICENSE`<br>`licenses/MPL-2.0.txt` | Package notice copied; complete MPL-2.0 text with Exhibit B supplied separately / 已复制包通知；另附含 Exhibit B 的完整 MPL-2.0 原文 |
+
+## Memos-derived parts / Memos 衍生部分
+
+Source: Memos (https://github.com/usememos/memos), MIT, `Copyright (c) 2025 Memos`; the license text is `licenses/memos-MIT.txt`. Upstream version followed: 0.26.2, i.e. upstream tag `v0.26.2`, commit `71263736b017d9ae5e0ba326bd649dcc4fd7fdb2` (resolved from the tag via the GitHub API; this repository itself keeps no record of the commit that was actually read).
+
+Scope. Digitaq Developer is not a fork of Memos and contains no Memos Go or web source files. It reuses Memos' data model and conventions so that databases and clients of the NWEB/Memos family stay compatible:
+
+- The SQLite table layout for accounts and instance settings (`user`, `user_setting`, `system_setting`, `attachment`), created and read by `server/store/` (`users.mjs`, `user-settings.mjs`, `instance.mjs`, `instance-settings.mjs`, `codec.mjs`, `chat-schema.mjs`). This is the part derived from the Memos schema.
+- Value formats: the protojson encoding of payload and setting columns (`codec.mjs`), and bcrypt password hashes in the `$2a$10$` form that Memos writes (`password.mjs`, using bcryptjs).
+- Validation rules re-implemented in JavaScript after Memos' behaviour: user-name and resource-name patterns (`codec.mjs`), file-name validation (`store/filetype.mjs`, `modules/board/server/store/filetype.mjs`), and the content-length setting (`instance.mjs`).
+- Accepting Memos-style personal access tokens (`routes/auth.mjs`) and webhook event names (`memos.memo.*`) in the web client.
+- The web client (`frontend/`) shows and edits Memos-style posts and follows Memos' Markdown extensions (KaTeX, Mermaid, highlight.js); that code is NWEB's own and its bundled libraries are listed under "Bundled web libraries".
+
+The Developer board itself (tickets, cards, chat, inbox) is original and does not use Memos code. Names and places are marked in code comments with "Memos". The boundary between copied table definitions and original additions (NWEB tables such as `nweb_instance_setting`) is: tables whose names start with `nweb_` or that belong to the chat/board modules are original; the Memos tables `user`, `user_setting`, `system_setting` and `attachment` are derived.
+
+Memos 来源与范围：Memos（https://github.com/usememos/memos，MIT，`Copyright (c) 2025 Memos`），许可原文见 `licenses/memos-MIT.txt`；对照版本 0.26.2，即上游标签 `v0.26.2`，提交 `71263736b017d9ae5e0ba326bd649dcc4fd7fdb2`（由标签经 GitHub API 查得；本仓库自身未记录当时实际对照的提交）。本项目不是 Memos 的分支，不含 Memos 的 Go 或前端源码文件，只沿用其数据模型与约定以便与 NWEB/Memos 系的数据库和客户端互通：账号与实例设置的 SQLite 表结构（衍生自 Memos 模式，见上列 `server/store/` 文件）；protojson 取值格式与 `$2a$10$` 形式的 bcrypt 密码哈希；按 Memos 行为用 JavaScript 重写的校验规则（用户名/资源名、文件名、内容长度限制）；兼容 Memos 式个人访问令牌与 webhook 事件名。网页客户端（`frontend/`）是 NWEB 自己的代码，仅在行为上对照 Memos（动态、Markdown 扩展）。看板（工单、卡片、聊天、收件箱）为原创，不使用 Memos 代码。`nweb_` 开头的表和聊天/看板模块的表是原创，上列 Memos 表为衍生。
+
+| Derived component / 衍生组件 | License / 许可证 | Attribution / 归属 | Original text / 原文 |
+| --- | --- | --- | --- |
+| Memos 0.26.2 SQLite schema and value conventions | MIT | Copyright (c) 2025 Memos | `licenses/memos-MIT.txt` |
+
+## Bundled web libraries / 随附网页库
+
+`frontend/vendor/` holds prebuilt third-party browser libraries (hls.js, Leaflet, JASSUB, KaTeX, Mermaid and its dependencies, highlight.js and the libraries inlined into the post editor). Their license texts ship next to them and apply to them: `frontend/vendor/hls.js-LICENSE.txt`, `frontend/vendor/leaflet-LICENSE.txt`, `frontend/vendor/jassub-LICENSES.txt`, `frontend/vendor/md-LICENSES.txt`, `frontend/vendor/nwedit-LICENSES.txt`. Redistribute those files with the libraries.
+
+`frontend/vendor/` 内是预构建的第三方浏览器库（hls.js、Leaflet、JASSUB、KaTeX、Mermaid 及其依赖、highlight.js，以及内联进动态编辑器的库）。各库的许可原文随库存放，见上列文件；再分发时须一并保留。
+
+## Container base image / 容器基础镜像
+
+The `Dockerfile` builds on the official Docker image `node:22-bookworm-slim` (build argument `NODE_BASE` / `INSTALL_BASE`), which is Debian 12 "bookworm" slim plus Node.js 22. The image is pulled at build time and is not stored in this repository; a built Digitaq Developer image therefore redistributes its contents.
+
+| Component / 组件 | License / 许可证 | Where the notice is / 通知位置 |
+| --- | --- | --- |
+| Node.js 22 runtime | MIT, plus the licenses of its bundled dependencies | https://github.com/nodejs/node/blob/main/LICENSE |
+| Docker Official Image packaging `node` | MIT | https://github.com/nodejs/docker-node/blob/main/LICENSE |
+| Debian 12 "bookworm" slim userland (glibc, coreutils, bash, apt, ...) | Per package: mostly GPL/LGPL/BSD/MIT and others | `/usr/share/doc/<package>/copyright` inside the image; https://www.debian.org/legal/licenses/ |
+
+Debian ships the complete corresponding source for its packages (https://sources.debian.org/, https://snapshot.debian.org/). Digitaq Developer's own code does not modify these components and is not linked into them.
+
+Dockerfile 以官方 Docker 镜像 `node:22-bookworm-slim`（构建参数 `NODE_BASE` / `INSTALL_BASE`）为基础，即 Debian 12 “bookworm” slim 加 Node.js 22。镜像在构建时拉取，不存放在本仓库；构建出的 Digitaq Developer 镜像会随附其内容。Node.js 采用 MIT 许可（含其内置依赖的各自许可），Docker 官方镜像打包脚本为 MIT；Debian 用户空间按软件包分别授权（多为 GPL/LGPL/BSD/MIT 等），许可声明在镜像内 `/usr/share/doc/<软件包>/copyright`，对应源码见 Debian 源码站。本项目代码不修改这些组件。
+
+## Pending verification / 待核
+
+- Memos: the repository records no commit of its own; the commit above is the one the upstream `v0.26.2` tag points to.
+- Base images: verify the exact image digest for each release (see "Container base image" above).
+
+- Memos：仓库自身未记录提交；上列提交即上游标签 `v0.26.2` 所指。
+- 基础镜像：每次发布核对确切镜像摘要（见上文“容器基础镜像”）。
+
+The runtime/base-image notices are retained by their upstream distributions and are not represented by a project package license file.
+
+运行时和基础镜像通知由上游发行版保留，不由项目包许可证文件代替。

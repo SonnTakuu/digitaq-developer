@@ -1,0 +1,5 @@
+services:
+  developer:
+    volumes:
+      - ./frontend/serve:/app/web:ro
+      - ./modules:/app/modules:ro

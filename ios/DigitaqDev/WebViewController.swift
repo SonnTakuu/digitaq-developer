@@ -1,0 +1,436 @@
+import DigitaqShellKit
+// Copied from NWEB ios/NWEBApp/NWEBApp/WebViewController.swift @ d277900 ("ios: build number 5").
+// Trimmed for Digitaq Developer: no photo backup / phone sync / photo AI / health / video / player /
+// offline photo sets / share-in intents / upload reminder; one server instead of channels.
+// To be replaced by the shared Swift package.
+import UIKit
+import WebKit
+import Network
+
+/// 承载网页前端的控制器：WKWebView 铺满全屏、忽略安全区；
+/// 把原生量到的屏幕 / 安全区放进 `window.NWEB_NATIVE`；提供 JS 桥、调试菜单、离线兜底。
+final class WebViewController: UIViewController {
+    private(set) var webView: WKWebView!
+    private var bridge: NativeBridge!
+    private var container: WebContainer!
+    private(set) lazy var chrome = NativeChrome(host: self, onEvent: { [weak self] in self?.emit($0, $1) }, onLayoutChange: { [weak self] in self?.pushNativeInfo() })   // 原生系统控件（约定 31）
+    private var lastNativeJSON = ""
+    private var lastWindowControls = WindowControls()
+    private var started = false
+    private var showingOffline = false
+    private var diagTimer: Timer?
+    private let pathMonitor = NWPathMonitor()
+    private var networkOK = true
+    private let offlineBanner = UIButton(type: .system)
+
+    // MARK: 生命周期
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor = .systemBackground
+
+        let cfg = WKWebViewConfiguration()
+        cfg.websiteDataStore = .default()                       // 持久化：登录态、IndexedDB、Service Worker
+        cfg.allowsInlineMediaPlayback = true
+        cfg.allowsPictureInPictureMediaPlayback = true
+        cfg.mediaTypesRequiringUserActionForPlayback = []       // 无需手势自动播放
+        cfg.preferences.isElementFullscreenEnabled = true
+        // App-Bound Domains：默认开（Info.plist 的 WKAppBoundDomains 是服务器域名）；`-NWEBAppBound 0` 关掉做对比。
+        cfg.limitsNavigationsToAppBoundDomains = ShellConfig.launchArgument("NWEBAppBound") != "0"
+        cfg.setURLSchemeHandler(OfflineBundle.shared, forURLScheme: OfflineBundle.scheme)
+
+        bridge = NativeBridge(host: self)
+        // 原生推送：事件 → 网页；点通知 → 打开那一页（页面还没开始加载、或正显示内置离线界面时返回 false，先存着）
+        PushCenter.shared.onEvent = { [weak self] t, p in self?.emit(t, p) }
+        PushCenter.shared.onOpen = { [weak self] path in
+            guard let self, self.started, !self.showingOffline, self.webView != nil else { return false }
+            return PushOpen.open(path: path, webView: self.webView, base: ShellConfig.serverOrigin, isAllowed: { ShellConfig.isAllowed($0) })
+        }
+        cfg.userContentController.add(bridge, name: NativeBridge.handlerName)
+
+        container = WebContainer(host: self, configuration: cfg, navigationDelegate: self,
+                                 isAllowed: { ShellConfig.isAllowed($0) }, mediaHosts: { ShellConfig.allowedHosts })
+        webView = container.webView
+        if NativeChrome.enabled {
+            view.addSubview(chrome.overlay)
+            if #available(iOS 27.1, *) {
+                registerForTraitChanges(UITraitCollection.systemTraitsAffectingVerticalBarEdge) { (vc: WebViewController, _) in vc.view.setNeedsLayout() }
+            }
+        }
+
+        setupOfflineBanner()
+        // WN1：一个看不见的 1×1 探针挂在两条带 corner adaptation 的参考线上。窗口控制按钮出现 / 消失 / 窗口改大小时
+        // 参考线移动 → 探针被重新布局 → viewDidLayoutSubviews → pushNativeInfo() 把新的 winctl 交给网页。
+        let probe = UIView()
+        probe.isUserInteractionEnabled = false
+        probe.isHidden = true
+        probe.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(probe)
+        NSLayoutConstraint.activate([
+            probe.leadingAnchor.constraint(equalTo: view.layoutGuide(for: .safeArea(cornerAdaptation: .horizontal)).leadingAnchor),
+            probe.topAnchor.constraint(equalTo: view.layoutGuide(for: .safeArea(cornerAdaptation: .vertical)).topAnchor),
+            probe.widthAnchor.constraint(equalToConstant: 1),
+            probe.heightAnchor.constraint(equalToConstant: 1),
+        ])
+        // 隐藏的调试菜单：三指长按。
+        let press = UILongPressGestureRecognizer(target: self, action: #selector(debugPress(_:)))
+        press.numberOfTouchesRequired = 3
+        press.minimumPressDuration = 0.8
+        press.delegate = self
+        view.addGestureRecognizer(press)
+
+        pathMonitor.pathUpdateHandler = { [weak self] path in
+            DispatchQueue.main.async { self?.networkChanged(path.status == .satisfied) }
+        }
+        pathMonitor.start(queue: DispatchQueue(label: "nweb.path"))
+
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        pushNativeInfo()
+        if NativeChrome.enabled { chrome.layout() }
+        startIfNeeded()
+    }
+
+    /// 约定 31：让系统按竖轴排版（默认值就是 automatic，这里写明外壳的选择）。
+    @available(iOS 27.1, *)
+    override var preferredVerticalBarBehavior: UIVerticalBarBehavior { .automatic }
+
+    override func viewSafeAreaInsetsDidChange() {
+        super.viewSafeAreaInsetsDidChange()
+        pushNativeInfo()
+    }
+
+    override var prefersHomeIndicatorAutoHidden: Bool { false }
+
+    // MARK: Duo 系统列
+
+    /// 手机上左 / 右安全区 ≥ 40 的那一侧就是 Duo 的系统列（App 内实测：外屏竖向右 84、展开态右 84）。
+    /// 外壳不改写安全区：`env(safe-area-inset-right)` 保持真实值，前端按 `NWEB_NATIVE.column` 自己布局
+    /// （这一列可画也可点，模拟器实测见 handover/OUTBOX.md #002-a、#004）。
+    var systemColumn: (side: String, width: CGFloat)? {
+        guard UIDevice.current.userInterfaceIdiom == .phone, let safe = view.window?.safeAreaInsets else { return nil }
+        if safe.right >= 40 { return ("right", safe.right) }
+        if safe.left >= 40 { return ("left", safe.left) }
+        return nil
+    }
+
+    private func startIfNeeded() {
+        guard !started, view.window != nil else { return }
+        started = true
+        if let preset = ShellConfig.launchArgument("NWEBChromeDemo") {
+            loadChromeDemo(preset: preset)
+        } else if ShellConfig.forceOffline {
+            loadOffline(reason: "forced")
+        } else {
+            loadServer()
+        }
+        if ShellConfig.diagEnabled {
+            diagTimer = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in self?.dumpDiag(reason: "timer") }
+        }
+        if ShellConfig.debugMenuAtLaunch {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in self?.showDebugMenu() }
+        }
+    }
+
+    // MARK: 加载
+
+    func loadServer() {
+        showingOffline = false
+        offlineBanner.isHidden = true
+        var url = ShellConfig.startURL
+        // 原生推送：点通知把 App 冷启动、或页面没准备好时点的通知 → 这次加载直接去那一页（只认当前服务器下的站内路径）
+        if let p = PushCenter.shared.takePendingOpen() {
+            if let t = PushRules.target(path: p, base: ShellConfig.serverOrigin), ShellConfig.isAllowed(t) { url = t }
+            else { NSLog("[DigitaqDev push] refused pending url %@", p) }
+        }
+        refreshUserScript()
+        webView.load(URLRequest(url: url, cachePolicy: .useProtocolCachePolicy, timeoutInterval: 20))
+    }
+
+    func loadOffline(reason: String) {
+        guard OfflineBundle.shared.isAvailable else {
+            NSLog("[DigitaqDev] offline bundle missing; reason=%@", reason)
+            return
+        }
+        showingOffline = true
+        offlineBanner.isHidden = false
+        refreshUserScript()
+        webView.load(URLRequest(url: OfflineBundle.shared.indexURL))
+        NSLog("[DigitaqDev] loaded bundled frontend; reason=%@", reason)
+    }
+
+    /// 原生控件桥的调试声明页（不依赖网页）。
+    func loadChromeDemo(preset: String = "full") {
+        showingOffline = false
+        offlineBanner.isHidden = true
+        refreshUserScript()
+        webView.load(URLRequest(url: NativeChromeDemo.url(preset: preset)))
+    }
+
+    private func networkChanged(_ ok: Bool) {
+        let was = networkOK
+        networkOK = ok
+        if ok, !was, showingOffline, !ShellConfig.forceOffline {
+            loadServer()                                         // 网络回来：仍以服务器版本为准
+        }
+        pushNativeInfo()
+    }
+
+    private func setupOfflineBanner() {
+        var c = UIButton.Configuration.filled()
+        c.title = "离线 · 正在使用内置界面　点此重试"
+        c.baseBackgroundColor = .systemOrange
+        c.baseForegroundColor = .white
+        c.cornerStyle = .capsule
+        c.contentInsets = NSDirectionalEdgeInsets(top: 6, leading: 14, bottom: 6, trailing: 14)
+        c.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { a in
+            var a = a
+            a.font = .systemFont(ofSize: 13, weight: .semibold)
+            return a
+        }
+        offlineBanner.configuration = c
+        offlineBanner.isHidden = true
+        offlineBanner.translatesAutoresizingMaskIntoConstraints = false
+        offlineBanner.addAction(UIAction { [weak self] _ in self?.loadServer() }, for: .touchUpInside)
+        view.addSubview(offlineBanner)
+        NSLayoutConstraint.activate([
+            offlineBanner.centerXAnchor.constraint(equalTo: view.safeAreaLayoutGuide.centerXAnchor),
+            // 放在底部标签栏上方：顶部是页头按钮，放那里会盖住它们。
+            offlineBanner.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -84),
+        ])
+    }
+
+    // MARK: window.NWEB_NATIVE
+
+    /// 原生量到的值（单位：点 = CSS px）。safe 取窗口的安全区（WKWebView 铺满整个窗口）。
+    func nativeInfo() -> [String: Any] {
+        let win = view.window
+        let screen = win?.windowScene?.screen.bounds ?? view.bounds
+        let safe = win?.safeAreaInsets ?? view.safeAreaInsets
+        // 只报这个 App 真有的能力：推送、原生控件。NWEB 的照片 / 备份 / 视频 / 播放器 / 套图离线 / 健康不报，网页看不到入口。
+        var caps: [String: Any] = ["push": PushBridge.capability]
+        if NativeChrome.enabled { caps["chrome"] = chrome.capability() }
+        return [
+            "platform": "ios",
+            "shell": ShellConfig.shellVersion,
+            "offline": showingOffline,
+            "online": networkOK,
+            "caps": caps,
+            "idiom": UIDevice.current.userInterfaceIdiom == .pad ? "pad" : (UIDevice.current.userInterfaceIdiom == .phone ? "phone" : "other"),
+            "screen": ["w": screen.width, "h": screen.height],
+            "window": ["w": win?.bounds.width ?? 0, "h": win?.bounds.height ?? 0],
+            "view": ["w": webView.bounds.width, "h": webView.bounds.height],
+            "safe": ["top": safe.top, "right": safe.right, "bottom": safe.bottom, "left": safe.left],
+            "scale": win?.windowScene?.screen.scale ?? 0,
+            // Duo 的系统列：哪一侧、多宽；没有就是 null。
+            "column": systemColumn.map { ["side": $0.side, "width": $0.width] as [String: Any] } ?? NSNull(),
+            // iPadOS 26 窗口模式左上角的窗口控制按钮（WN1）：页头左侧要让开的区域；全屏 / iPhone 上 w = h = 0。
+            "winctl": windowControls.dict,
+        ]
+    }
+
+    // MARK: iPadOS 26 窗口控制按钮（WN1）
+
+    /// 按官方做法（WWDC25「Make your UIKit app more flexible」、UIView.LayoutRegion）量左上角窗口控制按钮占的地方：
+    /// 带 corner adaptation 的安全区比普通安全区多出来的那一截就是控制按钮——
+    /// `.horizontal`：左缘被推到按钮右侧（页头这类顶部横条用这个，w = 内容可以开始的 x）；
+    /// `.vertical`：上缘被推到按钮下方（h = 按钮下缘的 y）。
+    /// 窗口里没有控制按钮（全屏、iPhone、外接屏）时两者与普通安全区相同，得 0。
+    /// 同时在窗口和本视图上量、取大的：网页铺满本视图，本视图又铺满窗口，两者坐标一致；
+    /// 外层 SwiftUI 用了 ignoresSafeArea，以防哪一层的安全区被吃掉。
+    typealias WindowControls = WebGeometry.WindowControls
+    var windowControls: WindowControls { WebGeometry.windowControls(in: view) }
+
+    private func nativeScript(_ json: String) -> String {
+        """
+        (function(){var v=\(json);var first=!window.NWEB_NATIVE;window.NWEB_NATIVE=v;\
+        if(!first){try{window.dispatchEvent(new CustomEvent('nwebnativechange',{detail:v}))}catch(e){}}})();
+        """
+    }
+
+    private func refreshUserScript() {
+        let json = Self.json(nativeInfo())
+        let ucc = webView.configuration.userContentController
+        ucc.removeAllUserScripts()
+        var src = nativeScript(json) + NativeBridge.helperScript + "\n;"
+        if ShellConfig.diagEnabled {
+            // 走查用：记下每次触点落在哪、落到了什么元素上（验证系统列能不能点）。
+            src += "window.__nwebTaps=window.__nwebTaps||[];addEventListener('pointerdown',function(e){var t=e.target;window.__nwebTaps.push({x:Math.round(e.clientX),y:Math.round(e.clientY),el:(t.tagName||'')+(t.id?'#'+t.id:'')+(t.className&&t.className.baseVal===undefined?'.'+String(t.className).split(' ').join('.'):'')})},true);"
+        }
+        ucc.addUserScript(WKUserScript(source: src, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+    }
+
+    /// 旋转 / 折叠 / 安全区 / 网络变化时：更新下次加载用的注入脚本，并通知当前页面。
+    private func pushNativeInfo() {
+        guard isViewLoaded, webView != nil, view.window != nil else { return }
+        let json = Self.json(nativeInfo())
+        guard json != lastNativeJSON else { return }
+        lastNativeJSON = json
+        refreshUserScript()
+        webView.evaluateJavaScript(nativeScript(json), completionHandler: nil)
+        // WN1：窗口控制按钮的区域变了（进出窗口模式、改窗口大小）→ 另发一条 nwebnative 事件（NWEB_NATIVE.winctl 已同步更新）
+        let wc = windowControls
+        if wc != lastWindowControls {
+            lastWindowControls = wc
+            emit("window.controls", wc.dict)
+        }
+    }
+
+    static func json(_ object: Any) -> String { ShellJSON.encode(object) }
+
+    /// 给页面发事件：`window.addEventListener('nwebnative', e => e.detail.type / e.detail.payload)`
+    func emit(_ type: String, _ payload: [String: Any]) {
+        let json = Self.json(["type": type, "payload": payload])
+        webView.evaluateJavaScript("try{window.dispatchEvent(new CustomEvent('nwebnative',{detail:\(json)}))}catch(e){}", completionHandler: nil)
+    }
+
+    // MARK: 调试菜单
+
+    @objc private func debugPress(_ g: UILongPressGestureRecognizer) {
+        if g.state == .began { showDebugMenu() }
+    }
+
+    func showDebugMenu() {
+        guard presentedViewController == nil else { return }
+        let info = nativeInfo()
+        let msg = "外壳 \(ShellConfig.shellVersion) · \(ShellConfig.serverOrigin.host ?? "?")\(showingOffline ? "（离线）" : "")\nscreen \(Self.json(info["screen"] ?? [:]))\nsafe \(Self.json(info["safe"] ?? [:]))"
+        let a = UIAlertController(title: "Digitaq Dev 调试", message: msg, preferredStyle: .alert)
+        a.addAction(UIAlertAction(title: "重新加载", style: .default) { [weak self] _ in self?.webView.reload() })
+        a.addAction(UIAlertAction(title: "回到首页", style: .default) { [weak self] _ in self?.loadServer() })
+        a.addAction(UIAlertAction(title: "用内置界面打开（离线）", style: .default) { [weak self] _ in self?.loadOffline(reason: "menu") })
+        if NativeChrome.enabled {
+            a.addAction(UIAlertAction(title: "原生控件演示页", style: .default) { [weak self] _ in self?.loadChromeDemo() })
+        }
+        a.addAction(UIAlertAction(title: "写出诊断数据", style: .default) { [weak self] _ in self?.dumpDiag(reason: "menu") })
+        a.addAction(UIAlertAction(title: "推送：状态", style: .default) { [weak self] _ in   // 权限、令牌（只显示前后 4 位）、环境、最近错误
+            Task { @MainActor in
+                let d = await PushCenter.shared.debugInfo()
+                let st = d["status"] as? [String: Any] ?? [:]
+                let msg = ["权限 \(d["authorization"] ?? "?") · 状态 \(st["state"] ?? "?")",
+                           "令牌 \(d["token"] ?? "")",
+                           "环境 \(d["env"] ?? "?")",
+                           "最近错误 \(d["lastError"] ?? "")",
+                           "最近收到 \(d["lastReceived"] ?? "")",
+                           "最近点开 \(d["lastOpened"] ?? "")"].joined(separator: "\n")
+                let b = UIAlertController(title: "推送：状态", message: msg, preferredStyle: .alert)
+                b.addAction(UIAlertAction(title: "好", style: .cancel))
+                self?.present(b, animated: true)
+            }
+        })
+        a.addAction(UIAlertAction(title: "关闭", style: .cancel))
+        present(a, animated: true)
+    }
+
+    // MARK: 诊断（量数据用）
+
+    private static let diagJS = """
+    (function(){try{
+    var p=document.createElement('div');
+    p.style.cssText='position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';
+    document.documentElement.appendChild(p);var c=getComputedStyle(p);
+    var env={top:c.paddingTop,right:c.paddingRight,bottom:c.paddingBottom,left:c.paddingLeft};p.remove();
+    var r=getComputedStyle(document.documentElement),se=document.scrollingElement||document.documentElement,vv=window.visualViewport;
+    var vids=[].map.call(document.querySelectorAll('video'),function(v){var w=null;try{w=typeof v.webkitSupportsPresentationMode==='function'?v.webkitSupportsPresentationMode('picture-in-picture'):null}catch(e){w='err'}return {paused:v.paused,t:Math.round(v.currentTime*10)/10,muted:v.muted,rs:v.readyState,pipSupported:w,presentationMode:v.webkitPresentationMode||null,disablePiP:!!v.disablePictureInPicture,playsInline:!!v.playsInline,autoPiP:!!v.autoPictureInPicture}});
+    return JSON.stringify({href:location.href,title:document.title,inner:{w:innerWidth,h:innerHeight},screen:{w:screen.width,h:screen.height},dpr:devicePixelRatio,
+    vv:vv?{w:vv.width,h:vv.height,top:vv.offsetTop}:null,env:env,standalone:!!navigator.standalone,
+    displayMode:['standalone','fullscreen','minimal-ui','browser'].filter(function(m){return matchMedia('(display-mode: '+m+')').matches}),
+    htmlClass:document.documentElement.className,vars:{use:r.getPropertyValue('--use'),uh:r.getPropertyValue('--uh'),gx:r.getPropertyValue('--gx'),gy:r.getPropertyValue('--gy')},
+    scroll:{sw:se.scrollWidth,cw:se.clientWidth,sh:se.scrollHeight,ch:se.clientHeight},
+    sw:('serviceWorker' in navigator),swCtl:!!(navigator.serviceWorker&&navigator.serviceWorker.controller),idb:('indexedDB' in window),push:('PushManager' in window),notif:('Notification' in window),
+    pip:{enabled:document.pictureInPictureEnabled===true,hasRequest:typeof HTMLVideoElement.prototype.requestPictureInPicture==='function',element:!!document.pictureInPictureElement,log:window.__nwebPip||[]},bridge:!!(window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.nweb),taps:window.__nwebTaps||[],native:window.NWEB_NATIVE||null,videos:vids,ua:navigator.userAgent})
+    }catch(e){return JSON.stringify({error:String(e)})}})()
+    """
+
+    func dumpDiag(reason: String, completion: (([String: Any]) -> Void)? = nil) {
+        Task { @MainActor [weak self] in
+            let push = await PushCenter.shared.debugInfo()   // 原生推送：令牌已打码
+            self?.dumpDiag(reason: reason, push: push, completion: completion)
+        }
+    }
+
+    private func dumpDiag(reason: String, push: [String: Any], completion: (([String: Any]) -> Void)?) {
+        webView.evaluateJavaScript(Self.diagJS) { [weak self] result, error in
+            guard let self else { return }
+            var out: [String: Any] = [
+                "push": push,
+                "reason": reason,
+                "time": ISO8601DateFormatter().string(from: Date()),
+                "native": self.nativeInfo(),
+                "viewSafe": ["top": self.view.safeAreaInsets.top, "right": self.view.safeAreaInsets.right, "bottom": self.view.safeAreaInsets.bottom, "left": self.view.safeAreaInsets.left],
+                "appBound": self.webView.configuration.limitsNavigationsToAppBoundDomains,
+                "device": UIDevice.current.name,
+                "chrome": self.chrome.diag(),
+            ]
+            if let s = result as? String, let d = s.data(using: .utf8), let o = try? JSONSerialization.jsonObject(with: d) {
+                out["page"] = o
+            } else if let error {
+                out["pageError"] = error.localizedDescription
+            }
+            if let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first,
+               let d = try? JSONSerialization.data(withJSONObject: out, options: [.prettyPrinted, .sortedKeys]) {
+                try? d.write(to: dir.appendingPathComponent("nweb-diag.json"))
+            }
+            completion?(out)
+        }
+    }
+}
+
+// MARK: - 导航
+
+extension WebViewController: WKNavigationDelegate {
+    func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+        let isMain = action.targetFrame?.isMainFrame ?? true
+        if isMain, !ShellConfig.isAllowed(action.request.url) {
+            // 服务器以外的地址：交给系统浏览器，不在外壳里打开。
+            if let u = action.request.url, u.scheme == "https" || u.scheme == "http" || u.scheme == "mailto" || u.scheme == "tel" {
+                UIApplication.shared.open(u)
+            }
+            decisionHandler(.cancel)
+            return
+        }
+        decisionHandler(.allow)
+    }
+
+    func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
+        chrome.pageWillNavigate()                                // 原生控件：新页面还没声明，旧的收起
+    }
+
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        if let js = ShellConfig.evalAtLaunch {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 4) { webView.evaluateJavaScript(js, completionHandler: nil) }
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in self?.dumpDiag(reason: "didFinish") }
+    }
+
+    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+        handleLoadFailure(error)
+    }
+
+    func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+        handleLoadFailure(error)
+    }
+
+    private func handleLoadFailure(_ error: Error) {
+        let e = error as NSError
+        NSLog("[DigitaqDev] load failed %@ %ld %@", e.domain, e.code, e.localizedDescription)
+        guard e.domain == NSURLErrorDomain, !showingOffline else { return }
+        let offlineCodes: Set<Int> = [
+            NSURLErrorNotConnectedToInternet, NSURLErrorTimedOut, NSURLErrorCannotFindHost, NSURLErrorCannotConnectToHost,
+            NSURLErrorNetworkConnectionLost, NSURLErrorDNSLookupFailed, NSURLErrorInternationalRoamingOff, NSURLErrorDataNotAllowed,
+            NSURLErrorSecureConnectionFailed,
+        ]
+        if offlineCodes.contains(e.code) { loadOffline(reason: "error \(e.code)") }
+    }
+
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        webView.reload()
+    }
+}
+
+// MARK: - 网页的弹窗、新窗口、媒体权限
+
+extension WebViewController: UIGestureRecognizerDelegate {
+    func gestureRecognizer(_ g: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
+}

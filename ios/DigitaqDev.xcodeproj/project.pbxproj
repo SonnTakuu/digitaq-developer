@@ -1,0 +1,275 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		C70000000000000000000003 /* DigitaqShellKit in Frameworks */ = {isa = PBXBuildFile; productRef = C70000000000000000000002 /* DigitaqShellKit */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		DD0000000000000000000004 /* DigitaqDev.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = DigitaqDev.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		DD0000000000000000000020 /* App.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = App.xcconfig; sourceTree = "<group>"; };
+		DD0000000000000000000021 /* Host.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Host.xcconfig; sourceTree = "<group>"; };
+		DD0000000000000000000022 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		DD0000000000000000000023 /* DigitaqDev.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = DigitaqDev.entitlements; sourceTree = "<group>"; };
+		DD0000000000000000000024 /* copy-web.sh */ = {isa = PBXFileReference; lastKnownFileType = text.script.sh; path = "copy-web.sh"; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		DD0000000000000000000010 /* DigitaqDev */ = {isa = PBXFileSystemSynchronizedRootGroup; path = DigitaqDev; sourceTree = "<group>"; };
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		DD0000000000000000000007 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C70000000000000000000003 /* DigitaqShellKit in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		DD0000000000000000000002 = {
+			isa = PBXGroup;
+			children = (
+				DD0000000000000000000010 /* DigitaqDev */,
+				DD0000000000000000000011 /* Config */,
+				DD0000000000000000000012 /* Support */,
+				DD0000000000000000000013 /* scripts */,
+				DD0000000000000000000003 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		DD0000000000000000000003 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				DD0000000000000000000004 /* DigitaqDev.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		DD0000000000000000000011 /* Config */ = {
+			isa = PBXGroup;
+			children = (
+				DD0000000000000000000020 /* App.xcconfig */,
+				DD0000000000000000000021 /* Host.xcconfig */,
+			);
+			path = Config;
+			sourceTree = "<group>";
+		};
+		DD0000000000000000000012 /* Support */ = {
+			isa = PBXGroup;
+			children = (
+				DD0000000000000000000022 /* Info.plist */,
+				DD0000000000000000000023 /* DigitaqDev.entitlements */,
+			);
+			path = Support;
+			sourceTree = "<group>";
+		};
+		DD0000000000000000000013 /* scripts */ = {
+			isa = PBXGroup;
+			children = (
+				DD0000000000000000000024 /* copy-web.sh */,
+			);
+			path = scripts;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		DD0000000000000000000005 /* DigitaqDev */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = DD0000000000000000000032 /* Build configuration list for PBXNativeTarget "DigitaqDev" */;
+			buildPhases = (
+				DD0000000000000000000006 /* Sources */,
+				DD0000000000000000000007 /* Frameworks */,
+				DD0000000000000000000008 /* Resources */,
+				DD0000000000000000000009 /* Copy web client */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				DD0000000000000000000010 /* DigitaqDev */,
+			);
+			packageProductDependencies = (C70000000000000000000002 /* DigitaqShellKit */, );
+			name = DigitaqDev;
+			productName = DigitaqDev;
+			productReference = DD0000000000000000000004 /* DigitaqDev.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		DD0000000000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2700;
+				LastUpgradeCheck = 2700;
+				TargetAttributes = {
+					DD0000000000000000000005 = {
+						CreatedOnToolsVersion = 27.2;
+					};
+				};
+			};
+			buildConfigurationList = DD0000000000000000000031 /* Build configuration list for PBXProject "DigitaqDev" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+				"zh-Hans",
+				ja,
+			);
+			mainGroup = DD0000000000000000000002;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (C70000000000000000000001 /* DigitaqShellKit */, );
+			preferredProjectObjectVersion = 77;
+			productRefGroup = DD0000000000000000000003 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				DD0000000000000000000005 /* DigitaqDev */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		DD0000000000000000000008 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		DD0000000000000000000009 /* Copy web client */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+			);
+			name = "Copy web client";
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "\"${SRCROOT}/scripts/copy-web.sh\"\n";
+		};
+/* End PBXShellScriptBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		DD0000000000000000000006 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		DD0000000000000000000041 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		DD0000000000000000000042 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		DD0000000000000000000043 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = DD0000000000000000000020 /* App.xcconfig */;
+			buildSettings = {
+			};
+			name = Debug;
+		};
+		DD0000000000000000000044 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = DD0000000000000000000020 /* App.xcconfig */;
+			buildSettings = {
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		DD0000000000000000000031 /* Build configuration list for PBXProject "DigitaqDev" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				DD0000000000000000000041 /* Debug */,
+				DD0000000000000000000042 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		DD0000000000000000000032 /* Build configuration list for PBXNativeTarget "DigitaqDev" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				DD0000000000000000000043 /* Debug */,
+				DD0000000000000000000044 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+/* Begin XCLocalSwiftPackageReference section */
+        C70000000000000000000001 /* DigitaqShellKit */ = {
+            isa = XCLocalSwiftPackageReference;
+            relativePath = "Packages/DigitaqShellKit";
+        };
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+        C70000000000000000000002 /* DigitaqShellKit */ = {
+            isa = XCSwiftPackageProductDependency;
+            package = C70000000000000000000001 /* DigitaqShellKit */;
+            productName = DigitaqShellKit;
+        };
+/* End XCSwiftPackageProductDependency section */
+
+	};
+	rootObject = DD0000000000000000000001 /* Project object */;
+}

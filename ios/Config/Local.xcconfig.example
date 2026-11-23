@@ -1,0 +1,4 @@
+// Copy to Local.xcconfig (ignored by git) to override settings for your own build, e.g.:
+// DD_HOST = developer.example.com
+// DD_BUNDLE_ID = com.example.developer
+// DEVELOPMENT_TEAM = ABCDE12345   (your Apple Developer Team ID; App.xcconfig ships a placeholder)

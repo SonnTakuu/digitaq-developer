@@ -1,0 +1,18 @@
+services:
+  developer:
+    image: digitaq-developer:local
+    pull_policy: never
+    build: .
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      NWEB_PORT: ${NWEB_PORT:-18746}
+      NWEB_PUBLIC_ORIGIN: ${NWEB_PUBLIC_ORIGIN:-http://127.0.0.1:${NWEB_PORT:-18746}}
+    ports:
+      - "127.0.0.1:${NWEB_PORT:-18746}:${NWEB_PORT:-18746}"
+    volumes:
+      - developer-data:/data
+      - ./brand:/app/brand:ro
+volumes:
+  developer-data:

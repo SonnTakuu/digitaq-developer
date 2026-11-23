@@ -1,0 +1,116 @@
+[
+  {
+    "name": "NWEB_COLLAB",
+    "default": "on",
+    "zh": "开启或关闭协作功能。",
+    "en": "Enable or disable collaboration."
+  },
+  {
+    "name": "NWEB_COLLAB_OWNER",
+    "default": "1",
+    "zh": "看板 Owner 的原始账号数字 ID。",
+    "en": "Numeric account ID of the board owner."
+  },
+  {
+    "name": "NWEB_PM_AGENT",
+    "default": "pm",
+    "zh": "项目经理聊天标识；接管时保留原值。",
+    "en": "Project manager chat identity; preserve it on takeover."
+  },
+  {
+    "name": "NWEB_PM_NAME",
+    "default": "PM",
+    "zh": "项目经理的显示名。",
+    "en": "Project manager display name."
+  },
+  {
+    "name": "NWEB_PM_ALLOW_USERS",
+    "default": "1",
+    "zh": "可以使用 PM 会话的账号数字 ID，逗号分隔。",
+    "en": "Account IDs allowed to use PM conversations, separated by commas."
+  },
+  {
+    "name": "NWEB_COLLAB_PM_TOKEN",
+    "default": "",
+    "zh": "PM 接口 Bearer 令牌；多个轮换值用逗号分隔。",
+    "en": "Bearer token for PM API access; use a comma-separated list for rotation."
+  },
+  {
+    "name": "NWEB_COLLAB_INTAKE",
+    "default": "inbox",
+    "zh": "Owner 消息的接收模式，inbox 或 agent。",
+    "en": "Owner message intake mode, inbox or agent."
+  },
+  {
+    "name": "NWEB_COLLAB_LEASE_SEC",
+    "default": "600",
+    "zh": "收件箱领取租约秒数（60–3600）。",
+    "en": "Inbox lease duration in seconds (60–3600)."
+  },
+  {
+    "name": "NWEB_COLLAB_PUSH_MERGE_SEC",
+    "default": "60",
+    "zh": "合并看板推送的时间窗秒数（1–300）。",
+    "en": "Board push coalescing window in seconds (1–300)."
+  },
+  {
+    "name": "NWEB_COLLAB_DIGEST_PROJECTS",
+    "default": "",
+    "zh": "简报置顶项目，逗号分隔的 key:显示名（如 beta:项目乙,alpha:项目甲），按配置顺序显示；留空不置顶，其他有条目的项目按键名排序。",
+    "en": "Pinned digest projects as comma-separated key:label pairs (e.g. beta:Beta,alpha:Alpha), in configured order; empty pins none. Other projects with entries sort by key."
+  },
+  {
+    "name": "NWEB_AI_USAGE_FILE",
+    "default": "",
+    "zh": "AI 额度快照文件（容器内只读，与额度快照服务同一份）；设置后看板顶部显示 AI 余量条，只给 Owner 看。",
+    "en": "AI quota snapshot file (read-only, the same one the quota snapshot service reads); enables the quota strip at the top of the board, owner only."
+  },
+  {
+    "name": "NWEB_AI_USAGE_NAMES",
+    "default": "",
+    "zh": "AI 余量条里两个 Claude 账户的显示名，逗号分隔、按快照里账户顺序；缺的显示 Claude 1／Claude 2。",
+    "en": "Display names of the two Claude accounts in the quota strip, comma-separated, in snapshot order; missing ones show Claude 1 / Claude 2."
+  },
+  {
+    "name": "NWEB_ASC_KEY_FILE",
+    "default": "",
+    "zh": "App Store Connect API 私钥文件（容器内只读）；设置后启用 TestFlight 反馈收取。",
+    "en": "App Store Connect API private key file (read-only); enables TestFlight feedback intake."
+  },
+  {
+    "name": "NWEB_ASC_KEY_ID",
+    "default": "",
+    "zh": "App Store Connect API 密钥标识。",
+    "en": "App Store Connect API key ID."
+  },
+  {
+    "name": "NWEB_ASC_ISSUER",
+    "default": "",
+    "zh": "App Store Connect API Issuer ID。",
+    "en": "App Store Connect API issuer ID."
+  },
+  {
+    "name": "NWEB_ASC_APPS",
+    "default": "",
+    "zh": "TestFlight 反馈对应的项目，逗号分隔的 应用ID:项目，如 1234567890:example-app。",
+    "en": "Apps to watch, comma-separated appId:project, e.g. 1234567890:example-app."
+  },
+  {
+    "name": "NWEB_ASC_WEBHOOK_SECRET",
+    "default": "",
+    "zh": "App Store Connect webhook 的签名密钥；不设则不开 webhook 入口。",
+    "en": "Signing secret of the App Store Connect webhook; without it the webhook endpoint stays off."
+  },
+  {
+    "name": "NWEB_ASC_POLL_SEC",
+    "default": "900",
+    "zh": "补漏轮询间隔秒数（60–86400）。",
+    "en": "Catch-up polling interval in seconds (60–86400)."
+  },
+  {
+    "name": "NWEB_ASC_API",
+    "default": "https://api.appstoreconnect.apple.com",
+    "zh": "App Store Connect 接口地址；只在测试时换成替身。",
+    "en": "App Store Connect API base URL; override only to point tests at a stand-in."
+  }
+]

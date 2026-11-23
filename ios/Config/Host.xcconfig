@@ -1,0 +1,3 @@
+// The server this app opens (host only, no https:// -- `//` starts a comment in .xcconfig).
+// Example value only: put your own server in Config/Local.xcconfig (not committed): DD_HOST = your.host
+DD_HOST = example.com

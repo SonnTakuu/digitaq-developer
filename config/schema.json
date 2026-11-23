@@ -1,0 +1,176 @@
+[
+  {
+    "name": "NWEB_PORT",
+    "default": "18746",
+    "zh": "HTTP 监听端口，同时映射到本机回环地址。",
+    "en": "HTTP port, also published on loopback."
+  },
+  {
+    "name": "NWEB_PUBLIC_ORIGIN",
+    "default": "http://127.0.0.1:18746",
+    "zh": "浏览器访问的完整源；正式环境使用公开的 HTTPS 源。",
+    "en": "Browser origin; use the public HTTPS origin in production."
+  },
+  {
+    "name": "NWEB_EXTRA_ORIGINS",
+    "default": "",
+    "zh": "另外允许写入的浏览器源，逗号分隔（同一服务用别的域名访问时）。",
+    "en": "Additional browser origins allowed to write, comma-separated (same service under another domain)."
+  },
+  {
+    "name": "NWEB_DB_PATH",
+    "default": "/data/developer.db",
+    "zh": "SQLite 数据库文件。",
+    "en": "SQLite database file."
+  },
+  {
+    "name": "NWEB_DATA_DIR",
+    "default": "/data/files",
+    "zh": "持久附件根目录。",
+    "en": "Persistent attachment root."
+  },
+  {
+    "name": "NWEB_SECRET_KEY",
+    "default": "",
+    "zh": "已有实例沿用原来的 32 字节加密密钥；新实例使用私有持久密钥。",
+    "en": "Preserve the existing 32-byte encryption key for a takeover; new instances use a private persistent key."
+  },
+  {
+    "name": "NWEB_DEFAULT_LANG",
+    "default": "zh",
+    "zh": "初始界面语言，支持 zh、ja、en。",
+    "en": "Initial interface language (zh, ja, en)."
+  },
+  {
+    "name": "NWEB_TRUST_PROXY",
+    "default": "off",
+    "zh": "仅在受信代理后启用以识别来源地址。",
+    "en": "Trust forwarded client addresses behind a trusted reverse proxy."
+  },
+  {
+    "name": "NWEB_VAPID_PUBLIC",
+    "default": "",
+    "zh": "网页推送公钥，与私钥和联系地址成组设置。",
+    "en": "Web Push public key, supplied with its private key and contact."
+  },
+  {
+    "name": "NWEB_VAPID_PRIVATE",
+    "default": "",
+    "zh": "网页推送私钥。",
+    "en": "Web Push private key."
+  },
+  {
+    "name": "NWEB_VAPID_SUBJECT",
+    "default": "",
+    "zh": "推送服务的联系地址，使用 mailto 或 HTTPS。",
+    "en": "Push operator contact, using mailto or HTTPS."
+  },
+  {
+    "name": "NWEB_PUSH_ALLOW_HOSTS",
+    "default": "",
+    "zh": "额外允许的网页推送主机，逗号分隔。",
+    "en": "Comma-separated additional allowed Web Push hosts."
+  },
+  {
+    "name": "NWEB_PUSH_DELIVERY_POLICY",
+    "default": "both",
+    "zh": "both 或 native_only，控制投递通道。",
+    "en": "Delivery channels, both or native_only."
+  },
+  {
+    "name": "NWEB_APNS_TEAM_ID",
+    "default": "",
+    "zh": "Apple 团队标识。",
+    "en": "Apple team identifier."
+  },
+  {
+    "name": "NWEB_APNS_KEY_ID",
+    "default": "",
+    "zh": "APNs 签名密钥标识。",
+    "en": "APNs signing key identifier."
+  },
+  {
+    "name": "NWEB_APNS_KEY",
+    "default": "",
+    "zh": "APNs 私钥内容，可改用密钥文件。",
+    "en": "APNs private key; a mounted key file is also supported."
+  },
+  {
+    "name": "NWEB_APNS_KEY_FILE",
+    "default": "",
+    "zh": "容器内只读 APNs 私钥文件。",
+    "en": "Read-only APNs key file in the container."
+  },
+  {
+    "name": "NWEB_APNS_TOPICS",
+    "default": "",
+    "zh": "允许的应用标识，逗号分隔。",
+    "en": "Comma-separated permitted application topics."
+  },
+  {
+    "name": "NWEB_APNS_PRODUCTION_KEY_ID",
+    "default": "",
+    "zh": "可选的生产环境独立密钥标识。",
+    "en": "Optional separate production signing key ID."
+  },
+  {
+    "name": "NWEB_APNS_PRODUCTION_KEY",
+    "default": "",
+    "zh": "生产环境独立私钥内容。",
+    "en": "Separate production private key."
+  },
+  {
+    "name": "NWEB_APNS_PRODUCTION_KEY_FILE",
+    "default": "",
+    "zh": "生产环境独立私钥文件。",
+    "en": "Separate production key file."
+  },
+  {
+    "name": "NWEB_STT_URL",
+    "default": "",
+    "zh": "兼容 OpenAI 音频转写协议的服务基址。",
+    "en": "Base URL of an OpenAI-compatible transcription service."
+  },
+  {
+    "name": "NWEB_STT_TOKEN",
+    "default": "",
+    "zh": "转写服务凭据。",
+    "en": "Transcription service credential."
+  },
+  {
+    "name": "NWEB_STT_MODEL",
+    "default": "whisper-1",
+    "zh": "发送给转写服务的模型名。",
+    "en": "Model sent to the transcription service."
+  },
+  {
+    "name": "NWEB_STT_TIMEOUT_MS",
+    "default": "900000",
+    "zh": "转写等待上限，单位毫秒。",
+    "en": "Transcription timeout in milliseconds."
+  },
+  {
+    "name": "NWEB_STT_MAX_SECONDS",
+    "default": "300",
+    "zh": "录音自动转写时长上限，单位秒。",
+    "en": "Maximum recording duration for automatic transcription, in seconds."
+  },
+  {
+    "name": "NWEB_PUSH_MOCK",
+    "default": "off",
+    "zh": "使用本机 Web Push 发送替身。",
+    "en": "Use a local Web Push transport stub."
+  },
+  {
+    "name": "NWEB_APNS_MOCK",
+    "default": "off",
+    "zh": "使用本机 APNs 发送替身。",
+    "en": "Use a local APNs transport stub."
+  },
+  {
+    "name": "NWEB_STT_MOCK",
+    "default": "off",
+    "zh": "使用合成转写结果验证录音链路。",
+    "en": "Use synthetic transcription for integration tests."
+  }
+]

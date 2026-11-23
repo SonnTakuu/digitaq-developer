@@ -1,0 +1,2 @@
+#!/bin/sh
+exec "$(dirname "$0")/nweb_pm.py" "$@"
