@@ -1,0 +1,113 @@
+{
+  "source": "Developer 0.41.0 visual/1/candidate/report；设计规则第 1 条与 T-207（2026-11-26）。仅登记本次位置，不作为检测忽略项。",
+  "measurements": [
+    {
+      "profile": "duo",
+      "state": "chat-top",
+      "viewport": [
+        466,
+        678
+      ],
+      "selector": "#immi > div.ful.imrow.me:nth-child(4 of div.ful.imrow.me) > div.imcol:nth-child(1 of div.imcol) > div.cfrc.imstat:nth-child(1 of div.cfrc.imstat)",
+      "originalBox": [
+        233,
+        581,
+        131,
+        17
+      ],
+      "originalRatio": 3.152406020412877,
+      "visibleMinimum": 9.432452841259645,
+      "decision": "条外字已加深，不豁免。"
+    },
+    {
+      "profile": "duo",
+      "state": "chat-top",
+      "viewport": [
+        466,
+        678
+      ],
+      "selector": "#immi > div.gs.imrow.pgrow:nth-child(1 of div.gs.imrow.pgrow) > div.imcol:nth-child(1 of div.imcol) > button.pgfold:nth-child(1 of button.pgfold) > span:nth-child(1 of span)",
+      "originalBox": [
+        44,
+        628,
+        79,
+        16
+      ],
+      "originalRatio": 3.092105442403931,
+      "visibleMinimum": null,
+      "decision": "只接受前景覆盖部分的淡影；条外字仍按 4.5:1。"
+    },
+    {
+      "profile": "duo",
+      "state": "sv-entry-side",
+      "viewport": [
+        466,
+        678
+      ],
+      "selector": "#cbk > section.btnew.cbkc.s-wait:nth-child(1 of section.btnew.cbkc.s-wait) > div.cbkcs:nth-child(1 of div.cbkcs) > div.cbwait-list.dense:nth-child(1 of div.cbwait-list.dense) > div.cbg:nth-child(2 of div.cbg) > div.cbc1.g-trial:nth-child(4 of div.cbc1.g-trial) > div.cbc1h:nth-child(1 of div.cbc1h) > span.cbw:nth-child(1 of span.cbw)",
+      "originalBox": [
+        253,
+        598,
+        83,
+        17
+      ],
+      "originalRatio": 3.151863842851662,
+      "visibleMinimum": 9.732393498505195,
+      "decision": "条外字已加深，不豁免。"
+    },
+    {
+      "profile": "duo",
+      "state": "sv-entry-side",
+      "viewport": [
+        466,
+        678
+      ],
+      "selector": "#cbk > section.btnew.cbkc.s-wait:nth-child(1 of section.btnew.cbkc.s-wait) > div.cbkcs:nth-child(1 of div.cbkcs) > div.cbwait-list.dense:nth-child(1 of div.cbwait-list.dense) > div.cbg:nth-child(2 of div.cbg) > div.cbc1.g-trial:nth-child(4 of div.cbc1.g-trial) > b.cbc1t:nth-child(1 of b.cbc1t)",
+      "originalBox": [
+        26,
+        623,
+        160,
+        22
+      ],
+      "originalRatio": 2.5580101917579734,
+      "visibleMinimum": null,
+      "decision": "只接受前景覆盖部分的淡影；条外字仍按 4.5:1。"
+    },
+    {
+      "profile": "p17",
+      "state": "ticket",
+      "viewport": [
+        402,
+        874
+      ],
+      "selector": "#cbwv > section.cbs:nth-child(5 of section.cbs) > h4:nth-child(1 of h4)",
+      "originalBox": [
+        26,
+        820,
+        67,
+        19
+      ],
+      "originalRatio": 1.0426728648795764,
+      "visibleMinimum": 8.88625309408542,
+      "decision": "只接受前景覆盖部分的淡影；条外字仍按 4.5:1。"
+    },
+    {
+      "profile": "p17",
+      "state": "ticket-done",
+      "viewport": [
+        402,
+        874
+      ],
+      "selector": "#cbwv > section.cbs:nth-child(3 of section.cbs) > h4:nth-child(1 of h4)",
+      "originalBox": [
+        26,
+        832,
+        55,
+        19
+      ],
+      "originalRatio": 1.0426728648795764,
+      "visibleMinimum": 8.88625309408542,
+      "decision": "只接受前景覆盖部分的淡影；条外字仍按 4.5:1。"
+    }
+  ]
+}

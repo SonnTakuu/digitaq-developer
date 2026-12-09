@@ -1,15 +1,18 @@
 {
   "name": "digitaq-developer",
-  "version": "0.6.41-dx.1",
+  "version": "0.2.20",
   "private": true,
   "license": "Apache-2.0",
   "type": "module",
+  "imports": {
+    "#digitaq-core/*": "./vendor/digitaq-core/src/*"
+  },
   "engines": {
     "node": ">=22.5"
   },
   "scripts": {
     "start": "node server/index.mjs",
-    "test": "node --test \"server/tests/**/*.test.mjs\" \"modules/*/tests/**/*.test.mjs\"",
+    "test": "python3 frontend/i18n_check.py && sh tools/build-web.sh && python3 tools/check-web-private-names.py frontend/serve/index.html && node --test \"server/tests/**/*.test.mjs\" \"modules/*/tests/**/*.test.mjs\"",
     "check-config": "node config/check.mjs"
   },
   "dependencies": {

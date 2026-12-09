@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createCollabLines } from '../server/collab/lines.mjs';
 import { collabCore } from './fixtures/collab.mjs';
 
-test('owner chat lines are redacted, deduplicated, and audited through the inbox', () => {
+test('owner chat lines are masked when stored and for the PM (secret to the vault drop), are deduplicated, and audited through the inbox', () => {
   const core = collabCore({ now: 1000 });
   try {
     const lines = createCollabLines({ store: core.store, config: { collab: { intake: 'inbox' } } });
@@ -13,6 +13,9 @@ test('owner chat lines are redacted, deduplicated, and audited through the inbox
     assert.equal(core.db.prepare('SELECT count(*) AS n FROM nweb_collab_line').get().n, 1);
     assert.equal(core.db.prepare('SELECT count(*) AS n FROM nweb_collab_inbox').get().n, 1);
     assert.ok(!core.db.prepare('SELECT text FROM nweb_collab_line').get().text.includes('abcdef12'));
+    // T-248: the secret goes only to the vault drop (the Mac connector stores it); the PM gets it masked.
+    assert.equal(core.db.prepare('SELECT payload FROM nweb_collab_inbox').get().payload.includes('abcdef12'), false);
+    assert.ok(core.db.prepare("SELECT value FROM nweb_collab_state WHERE key LIKE 'vaultdrop:%'").get().value.includes('abcdef12'));
     lines.edited('m-1', '修改文字', 'edit-1');
     lines.recalled('m-1', 'recall-1');
     assert.deepEqual(

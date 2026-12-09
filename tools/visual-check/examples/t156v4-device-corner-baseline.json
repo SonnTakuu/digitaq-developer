@@ -1,0 +1,32 @@
+{
+  "url": "https://example.com/t156v4/nview/index.html",
+  "recorded_frames": [
+    {
+      "profile": "owner-feedback-2026-11-25-2104",
+      "state": "board-waiting-app",
+      "device": "i17.x",
+      "screenshot": "kit-staging/evidence/T-156/owner-feedback-1125-2104/v4-nview-iphone17pro.webp",
+      "screen_rect_px": [715, 163, 579, 1260],
+      "expected_bezel_rgb": [0, 0, 0],
+      "issues": [
+        {"kind": "device-corner", "region": "top-left", "pixel": [738, 186], "rgb": [242, 242, 242]},
+        {"kind": "device-corner", "region": "top-right", "pixel": [1271, 186], "rgb": [245, 245, 245]},
+        {"kind": "device-corner", "region": "bottom-right", "pixel": [1271, 1400], "rgb": [253, 253, 253]},
+        {"kind": "device-corner", "region": "bottom-left", "pixel": [738, 1400], "rgb": [255, 255, 255]}
+      ]
+    },
+    {
+      "profile": "ios-simulator-safari-27.2-iphone17pro",
+      "state": "board-default-app",
+      "device": "i17.x",
+      "screenshot": "kit-staging/evidence/T-156/proto/v4/ios-safari-sim-1125/ios-safari-i17pro-untouched.png",
+      "screen_rect_px": [202, 386, 801, 1742],
+      "issues": [
+        {"kind": "device-corner", "region": "bottom-right", "pixel": [1001, 2125], "rgb": [255, 255, 255]},
+        {"kind": "device-corner", "region": "bottom-left", "pixel": [203, 2125], "rgb": [255, 255, 255]}
+      ],
+      "not_evidence": "top corners: covered by NView's own Tools panel in this capture"
+    }
+  ],
+  "notes": "Historical reached-frame record, not a whitelist; visual_check.py does not read this file. Pixels in the original feedback image are compared to the corresponding black bezel band in the Chromium control (kit-staging/evidence/T-156/proto/v4/corners-before/chromium-i17.x.png). The iOS Simulator frame is compared to a bezel-only Playwright WebKit render of the same page at 402x714 and 3x, aligned on the measured screen rect. These entries do not apply to another profile, device or business state."
+}

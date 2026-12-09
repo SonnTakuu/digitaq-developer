@@ -13,7 +13,7 @@
 import { readFileSync } from 'node:fs';
 import { AppError } from '../errors.mjs';
 import { newUid } from '../store/codec.mjs';
-import { decideType, sanitizeFilename } from '../store/filetype.mjs';
+import { decideType, sanitizeFilename, imageDims } from '../store/filetype.mjs';
 import { THUMB_TYPES } from '../imaging.mjs';
 import { createLimiter } from '../ratelimit.mjs';
 import { appUrl } from '../app-url.mjs';
@@ -23,9 +23,9 @@ import { UNREAD_CAP } from '../store/chat.mjs';
 import { BridgeError, decodeVoice } from './bridges.mjs';
 import { sniffVoice, sniffGeneratedVoice, checkVoiceMeta, MAX_VOICE_SEC, MAX_VOICE_BYTES, VOICE_MIMES, VOICE_EXT, MIN_VOICE_MS } from './voice.mjs';
 import { audioDurationMs } from './audio-duration.mjs';
-import { DEFAULT_CHAT_CONFIG, assistantName, assistantNames } from './config.mjs';
+import { DEFAULT_CHAT_CONFIG, assistantName, assistantNames, MAX_VIDEO_BYTES } from './config.mjs';
 import { plainText } from '../render-html.mjs';
-import { createTranscriber } from './transcriber.mjs';
+import { createTranscriber, cleanTranscript } from './transcriber.mjs';
 import { checkEffect, effectOf, hiddenPreview, EFFECT_ERROR_TEXT } from './effects.mjs';
 import { SESSION_ICONS, ICON_COLORS, checkIcon } from './session-meta.mjs';
 
@@ -113,7 +113,7 @@ export function createChat({
   let stt = sttBridge;
   let collab = null;
   const collabActive = (userId, conv) => Boolean(collab?.active?.(userId, conv));
-  const collabInbox = (userId, conv) => collabActive(userId, conv) && collab.intake === 'inbox';
+  const collabInbox = (userId, conv) => collabActive(userId, conv) && (collab.intake === 'inbox' || collab.isReview?.(conv.uid));
   const label = (lang = 'zh') => assistantName(chatConfig.assistant.names, lang); // 助手的显示名（服务端文案里提到助手一律用它）
   const limiters = Object.fromEntries(Object.entries({ send: SEND_LIMIT, upload: UPLOAD_LIMIT, transcribe: TRANSCRIBE_LIMIT, assistant: ASSISTANT_LIMIT, notify: NOTIFY_LIMIT, agentSend: AGENT_SEND_LIMIT })
     .map(([k, v]) => [k, createLimiter({ ...v, now })]));
@@ -148,7 +148,7 @@ export function createChat({
   function messageViews(rows, ctx) {
     const meId = ctx.me.user_id;
     const replies = cs.msgsByIds(rows.map((r) => r.reply_to_id));
-    const files = cs.filesByIds(rows.map((r) => r.file_id));
+    const files = cs.filesByIds(rows.flatMap((r) => [r.file_id, ...(parseJson(r.meta)?.attachmentIds ?? [])]));
     const voiceIds = rows.filter((r) => r.kind === 'voice').map((r) => r.id);
     const heard = cs.heardFor(voiceIds, meId);
     const senders = store.users.getMany([...rows, ...replies.values()].map((r) => r.sender_id).filter((x) => x !== null));
@@ -164,6 +164,7 @@ export function createChat({
       const mine = r.sender_type === 'user' && r.sender_id === meId;
       const recalled = r.recalled_ms !== null;
       const f = files.get(r.file_id) ?? null;
+      const attachmentIds = parseJson(r.meta)?.attachmentIds;
       const extra = parseJson(r.card);
       const rep = r.reply_to_id !== null ? replies.get(r.reply_to_id) : null;
       let replyTo = null;
@@ -179,19 +180,23 @@ export function createChat({
         seq: r.seq,
         conversationId: ctx.conv.uid,
         kind: r.kind,
+        quiet: Boolean(r.quiet),
         sender: senderOf(r),
         mine,
         clientId: mine ? r.client_id : undefined,
-        text: recalled ? null : r.kind === 'text' ? r.body : r.kind === 'voice' ? null : r.body,
+        text: recalled || (r.kind === 'voice' && !attachmentIds) ? null : r.body,
         createdAt: iso(r.created_ms),
         editedAt: iso(r.edited_ms),
         editCount: r.edit_count,
         recalled,
         replyTo,
         effect: effectOf(r),
+        ...(r.sender_type === 'assistant' && collabActive(meId, ctx.conv) ? collab.restateView?.(r.uid, ctx.conv.uid) : {}),
         ...(workRefOf(r) ? { workRef: workRefOf(r) } : {}), // 项目功能的引用（docs/18b）：只有带了的消息才有这一项
         ...(collab && collabActive(meId, ctx.conv) && collabRefOf(r) ? { collabRef: collabRefOf(r) } : {}),
+        ...(collab && collabActive(meId, ctx.conv) && parseJson(r.meta)?.advRef ? { advRef: parseJson(r.meta).advRef } : {}),
         file: recalled || r.kind === 'voice' ? null : fileView(f),
+        ...(attachmentIds && !recalled ? { attachments: attachmentIds.map(id => fileView(files.get(id))).filter(Boolean) } : {}),
         voice: r.kind === 'voice' && !recalled ? {
           durationMs: r.voice_ms, waveform: parseJson(r.waveform), mime: f?.mime ?? null, url: f ? fileUrl(f) : null, size: f?.size ?? null,
           heard: mine || heard.mine.has(r.id), playedByPeer: mine && ctx.conv.type === 'dm' ? heard.byOthers.has(r.id) : undefined,
@@ -248,6 +253,7 @@ export function createChat({
   const summaryOf = (r, senders) => (r ? {
     id: r.uid, seq: r.seq, kind: r.kind, senderType: r.sender_type, senderId: r.sender_id,
     senderName: r.sender_id !== null ? senders.get(r.sender_id)?.displayName ?? null : null,
+    quiet: Boolean(r.quiet),
     snippet: summarySnippet(r), recalled: r.recalled_ms !== null, createdAt: iso(r.created_ms),
     // preview（0.6.5，05 §24.4）：{kind:'effect', name:'invisible'} = 隐形墨水消息，snippet 为 null；其它情况 null。
     preview: hiddenPreview(r),
@@ -262,12 +268,15 @@ export function createChat({
     const lasts = cs.lastVisibleFor(meId, ids);
     const senders = store.users.getMany([...lasts.values()].map((m) => m.sender_id).filter((x) => x !== null));
     const notifyMuted = settings.getAll(meId)['chat.notify_mute'] === true;
+    const views = new Map(store.settings.rows(meId).filter((x) => x.key.startsWith('chat.view.')).map((x) => [x.key.slice(10), JSON.parse(x.value).seq]));
     return rows.map((r) => {
       const all = mems.get(r.id) ?? [];
       const others = all.filter((m) => m.user_id !== meId);
       const peer = r.type === 'dm' ? (others[0] ?? null) : null;
       const count = full ? all.length : (all[0]?.total ?? all.length);
-      const unreadN = Number(r.unread_n ?? 0);
+      const legacyUnreadCount = Number(r.unread_n ?? 0);
+      const attentionUnreadCount = Number(r.attention_unread_n ?? 0);
+      const quietUnreadCount = Number(r.quiet_unread_n ?? 0);
       const muted = r.type === 'notify' ? notifyMuted : Boolean(r.muted);
       return {
         id: r.uid,
@@ -283,13 +292,18 @@ export function createChat({
         members: (full ? all : others.slice(0, 5)).map(userView),
         memberCount: count,
         lastMessage: summaryOf(lasts.get(r.id) ?? null, senders),
-        unread: unreadN > 0 || r.marked_unread === 1,
-        unreadCount: Math.min(unreadN, UNREAD_CAP),
-        more: unreadN > UNREAD_CAP,
+        // Keep old fields (and the old list filter) compatible.  New clients
+        // use attentionUnreadCount for the actionable dot and 99+ label.
+        unread: legacyUnreadCount > 0 || r.marked_unread === 1,
+        unreadCount: Math.min(legacyUnreadCount, UNREAD_CAP),
+        more: legacyUnreadCount > UNREAD_CAP,
+        attentionUnreadCount,
+        quietUnreadCount,
         markedUnread: r.marked_unread === 1,
         muted,
         lastSeq: r.last_seq,
         readSeq: r.last_read_seq,
+        viewSeq: views.get(r.uid) ?? null,
         peerReadSeq: r.type === 'dm' ? (peer?.last_read_seq ?? 0) : r.type === 'assistant' ? (r.agent_read_seq ?? 0) : null,
         role: r.my_role,
         activityAt: iso(r.activity_ms),
@@ -312,7 +326,7 @@ export function createChat({
   // 还没有会话记录的单聊（「人」这一块的虚拟行；GET /api/chat/dm/:userId 也返回这个形状）。id = null，用 peerUserId 引用。
   const virtualDmView = (peer) => ({
     id: null, type: 'dm', title: null, icon: null, titleSource: null, iconSource: null, peer: userView(peer), peerUserId: peer.id, virtual: true, hasMessages: false,
-    members: [userView(peer)], memberCount: 2, lastMessage: null, unread: false, unreadCount: 0, more: false, markedUnread: false, muted: false,
+    members: [userView(peer)], memberCount: 2, lastMessage: null, unread: false, unreadCount: 0, more: false, attentionUnreadCount: 0, quietUnreadCount: 0, markedUnread: false, muted: false,
     lastSeq: 0, readSeq: 0, peerReadSeq: 0, role: 'member', activityAt: null, createdAt: null,
     available: peer.row_status !== 'ARCHIVED',
     can: { send: peer.row_status !== 'ARCHIVED', rename: false, delete: false, addMembers: false, removeMembers: false, leave: false },
@@ -437,16 +451,16 @@ export function createChat({
 
   // 消息落库后：给会话里除发送者外、没静音、没开着这个会话的活跃成员各推一条（后台，不阻塞响应）。
   // opts（0.6.5）：senderId = 按谁发的算（系统消息替某人推，如「开始共享实时位置」）；textFor(lang) = 正文（不给 = 按消息内容）。
-  function schedulePush(conv, row, { senderId = row.sender_id, textFor = null } = {}) {
+  function schedulePush(conv, row, { senderId = row.sender_id, textFor = null, notice = false, reportMsgId = null } = {}) {
     if (!push?.enabled) return;
     const kind = row.sender_type === 'assistant' ? 'chat.assistant' : pushKind(conv.type);
     const recipients = cs.members(conv.id).filter((m) => m.user_id !== senderId && m.row_status === 'NORMAL');
     const senderUser = senderId !== null ? store.users.getById(senderId) : null;
-    const url = appUrl(config.slugs, 'chat', `list/~c/${conv.uid}`);
+    const url = appUrl(config.slugs, 'chat', `list/~c/${conv.uid}`) + (reportMsgId ? `?reportMsgId=${encodeURIComponent(reportMsgId)}` : '');
     push.background(async () => {
       for (const m of recipients) {
         if (conv.type === 'notify' ? settings.getAll(m.user_id)['chat.notify_mute'] === true : m.muted) continue;
-        if (hub.isViewing(m.user_id, conv.uid)) continue;
+        if (!notice && hub.isViewing(m.user_id, conv.uid)) continue;
         const lang = settings.getAll(m.user_id).lang;
         const senderName = row.sender_type === 'assistant'
           ? (conv.agent_bot ? botLabel(conv.agent_bot, lang) : (chatConfig.assistant.names?.[lang] || pushText(lang, 'chat.assistant', 'name')))
@@ -456,8 +470,9 @@ export function createChat({
           senderName,
           text: textFor ? textFor(lang) : pushText_(lang, row),
           ...(conv.type === 'group' && conv.title ? { chatName: conv.title } : {}),
-          url, tag: `chat:${conv.uid}`, ts: row.created_ms,
-        }, { user: { disabled: false } });
+          url, tag: reportMsgId ? `review:${reportMsgId}` : notice ? `chat:${row.uid}` : `chat:${conv.uid}`, ts: row.created_ms,
+          native: { watchMessage: { conv: conv.uid, id: row.uid, seq: row.seq } },
+        }, { user: { disabled: false }, meta: { retryRefusal: notice } });
       }
     });
   }
@@ -475,9 +490,14 @@ export function createChat({
   }
 
   function deliver(conv, fields, afterCommit = fn => fn()) {
+    // System notices are quiet in conversation counts; their existing push policy is independent.
+    const quiet = fields.quiet === true || fields.senderType === 'system' || fields.kind === 'system';
     const insert = () => {
-      const result = cs.insertMessage(conv.id, { ...fields, ...sttFields(fields) });
-      if (result.created && fields.senderType === 'user' && collabActive(fields.senderId, conv)) collab.created?.({ userId: fields.senderId, conv, msg: result.msg, ref: collabRefOf(result.msg) });
+      const result = cs.insertMessage(conv.id, { ...fields, ...sttFields(fields), quiet });
+      if (result.created && fields.senderType === 'user' && collabActive(fields.senderId, conv)) {
+        const done = collab.created?.({ userId: fields.senderId, conv, msg: result.msg, ref: collabRefOf(result.msg) });
+        if (done?.masked) return { ...result, msg: cs.getMsgById(result.msg.id) };   // T-248: stored with the secret masked
+      }
       return result;
     };
     const { msg, created } = fields.senderType === 'user' && collabActive(fields.senderId, conv) && collab.tx ? collab.tx(insert) : insert();
@@ -487,13 +507,13 @@ export function createChat({
     afterCommit(() => {
       publishMessage('message.new', fresh, msg, ids);
       publishUnread(ids.filter((u) => u !== fields.senderId));
-      if (fields.kind !== 'system') schedulePush(fresh, msg);
+      if (fields.kind !== 'system' && !fields.quiet) schedulePush(fresh, msg, { notice: fields.notice });
       if (msg.kind === 'voice' && msg.stt_state === 'pending') transcriber.enqueue(msg.id);
     });
     return { msg, created };
   }
 
-  const systemMessage = (conv, code, extra = {}) => deliver(conv, { senderType: 'system', kind: 'system', card: JSON.stringify({ code, ...extra }) });
+  const systemMessage = (conv, code, extra = {}) => deliver(conv, { senderType: 'system', kind: 'system', quiet: true, card: JSON.stringify({ code, ...extra }) });
 
   // ---- 会话 ----
 
@@ -540,26 +560,28 @@ export function createChat({
 
   // 新建一个助手会话（「Agent」那一块的添加按钮）。标题可以先不给：用户第一条文字消息后自动生成（autoTitle）。
   // bot（多 bot，docs/18b）：null = 主助手；其他 = 那个 bot 的会话（项目会话）。不认识 / 没权限的 bot 回和「不支持的类型」一样的 400，不暴露有这个功能。
-  function createAssistantConv(userId, { title, bot = null, suppressCollab = false } = {}) {
+  function createAssistantConv(userId, { title, bot = null, suppressCollab = false, afterCommit = fn => fn() } = {}) {
     if (bot !== null) { if (!extraBot(bot) || !botAllowed(bot, userId)) throw bad('bad_request', 'type 只能是 dm、group 或 assistant'); }
     else if (!assistantAllowed(userId)) throw assistantForbidden();
     const max = bot === null ? maxAssistants() : extraBot(bot).maxConversations;
     const conv = cs.createAssistant(userId, checkTitle(title), max, botLabel(bot), 'user', bot);
     if (!suppressCollab && collabActive(userId, conv)) collab.conversation?.({ action: 'create', userId, conv });
-    publishConv(conv.uid, [userId]);
-    const ch = chanOf(conv);
-    if (ch) ch.enqueue('conversation_created', { conversation: agentConvInfo(conv), from: agentUser(userId) });
+    afterCommit(() => {
+      publishConv(conv.uid, [userId]);
+      const ch = chanOf(conv);
+      if (ch) ch.enqueue('conversation_created', { conversation: agentConvInfo(conv), from: agentUser(userId) });
+    });
     return { conversation: convViewFor(conv.uid, userId, { full: true }), created: true };
   }
 
   // 自动标题：第一条消息的文字（语音用转写）去掉换行和多余空白，最长 AUTO_TITLE_CHARS 个字，超出截断并加「…」。只在标题为空时设。
-  function autoTitle(conv, text) {
+  function autoTitle(conv, text, afterCommit = fn => fn()) {
     if (conv.title || !text) return;
     const t = cleanLine(String(text).replace(/\s+/g, ' '));
     if (!t) return;
     const title = cps(t) > AUTO_TITLE_CHARS ? `${[...t].slice(0, AUTO_TITLE_CHARS).join('')}…` : t;
     cs.setTitle(conv.id, title);
-    publishConv(conv.uid, activeMemberIds(conv.id));
+    afterCommit(() => publishConv(conv.uid, activeMemberIds(conv.id)));
   }
 
   // 打开和某人的单聊：有就返回，没有返回一个还没落库的空会话视图（virtual: true）。
@@ -691,6 +713,7 @@ export function createChat({
 
   function rename(userId, uid, title) {
     const { conv } = access(userId, resolveUid(userId, uid));
+    if (collab?.isReview?.(conv.uid)) throw new AppError(409, 'fixed_conversation', '固定审查会话不可改名');
     if (conv.type !== 'group' && conv.type !== 'assistant') throw bad('not_group', `只有群聊和${label()}会话能改名`);
     const t = checkTitle(title);
     cs.setTitle(conv.id, t, t === null ? 'auto' : 'user');
@@ -710,6 +733,7 @@ export function createChat({
 
   function suggestConversation(userId, uid, body) {
     const { conv } = access(userId, resolveUid(userId, uid));
+    if (collab?.isReview?.(conv.uid)) throw new AppError(409, 'fixed_conversation', '固定审查会话不可改名');
     if (conv.type !== 'assistant') throw bad('not_assistant', '只有助手会话能生成标题和图标');
     const fields = body.fields;
     if (Object.keys(body).length !== 1 || !Array.isArray(fields) || fields.length < 1 || fields.length > 2 ||
@@ -734,6 +758,7 @@ export function createChat({
   // 元数据先全部校验，再一起写入；群聊改名仍沿用原有规则。
   function updateConversation(userId, uid, body) {
     const { conv } = access(userId, resolveUid(userId, uid));
+    if (collab?.isReview?.(conv.uid)) throw new AppError(409, 'fixed_conversation', '固定审查会话不可改名');
     if (Object.hasOwn(body, 'icon') && conv.type !== 'assistant') throw bad('not_assistant', '只有助手会话能设置图标');
     if (conv.type !== 'assistant') return rename(userId, uid, body.title);
     const meta = {};
@@ -787,8 +812,26 @@ export function createChat({
     if (!Number.isInteger(seq) || seq < 0) throw bad('bad_request', '已读位置不对');
     const pos = cs.markRead(conv.id, userId, seq);
     hub.publish(activeMemberIds(conv.id), 'read', { conversationId: conv.uid, userId, seq: pos });
+    // A read request is authoritative for every tab/device.  Refresh the
+    // caller's conversation row from SQLite instead of relying on a local
+    // optimistic dot clear.
+    publishConv(conv.uid, [userId]);
     publishUnread([userId]);
     return { conversationId: conv.uid, readSeq: pos };
+  }
+
+  // 阅读位置（看到哪里）：每用户每会话一个键 chat.view.<会话 uid>；在底部离开＝删键。已读规则不受影响。
+  const viewKey = (convUid) => `chat.view.${convUid}`;
+  const viewSeqOf = (userId, convUid) => {
+    const text = store.settings.get(userId, viewKey(convUid));
+    return text ? (JSON.parse(text).seq ?? null) : null;
+  };
+  function setView(userId, uid, body) {
+    const { conv } = access(userId, resolveUid(userId, uid));
+    if (body.bottom === true) { store.settings.del(userId, viewKey(conv.uid)); return { conversationId: conv.uid, viewSeq: null }; }
+    if (!Number.isInteger(body.seq) || body.seq < 1) throw bad('bad_request', '位置不对');
+    store.settings.put(userId, { [viewKey(conv.uid)]: JSON.stringify({ seq: body.seq, at: now() }) });
+    return { conversationId: conv.uid, viewSeq: body.seq };
   }
 
   function markUnread(userId, uid) {
@@ -803,6 +846,7 @@ export function createChat({
   // 助手会话只有一个人：「删除」就是真删（消息、文件、全文索引一起清掉），并通知 Agent 通道（conversation_deleted）。
   function hide(userId, uid) {
     const { conv } = access(userId, resolveUid(userId, uid));
+    if (collab?.isReview?.(conv.uid)) throw new AppError(409, 'fixed_conversation', '固定审查会话不可删除');
     if (conv.type === 'assistant') {
       finishMetaRequest(conv.uid);
       if (collabActive(userId, conv)) collab.conversation?.({ action: 'delete', userId, conv });
@@ -850,9 +894,46 @@ export function createChat({
     return {
       items: messageViews(rows, { me, conv, peerReadSeq }),
       hasMoreBefore, hasMoreAfter,
-      conversation: { id: conv.uid, lastSeq: conv.last_seq, readSeq: me.last_read_seq, peerReadSeq },
+      conversation: { id: conv.uid, lastSeq: conv.last_seq, readSeq: me.last_read_seq, peerReadSeq, viewSeq: viewSeqOf(userId, conv.uid) },
     };
   }
+
+  // 最近对话（T-394，手表首页等「一次请求拿最近几条」）：本人 PM（助手）会话里最新的几条消息摘要，跨会话按时间倒序。
+  // 只读、复用 listAssistants / listMessages 的可见范围；不含系统消息和已撤回的。
+  // 每条：发言人（me / assistant）、前两行字（lines，每行最多 60 字）、时间、能跳到那条的定位 link {conversationId, messageId, seq}。
+  function recent(userId, { limit = 5 } = {}) {
+    const spec = botSpec(userId);
+    if (!spec.primary && spec.extra.length === 0) return { items: [] };
+    const { rows } = cs.listAssistants(userId, { limit: 10, bots: spec });
+    const picked = [];
+    for (const row of rows) {
+      const { conv, me } = access(userId, row.uid);
+      const { rows: msgs } = cs.listMessages(conv.id, me, { limit: limit + 4 });
+      for (const m of msgs) {
+        if (m.kind === 'system' || m.recalled_ms !== null) continue;
+        picked.push({ conv, me, m });
+      }
+    }
+    picked.sort((a, b) => b.m.created_ms - a.m.created_ms || b.m.seq - a.m.seq);
+    const items = picked.slice(0, limit).map(({ conv, me, m }) => {
+      const mine = m.sender_type === 'user' && m.sender_id === userId;
+      const hidden = Boolean(hiddenPreview(m));
+      const src = m.kind === 'text' ? m.body : m.kind === 'voice' ? m.transcript : m.kind === 'card' ? parseJson(m.card)?.title : null;
+      const lines = hidden || !src ? [] : String(src).split('\n').map((l) => plainText(l, { max: 60 })).filter(Boolean).slice(0, 2);
+      return {
+        id: m.uid, seq: m.seq, kind: m.kind,
+        from: mine ? 'me' : m.sender_type,
+        senderName: mine ? null : m.sender_type === 'assistant' ? label() : null,
+        lines, snippet: summarySnippet(m), preview: hiddenPreview(m),
+        unread: !mine && m.seq > me.last_read_seq,
+        createdAt: iso(m.created_ms),
+        conversation: { id: conv.uid, title: conv.title ?? null, ...botTag(conv) },
+        link: { conversationId: conv.uid, messageId: m.uid, seq: m.seq },
+      };
+    });
+    return { items };
+  }
+
 
   function findMsg(conv, me, mid) {
     if (typeof mid !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(mid)) throw msgNotFound();
@@ -862,8 +943,8 @@ export function createChat({
   }
 
   // 消息效果（0.6.5，05 §24）：不认识 / 形状不对 400 bad_effect；这种消息不能带 400 effect_not_allowed。
-  function effectOrThrow(raw, msgKind) {
-    const r = checkEffect(raw, msgKind);
+  function effectOrThrow(raw, msgKind, options) {
+    const r = checkEffect(raw, msgKind, options);
     if (r.error) throw bad(r.error, EFFECT_ERROR_TEXT[r.error]);
     return r.effect;
   }
@@ -890,16 +971,78 @@ export function createChat({
     try { return audioDurationMs(readFileSync(file.path)); } catch { return null; }
   }
 
-  async function send(userId, uid, body) {
-    const { conv, me } = access(userId, resolveUid(userId, uid));
+  async function send(userId, uid, body) { return sendMessage(userId, uid, body); }
+
+  async function submitWatchVoice(userId, uid, { clientId, voice, collabRef, replyTo, effect }, file) {
+    const { conv } = access(userId, uid);
+    if (!collabActive(userId, conv)) {
+      // Outside collaboration the watch composer only needs fullscreen replies, never card intake.
+      if (collabRef !== undefined || typeof replyTo !== 'string' || !replyTo || effect?.kind !== 'screen') {
+        throw new AppError(404, 'not_found', '没有这个接口');
+      }
+      effectOrThrow(effect, 'voice', { watchVoice: true });
+    }
+    if (collabRef !== undefined && collabRef?.kind !== 'card') throw bad('bad_collab_ref', '协作引用不对');
+    if (file.size > MAX_VOICE_BYTES) throw new AppError(413, 'file_too_large', '录音太大了');
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    let attachment;
+    try {
+      // The durable clientId check, attachment, message and card intake share one write transaction.
+      const submit = afterCommit => sendMessage(userId, uid, { clientId, kind: 'voice', voice, collabRef, replyTo, effect }, afterCommit, () => {
+        hit('upload', userId);
+        const mime = voiceMime(bytes);
+        attachment = cs.createFile({ convId: conv.id, uploaderId: userId, kind: 'voice', mime, bytes,
+          filename: sanitizeFilename(file.name, mime), ext: VOICE_EXT[mime] });
+        return attachment;
+      });
+      if (collab) return collab.tx(() => submit(collab.afterCommit));
+      const pending = [];
+      const result = cs.tx(() => submit(fn => pending.push(fn)));
+      for (const fn of pending) fn();
+      return result;
+    } catch (err) {
+      if (attachment && !cs.getFile(attachment.uid)) cs.removeFiles([attachment]);
+      throw err;
+    }
+  }
+
+  function sendMessage(userId, uid, body, afterCommit = fn => fn(), createWatchAttachment) {
+    const requested = access(userId, resolveUid(userId, uid));
     if (!body || typeof body !== 'object' || Array.isArray(body)) throw bad('bad_request', '请求格式不对');
-    const { clientId, kind = 'text', text, fileId, replyTo, voice, effect, workRef, collabRef } = body;
+    const { clientId, kind = 'text', text, fileId, fileIds, replyTo, voice, effect, workRef, collabRef, advRef } = body;
     if (typeof clientId !== 'string' || !CLIENT_ID_RE.test(clientId)) throw bad('bad_client_id', 'clientId 要是 8–64 位的字母、数字、- 或 _');
     if (!['text', 'image', 'file', 'voice'].includes(kind)) throw bad('bad_request', '不支持的消息类型');
+    if (collab && collabRef != null && !collabActive(userId, requested.conv)) throw bad('bad_collab_ref', '只有 PM 会话能带协作引用');
+    if (collab?.isReview?.(requested.conv.uid)) {
+      const plainRef = collabRef == null || (collabRef.kind === 'none' && Object.keys(collabRef).length === 1);
+      if (!collabActive(userId, requested.conv) || !['text', 'voice'].includes(kind) || typeof replyTo !== 'string' || !collab.reviewReport(replyTo)
+          || !plainRef || advRef != null || workRef != null || 'intent' in body || 'restateMessageId' in body) throw bad('review_anchor_required', '请回复原审查报告');
+    }
+    const cref = collab && collabRef != null ? collab.validateRef(collabRef) : null;
+    const cardUid = cref?.kind === 'card' ? collab.cardConv(cref.id) : requested.conv.uid;
+    let destination = requested;
+    if (cardUid !== requested.conv.uid) {
+      // The 0.12.0 card composer sends a labeled text reply to the selected conversation.
+      // Resolve its destination before idempotency and delivery; never move files or reply references.
+      if (!cref.label || kind !== 'text' || fileId !== undefined || fileIds !== undefined || replyTo != null || workRef != null || advRef != null) {
+        throw bad('bad_collab_ref', '请从这张卡自己的会话发送');
+      }
+      destination = access(userId, cardUid);
+      if (!collabActive(userId, destination.conv)) throw bad('bad_collab_ref', '请从这张卡自己的会话发送');
+    }
+    const { conv, me } = destination;
     // 同一个 clientId 重试：直接回原来那条（不再校验、不计限速、不再推送、不再转给助手）。
     const dup = cs.findByClientId(userId, clientId);
     if (dup) {
       if (dup.conv_id !== conv.id) throw new AppError(409, 'client_id_reused', '这个 clientId 已经用在别的会话里了');
+      if (collab?.isReview?.(conv.uid) && cs.getMsgById(dup.reply_to_id)?.uid !== replyTo) throw new AppError(409, 'client_id_reused', '这条回复已引用另一份报告');
+      if (createWatchAttachment) {
+        const previous = collabRefOf(dup);
+        const previousReply = dup.reply_to_id == null ? null : cs.getMsgById(dup.reply_to_id)?.uid;
+        if (dup.kind !== 'voice' || (previous?.kind && previous.kind !== 'card') || previous?.id !== collabRef?.id ||
+            previousReply !== (replyTo ?? null) ||
+            (previous?.label ?? 'fix') !== (collabRef?.label ?? 'fix')) throw new AppError(409, 'client_id_reused', '这个 clientId 已经用在别的消息里了');
+      }
       return { message: messageViews([dup], { me, conv })[0], created: false };
     }
     if (conv.type === 'dm') {
@@ -907,48 +1050,69 @@ export function createChat({
       if (!peer || peer.row_status === 'ARCHIVED') throw new AppError(403, 'peer_disabled', '对方的账号已经停用，不能再发消息');
     }
     if (conv.type === 'assistant' && !botAvailable(botOfConv(conv))) throw new AppError(503, 'assistant_unavailable', `${botLabel(botOfConv(conv))}暂时不可用`);
-    const fields = { senderType: 'user', senderId: userId, kind, clientId, effect: effectOrThrow(effect, kind) };
+    // Only the authorized multipart watch route supplies this attachment factory, never the JSON body.
+    const fields = { senderType: 'user', senderId: userId, kind, clientId, effect: effectOrThrow(effect, kind, { watchVoice: Boolean(createWatchAttachment) }) };
     const wref = checkWorkRef(workRef, conv);
-    if (collab && collabRef != null && !collabActive(userId, conv)) throw bad('bad_collab_ref', '只有 PM 会话能带协作引用');
-    const cref = collabActive(userId, conv) && collabRef != null ? collab.validateRef(collabRef) : null;
-    if (wref || cref) fields.meta = JSON.stringify({ ...(wref ? { workRef: wref } : {}), ...(cref ? { collabRef: cref } : {}) });
+
+    const aref = collab?.advRef && collabActive(userId, conv) && advRef != null ? collab.advRef(advRef) : null;
+    const metadata = { ...(wref ? { workRef: wref } : {}), ...(cref ? { collabRef: cref } : {}), ...(aref ? { advRef: aref } : {}) };
+    if ('intent' in body || 'restateMessageId' in body) {
+      if (!collabActive(userId, conv) || kind !== 'text' || body.intent !== 'confirm_restate' ||
+          typeof body.restateMessageId !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(body.restateMessageId)) throw bad('bad_restate', '复述确认格式不对');
+      metadata.restateMessageId = body.restateMessageId;
+    }
     if (conv.type === 'assistant') hit('assistant', userId);
-    if (kind === 'text') {
+    const uploaded = (id) => {
+      const f = typeof id === 'string' ? cs.getFile(id) : null;
+      if (!f || f.conv_id !== conv.id || f.uploader_id !== userId || f.msg_id !== null) throw bad('bad_file', '这个文件不能用（不是这个会话里你刚传的，或已经发过）');
+      return f;
+    };
+    let f = null;
+    if (fileIds !== undefined) {
+      if (!collabInbox(userId, conv) || !['text', 'voice'].includes(kind) || fileId !== undefined || !Array.isArray(fileIds) || fileIds.length < 1 || fileIds.length > 10 || new Set(fileIds).size !== fileIds.length) throw bad('bad_file', '一条消息须带 1–10 个不同的附件');
+      const attachments = fileIds.map(uploaded);
+      const recordings = attachments.filter(a => a.kind === 'voice');
+      if (recordings.length !== (kind === 'voice' ? 1 : 0)) throw bad('bad_file', '一条消息只能附一段录音');
+      f = recordings[0] ?? null;
+      fields.fileId = f?.id ?? null;
+      fields.fileIds = metadata.attachmentIds = attachments.map(a => a.id);
+      fields.body = checkText(text, { required: false });
+    } else if (kind === 'text') {
       fields.body = checkText(text, { required: true });
     } else {
       if (text !== undefined && text !== null && text !== '') throw bad('bad_request', '图片、文件、语音消息不带文字');
-      if (typeof fileId !== 'string') throw bad('bad_file', '请先上传文件');
-      const f = cs.getFile(fileId);
-      if (!f || f.conv_id !== conv.id || f.uploader_id !== userId || f.kind !== kind) throw bad('bad_file', '这个文件不能用（不是这个会话里你刚传的）');
-      if (f.msg_id !== null) throw bad('bad_file', '这个文件已经发过了');
+      f = createWatchAttachment ? createWatchAttachment() : uploaded(fileId);
+      if (!f || f.conv_id !== conv.id || f.uploader_id !== userId || f.msg_id !== null) throw bad('bad_file', '这个文件不能用（不是这个会话里你刚传的，或已经发过）');
+      if (f.kind !== kind) throw bad('bad_file', '文件类型不对');
       fields.fileId = f.id;
-      if (kind === 'voice') {
-        // 时长（0.5.0）：服务端能从文件头解析出来就以服务端为准；客户端给了的仍做合理性校验（不合理照旧 400）。
-        // 解析不了（例如 MediaRecorder 录的 WebM 没有 Duration）才必须由客户端给。
-        const parsed = voiceFileMs(f);
-        const given = voice?.durationMs;
-        // 客户端给了时长（或服务端解析不了）：照旧整套校验（范围 + 与文件大小对得上）；没给且解析得出：只校验波形。
-        const meta = given !== undefined || parsed === null
-          ? checkVoiceMeta(voice ?? {}, f.size)
-          : checkVoiceMeta({ durationMs: MIN_VOICE_MS, waveform: voice?.waveform }, 1000 /* 只为通过大小检查：时长以服务端解析为准 */);
-        if (meta.error) throw bad(meta.error, meta.error === 'bad_waveform' ? '波形数据不对' : '语音时长不对');
-        const ms = parsed ?? meta.durationMs;
-        if (ms < MIN_VOICE_MS || ms > MAX_VOICE_SEC * 1000 + 999) throw bad('bad_voice_duration', '语音时长不对');
-        fields.voiceMs = ms;
-        fields.waveform = meta.waveform ? JSON.stringify(meta.waveform) : null;
-      }
+    }
+    if (Object.keys(metadata).length) fields.meta = JSON.stringify(metadata);
+    if (kind === 'voice') {
+      // 时长（0.5.0）：服务端能从文件头解析出来就以服务端为准；客户端给了的仍做合理性校验（不合理照旧 400）。
+      // 解析不了（例如 MediaRecorder 录的 WebM 没有 Duration）才必须由客户端给。
+      const parsed = voiceFileMs(f);
+      const given = voice?.durationMs;
+      // 客户端给了时长（或服务端解析不了）：照旧整套校验（范围 + 与文件大小对得上）；没给且解析得出：只校验波形。
+      const meta = given !== undefined || parsed === null
+        ? checkVoiceMeta(voice ?? {}, f.size)
+        : checkVoiceMeta({ durationMs: MIN_VOICE_MS, waveform: voice?.waveform }, 1000 /* 只为通过大小检查：时长以服务端解析为准 */);
+      if (meta.error) throw bad(meta.error, meta.error === 'bad_waveform' ? '波形数据不对' : '语音时长不对');
+      const ms = parsed ?? meta.durationMs;
+      if (ms < MIN_VOICE_MS || ms > MAX_VOICE_SEC * 1000 + 999) throw bad('bad_voice_duration', '语音时长不对');
+      fields.voiceMs = ms;
+      fields.waveform = meta.waveform ? JSON.stringify(meta.waveform) : null;
     }
     if (replyTo !== undefined && replyTo !== null) {
       const rep = findMsg(conv, me, replyTo);
       fields.replyToId = rep.id;
     }
     hit('send', userId);
-    const { msg, created } = deliver(conv, fields);
+    const { msg, created } = deliver(conv, fields, afterCommit);
     const freshMe = cs.member(conv.id, userId);
     const view = messageViews([msg], { me: freshMe, conv: cs.getConvById(conv.id) })[0];
-    if (created) {
+    if (created) afterCommit(() => {
       if (conv.type === 'assistant') {
-        if (kind === 'text') autoTitle(conv, fields.body);
+        if (kind === 'text' && fields.body) autoTitle(conv, fields.body, afterCommit);
         if (wref) logLine('work_ref', { conversationId: conv.uid, messageId: msg.uid, kind: wref.kind, cardId: wref.cardId, bot: botOfConv(conv) }); // 审计：不含内容
         if (collabInbox(userId, conv)) { /* inbox is the sole intake */ }
         else if (chanOf(conv)) enqueueMessage(conv, msg, userId, { via: 'assistant' });
@@ -956,7 +1120,7 @@ export function createChat({
       } else if (conv.type === 'notify') {
         handleNotifyReply(userId, conv, msg);
       }
-    }
+    });
     return { message: view, created };
   }
 
@@ -970,7 +1134,7 @@ export function createChat({
     const body = checkText(text, { required: true });
     const update = () => {
       const msg = cs.editMessage(row.id, body);
-      if (collabActive(userId, conv)) collab.edited?.({ userId, conv, msg });
+      if (collabActive(userId, conv) && collab.edited?.({ userId, conv, msg })?.masked) return cs.getMsgById(row.id);   // T-248
       return msg;
     };
     const updated = collabActive(userId, conv) && collab.tx ? collab.tx(update) : update();
@@ -1061,14 +1225,32 @@ export function createChat({
 
   // ---- 文件 ----
 
-  async function upload(userId, uid, file, kind) {
+  function voiceMime(bytes) {
+    const mime = sniffVoice(bytes);
+    if (!mime) throw bad('bad_file_type', `语音只收 ${VOICE_MIMES.join('、')}`);
+    return mime;
+  }
+
+  function uploadConversation(userId, uid) {
     const { conv } = access(userId, resolveUid(userId, uid));
+    if (conv.type === 'assistant' && !botAvailable(botOfConv(conv))) throw new AppError(503, 'assistant_unavailable', `${botLabel(botOfConv(conv))}暂时不可用`);
+    return conv;
+  }
+
+  async function upload(userId, uid, file, kind) {
+    const conv = uploadConversation(userId, uid);
+    const { fields, gps } = await prepareUpload(userId, file, kind);
+    const row = cs.createFile({ convId: conv.id, ...fields });
+    cs.sweepUnbound(UNBOUND_FILE_MAX_AGE_MS);
+    return { file: gps ? { ...fileView(row), gps } : fileView(row) };
+  }
+
+  async function prepareUpload(userId, file, kind) {
     if (!['image', 'file', 'voice'].includes(kind)) throw bad('bad_request', 'kind 只能是 image、file 或 voice');
     if (!file || typeof file.arrayBuffer !== 'function') throw bad('bad_request', '请选择文件');
-    if (conv.type === 'assistant' && !botAvailable(botOfConv(conv))) throw new AppError(503, 'assistant_unavailable', `${botLabel(botOfConv(conv))}暂时不可用`);
     hit('upload', userId);
-    const maxBytes = kind === 'voice' ? MAX_VOICE_BYTES : maxUploadBytes();
-    if (file.size > maxBytes) throw new AppError(413, 'file_too_large', `文件不能超过 ${Math.floor(maxBytes / 1024 / 1024)} MiB`);
+    const maxBytes = kind === 'voice' ? MAX_VOICE_BYTES : kind === 'file' ? Math.max(MAX_VIDEO_BYTES, maxUploadBytes()) : maxUploadBytes();
+    if (file.size > maxBytes) throw new AppError(413, 'file_too_large', kind === 'file' ? '单个视频不能超过 100 MB（100,000,000 字节）' : `文件不能超过 ${Math.floor(maxBytes / 1024 / 1024)} MiB`);
     let bytes = new Uint8Array(await file.arrayBuffer());
     if (bytes.length === 0) throw bad('bad_file_type', '文件是空的');
     let mime;
@@ -1076,12 +1258,13 @@ export function createChat({
     let meta = null;
     let gps = null; // 照片 EXIF 里的拍摄位置（0.5.0）：只放进这个响应，给上传者本人
     if (kind === 'voice') {
-      mime = sniffVoice(bytes);
-      if (!mime) throw bad('bad_file_type', `语音只收 ${VOICE_MIMES.join('、')}`);
+      mime = voiceMime(bytes);
       ext = VOICE_EXT[mime];
     } else {
       mime = decideType({ claimed: file.type, filename: file.name, bytes });
       if (!mime) throw bad('bad_file_type', '不支持这种文件（只收图片、视频、音频、PDF、Office 文档、压缩包和纯文本）');
+      const mediaLimit = kind === 'file' && mime.startsWith('video/') ? MAX_VIDEO_BYTES : maxUploadBytes();
+      if (bytes.length > mediaLimit) throw new AppError(413, 'file_too_large', mime.startsWith('video/') ? '单个视频不能超过 100 MB（100,000,000 字节）' : `文件不能超过 ${Math.floor(mediaLimit / 1024 / 1024)} MiB`);
       if (kind === 'image' && !IMAGE_TYPES.has(mime)) throw bad('bad_file_type', '这不是支持的图片格式');
       if (kind === 'image' && imaging) {
         const r = await imaging.prepareUpload(bytes, mime);
@@ -1094,9 +1277,7 @@ export function createChat({
       ext = (sanitizeFilename(file.name, mime).match(/\.([A-Za-z0-9]{1,10})$/)?.[1] ?? 'bin').toLowerCase();
     }
     const filename = sanitizeFilename(file.name || `voice.${ext}`, mime);
-    const row = cs.createFile({ convId: conv.id, uploaderId: userId, kind, mime, filename, bytes, ext, width: meta?.width ?? null, height: meta?.height ?? null });
-    cs.sweepUnbound(UNBOUND_FILE_MAX_AGE_MS);
-    return { file: gps ? { ...fileView(row), gps } : fileView(row) };
+    return { fields: { uploaderId: userId, kind, mime, filename, bytes, ext, width: meta?.width ?? null, height: meta?.height ?? null }, gps };
   }
 
   const maxUploadBytes = () => store.instance.storage().uploadSizeLimitMb * 1024 * 1024;
@@ -1252,6 +1433,8 @@ export function createChat({
     const items = [];
     for (const u of ids) {
       const conv = cs.ensureSingleton(u, 'notify');
+      // Inbound/system notices are quiet for the new attention count while
+      // retaining their existing card/push delivery behavior.
       const { msg, created } = deliver(conv, { senderType: 'system', kind: 'card', card: JSON.stringify(c), clientId: clientId ? `n:${clientId}` : null });
       items.push({ userId: u, conversationId: conv.uid, messageId: msg.uid, created });
     }
@@ -1399,10 +1582,11 @@ export function createChat({
     const f = row.file_id !== null ? cs.filesByIds([row.file_id]).get(row.file_id) : null;
     const rep = row.reply_to_id !== null ? cs.getMsgById(row.reply_to_id) : null;
     const repCard = rep && rep.kind === 'card' && rep.recalled_ms === null ? parseJson(rep.card) : null;
-    void conv;
+    const restateMessageId = parseJson(row.meta)?.restateMessageId;
     return {
       id: row.uid, seq: row.seq, ts: iso(row.created_ms),
       type: row.kind === 'card' ? 'text' : row.kind,
+      quiet: Boolean(row.quiet),
       text: row.kind === 'text' ? row.body : row.kind === 'voice' ? (row.transcript ?? null) : (row.body ?? null),
       // replyTo.senderType / senderId（0.5.0）：被回复的那条是谁发的（user = 用户，senderId 是用户 id；assistant / system 时 senderId 为 null）。
       replyTo: rep ? { id: rep.uid, senderType: rep.sender_type, senderId: rep.sender_type === 'user' ? rep.sender_id : null, text: rep.recalled_ms === null ? snippetOf(rep) : null, ...(repCard ? { card: { source: repCard.source, title: repCard.title, body: repCard.body ?? '', action: repCard.action ?? null } } : {}) } : null,
@@ -1411,6 +1595,7 @@ export function createChat({
       effect: effectOf(row),
       ...(workRefOf(row) ? { workRef: workRefOf(row) } : {}), // docs/18b：用户在项目会话里「回答 ❓ 卡 / 建任务 / 问某张卡」时带的引用（没有就没有这一项）
       ...(collab && collabRefOf(row) ? { collabRef: collabRefOf(row) } : {}),
+      ...(restateMessageId ? { intent: 'confirm_restate', restateMessageId } : {}),
       // 0.6.2：语音的转写状态（同用户端的 transcript；功能关着为 null）。pending = NWEB 正在转，完成后另发一条 message_transcribed 更新。
       ...(row.kind === 'voice' ? { transcript: transcriptView(row) } : {}),
     };
@@ -1432,7 +1617,8 @@ export function createChat({
   const agentNotFound = () => new AppError(404, 'not_found', '没有这个会话，或者它不归这个 bot');
   // bot 能操作的会话：助手会话（主人有使用权限），以及通知会话（主人有使用权限；只能回话，不能看历史）。
   // bot（多 bot，docs/18b）：null = 主助手；每个 bot 只碰得到自己的会话，通知会话只归主助手。
-  function agentConv(uid, bot = null) {
+  function agentConv(uid, bot = null, reviewWrite = false) {
+    if (!reviewWrite && collab?.isReview?.(uid)) throw agentNotFound();
     const conv = typeof uid === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(uid) ? cs.getConv(uid) : null;
     if (!conv || (conv.type !== 'assistant' && conv.type !== 'notify')) throw agentNotFound();
     if ((conv.type === 'notify' ? null : botOfConv(conv)) !== bot) throw agentNotFound();
@@ -1521,16 +1707,17 @@ export function createChat({
   }
 
   // 适配器发消息。type = text | image | file | voice；clientId 幂等（同一会话里**永久**唯一，没有时间窗）。
-  function agentSend(body, bot = null) {
+  function agentSend(body, bot = null, notice = false, reviewWrite = false) {
     if (!body || typeof body !== 'object' || Array.isArray(body)) throw bad('bad_request', '请求格式不对');
     const { conversationId, type = 'text', text, caption, fileId, replyToMessageId, clientId, durationSec, waveform, transcript, effect } = body;
     if (typeof clientId !== 'string' || !CLIENT_ID_RE.test(clientId)) throw bad('bad_client_id', 'clientId 要是 8–64 位的字母、数字、- 或 _');
-    const { conv, ownerId } = agentConv(conversationId, bot);
+    const { conv, ownerId } = agentConv(conversationId, bot, reviewWrite);
     const cid = `a:${clientId}`;
     const dup = cs.findSystemClientId(conv.id, cid);
     if (dup) return { message: agentMessageInfo(dup, conv), created: false };
     if (!['text', 'image', 'file', 'voice'].includes(type)) throw bad('bad_request', 'type 只能是 text、image、file 或 voice');
-    const fields = { senderType: 'assistant', kind: type, clientId: cid, effect: effectOrThrow(effect, type) };
+    const fields = { notice, senderType: 'assistant', kind: type, clientId: cid, effect: effectOrThrow(effect, type) };
+    if (body.quiet === true || body.silent === true) fields.quiet = true; // 兼容既有 quiet/silent 调用方；落库为 quiet
     if (collabActive(ownerId, conv) && body.collabRef != null) fields.meta = JSON.stringify({ collabRef: collab.validateRef(body.collabRef) });
     hit('agentSend', bot === null ? 'bot' : `bot:${bot}`);
     if (type === 'text') {
@@ -1606,6 +1793,22 @@ export function createChat({
     const row = cs.createFile({ convId: conv.id, uploaderId: null, kind, mime, filename: sanitizeFilename(file.name || `file.${ext}`, mime), bytes, ext, width: metaI?.width ?? null, height: metaI?.height ?? null });
     cs.sweepUnbound(UNBOUND_FILE_MAX_AGE_MS);
     return { file: { id: row.uid, kind: row.kind, mime: row.mime, size: row.size, name: row.filename, width: row.width ?? null, height: row.height ?? null } };
+  }
+
+  // tg-parity：把已经在服务端的图片或文件（如 PM 经 /api/collab/pm/files 传的截图、PDF）直接放进 bot 的会话，得到可以随 send 发出的 fileId。
+  // 同步（不走 imaging 的缩放），供看板「对 Owner 说话」这类在一个事务里完成的写入用。图片记 kind image，其余允许的类型记 kind file（下载卡片）。
+  function agentAttachBytes(conversationId, { bytes, mime, name }, bot = null) {
+    const { conv } = agentConv(conversationId, bot);
+    if (!(bytes instanceof Uint8Array) || bytes.length === 0) throw bad('bad_file_type', '文件是空的');
+    if (bytes.length > maxUploadBytes()) throw new AppError(413, 'file_too_large', `文件不能超过 ${Math.floor(maxUploadBytes() / 1024 / 1024)} MiB`);
+    const type = decideType({ claimed: mime, filename: name, bytes });
+    if (!type) throw bad('bad_file_type', '不支持这种文件');
+    const kind = IMAGE_TYPES.has(type) ? 'image' : 'file';
+    const filename = sanitizeFilename(name || kind, type);
+    const ext = (filename.match(/\.([A-Za-z0-9]{1,10})$/)?.[1] ?? 'bin').toLowerCase();
+    const dims = kind === 'image' ? imageDims(bytes, type) : null;
+    const row = cs.createFile({ convId: conv.id, uploaderId: null, kind, mime: type, filename, bytes, ext, width: dims?.width ?? null, height: dims?.height ?? null });
+    return { id: row.uid, kind: row.kind, mime: row.mime, size: row.size, name: row.filename };
   }
 
   // 适配器流式更新自己的消息：不受用户侧 15 分钟 / 5 次的限制；同一条每秒最多 1 次。
@@ -1685,7 +1888,7 @@ export function createChat({
       agentApis.set(key, {
         bot,
         me: () => agentMe(bot), updateConversation: (uid, body) => agentUpdateConversation(uid, body, bot), conversation: (uid) => agentConversation(uid, bot),
-        user: (id) => agentUserInfo(id, bot), send: (body) => agentSend(body, bot), upload: (cid, file, kind) => agentUpload(cid, file, kind, bot),
+        user: (id) => agentUserInfo(id, bot), send: (body, notice = false) => agentSend(body, bot, notice), upload: (cid, file, kind) => agentUpload(cid, file, kind, bot), attachBytes: (cid, f) => agentAttachBytes(cid, f, bot),
         edit: (mid, text) => agentEdit(mid, text, bot), remove: (mid) => agentDelete(mid, bot), typing: (body) => agentTyping(body, bot), read: (body) => agentRead(body, bot),
         createConversation: (body) => agentCreateConversation(body, bot), file: (fid) => agentFile(fid, bot), history: (uid, opts) => agentHistory(uid, opts, bot),
         userConversations: (userId, opts) => agentUserConversations(userId, opts, bot),
@@ -1718,6 +1921,20 @@ export function createChat({
   const sttShim = { get name() { return stt?.name; }, get available() { return Boolean(stt?.available); }, transcribe: (a) => stt.transcribe(a) };
   const transcriber = createTranscriber({ cs, stt: sttShim, readVoice, onResult: onSttResult, now, log, ...sttQueue });
   transcriber.resume(); // 重启续跑：库里 pending 的重新排上
+  // T-357：收件这一环（PM 网关插件）转好的一份写回这条语音，作为唯一的转写：看板自己的转写撤出队列 / 中止，不再转第二遍。
+  // 看板已经转好（done）的不覆盖，回 applied=false 和看板那份。→ { applied, msg }
+  function externalTranscript(msgId, { text, lang = null, source = 'pm_bridge' } = {}) {
+    const row = cs.getMsgById(msgId);
+    if (!row || row.kind !== 'voice' || row.recalled_ms !== null) return { applied: false, msg: row ?? null };
+    if (row.stt_state === 'done') return { applied: false, msg: row };
+    transcriber.cancel(row.id);
+    const clean = cleanTranscript(text);
+    const r = cs.sttExternal(row.id, clean, typeof lang === 'string' && /^[a-z]{2,3}(?:-[a-z0-9]{2,8})?$/i.test(lang) ? lang.toLowerCase() : null);
+    if (!r) return { applied: false, msg: cs.getMsgById(row.id) };
+    logLine('chat_stt', { messageId: r.uid, attempt: r.stt_attempts, ok: true, status: null, ms: 0, empty: clean === '', source: String(source).slice(0, 32) });
+    onSttResult(r);
+    return { applied: true, msg: r };
+  }
 
   // ---- 公开配置（/api/config 的 chat）----
   const publicConfig = () => ({
@@ -1737,15 +1954,30 @@ export function createChat({
   });
 
   return {
-    list, get, createDm, createGroup, rename, updateConversation, suggestConversation, addMembers, removeMember, setMute, read, markUnread, hide, batch,
-    messages, send, edit, remove, heard, transcribeById, transcribeDraft, upload, fileFor, typing, search, contacts, unreadCount,
+    list, get, createDm, createGroup, rename, updateConversation, suggestConversation, addMembers, removeMember, setMute, read, setView, markUnread, hide, batch,
+    messages, recent, send, submitWatchVoice, edit, remove, heard, transcribeById, transcribeDraft, externalTranscript, upload, fileFor, typing, search, contacts, unreadCount,
     notifySystem, publicConfig, resolveUid, access,
-    createAssistantConv, dmWith, sendToPeer, profile, me, userChanged, configChanged, assistantAllow, setAssistantAllow, assistantAllowed,
+    createAssistantConv, sendMessage, prepareUpload, dmWith, sendToPeer, profile, me, userChanged, configChanged, assistantAllow, setAssistantAllow, assistantAllowed,
     agent: agentFor(null),
     // 多 bot（docs/18b）：某个 bot 的 bot 侧动作（null = 主助手；不认识的 bot → null）。路由按令牌认出 bot 后用它。
-    agentFor, projectBot, botAllowed, botOfConv,
+    agentFor, projectBot, botAllowed, botOfConv, fileView, uploadConversation,
+    // 卡片／工单窗口里的对话行：同一条消息，同一个视图（图、语音、转写、引用都和聊天里一样）；查看者不是成员或消息在其可见范围之前 → null。
+    messageView: (uid, userId) => {
+      const row = cs.getMsgByUid(uid);
+      const conv = row && cs.getConvById(row.conv_id);
+      const me = conv && cs.member(row.conv_id, userId);
+      if (!me || row.seq <= Math.max(me.joined_seq, me.clear_seq)) return null;
+      return messageViews([row], { me, conv })[0];
+    },
+    chargeUpload: userId => hit('upload', userId),
     setWorkView: (fn) => { workView = typeof fn === 'function' ? fn : null; },
+    sendReview: body => agentSend({ ...body, quiet: true }, projectBot(), false, true),
+    notifyReview: (uid, id) => schedulePush(cs.getConv(uid), cs.getMsgByUid(id), { reportMsgId: id }),
     setCollab: (hooks) => { collab = hooks ?? null; },
+    refreshMessage: uid => {
+      const row = cs.getMsgByUid(uid);
+      if (row) publishMessage('message.update', cs.getConvById(row.conv_id), row, activeMemberIds(row.conv_id));
+    },
     transcriber,
     // 0.6.6：设置变更后换桥（助手 / 转写 / 合成 / Agent 通道）。字段不给 = 不换。
     setBridges: (b) => {

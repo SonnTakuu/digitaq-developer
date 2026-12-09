@@ -8,6 +8,8 @@
 
 /* Begin PBXBuildFile section */
 		C70000000000000000000003 /* DigitaqShellKit in Frameworks */ = {isa = PBXBuildFile; productRef = C70000000000000000000002 /* DigitaqShellKit */; };
+		C70000000000000000000013 /* DigitaqIdeaKit in Frameworks */ = {isa = PBXBuildFile; productRef = C70000000000000000000012 /* DigitaqIdeaKit */; };
+		C70000000000000000000015 /* DigitaqIdeaKit in Frameworks */ = {isa = PBXBuildFile; productRef = C70000000000000000000014 /* DigitaqIdeaKit */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -17,10 +19,115 @@
 		DD0000000000000000000022 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		DD0000000000000000000023 /* DigitaqDev.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = DigitaqDev.entitlements; sourceTree = "<group>"; };
 		DD0000000000000000000024 /* copy-web.sh */ = {isa = PBXFileReference; lastKnownFileType = text.script.sh; path = "copy-web.sh"; sourceTree = "<group>"; };
+		DD0000000000000000000101 /* DigitaqDevNotify.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = DigitaqDevNotify.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		DD0000000000000000000102 /* DigitaqDevWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = DigitaqDevWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		DD0000000000000000000103 /* Extension.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Extension.xcconfig; sourceTree = "<group>"; };
+		DD0000000000000000000104 /* Notify-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "Notify-Info.plist"; sourceTree = "<group>"; };
+		DD0000000000000000000105 /* Widgets-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "Widgets-Info.plist"; sourceTree = "<group>"; };
+		DD0000000000000000000106 /* DigitaqDevShare.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = DigitaqDevShare.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		DD0000000000000000000107 /* Share-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "Share-Info.plist"; sourceTree = "<group>"; };
+		DD0000000000000000000108 /* Share.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Share.entitlements; sourceTree = "<group>"; };
+		DD0000000000000000000201 /* DigitaqDevWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = DigitaqDevWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		DD0000000000000000000202 /* DigitaqDevWatchWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = DigitaqDevWatchWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		DD0000000000000000000203 /* Watch.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Watch.xcconfig; sourceTree = "<group>"; };
+		DD0000000000000000000204 /* Watch-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "Watch-Info.plist"; sourceTree = "<group>"; };
+		DD0000000000000000000205 /* WatchWidgets-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "WatchWidgets-Info.plist"; sourceTree = "<group>"; };
+		DD0000000000000000000206 /* Watch.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Watch.entitlements; sourceTree = "<group>"; };
 /* End PBXFileReference section */
+
+/* Begin PBXBuildFile section */
+		DD0000000000000000000120 /* DigitaqDevNotify.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = DD0000000000000000000101 /* DigitaqDevNotify.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		DD0000000000000000000121 /* DigitaqDevWidgets.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = DD0000000000000000000102 /* DigitaqDevWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		DD0000000000000000000123 /* DigitaqDevShare.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = DD0000000000000000000106 /* DigitaqDevShare.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		DD0000000000000000000220 /* DigitaqDevWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = DD0000000000000000000201 /* DigitaqDevWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		DD0000000000000000000221 /* DigitaqDevWatchWidgets.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = DD0000000000000000000202 /* DigitaqDevWatchWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		DD0000000000000000000150 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = DD0000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = DD0000000000000000000130;
+			remoteInfo = DigitaqDevNotify;
+		};
+		DD0000000000000000000151 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = DD0000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = DD0000000000000000000140;
+			remoteInfo = DigitaqDevWidgets;
+		};
+		DD0000000000000000000250 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = DD0000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = DD0000000000000000000230;
+			remoteInfo = DigitaqDevWatch;
+		};
+		DD0000000000000000000251 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = DD0000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = DD0000000000000000000240;
+			remoteInfo = DigitaqDevWatchWidgets;
+		};
+		DD0000000000000000000154 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = DD0000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = DD0000000000000000000170;
+			remoteInfo = DigitaqDevShare;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		DD0000000000000000000122 /* Embed App Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				DD0000000000000000000120 /* DigitaqDevNotify.appex in Embed App Extensions */,
+				DD0000000000000000000121 /* DigitaqDevWidgets.appex in Embed App Extensions */,
+				DD0000000000000000000123 /* DigitaqDevShare.appex in Embed App Extensions */,
+			);
+			name = "Embed App Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		DD0000000000000000000222 /* Embed Watch Content */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "$(CONTENTS_FOLDER_PATH)/Watch";
+			dstSubfolderSpec = 16;
+			files = (
+				DD0000000000000000000220 /* DigitaqDevWatch.app in Embed Watch Content */,
+			);
+			name = "Embed Watch Content";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		DD0000000000000000000223 /* Embed App Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				DD0000000000000000000221 /* DigitaqDevWatchWidgets.appex in Embed App Extensions */,
+			);
+			name = "Embed App Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		DD0000000000000000000010 /* DigitaqDev */ = {isa = PBXFileSystemSynchronizedRootGroup; path = DigitaqDev; sourceTree = "<group>"; };
+		DD0000000000000000000110 /* Shared */ = {isa = PBXFileSystemSynchronizedRootGroup; path = Shared; sourceTree = "<group>"; };
+		DD0000000000000000000111 /* DigitaqDevNotify */ = {isa = PBXFileSystemSynchronizedRootGroup; path = DigitaqDevNotify; sourceTree = "<group>"; };
+		DD0000000000000000000112 /* DigitaqDevWidgets */ = {isa = PBXFileSystemSynchronizedRootGroup; path = DigitaqDevWidgets; sourceTree = "<group>"; };
+		DD0000000000000000000113 /* DigitaqDevShare */ = {isa = PBXFileSystemSynchronizedRootGroup; path = DigitaqDevShare; sourceTree = "<group>"; };
+		DD0000000000000000000210 /* DigitaqDevWatch */ = {isa = PBXFileSystemSynchronizedRootGroup; path = DigitaqDevWatch; sourceTree = "<group>"; };
+		DD0000000000000000000211 /* DigitaqDevWatchWidgets */ = {isa = PBXFileSystemSynchronizedRootGroup; path = DigitaqDevWatchWidgets; sourceTree = "<group>"; };
+		DD0000000000000000000212 /* WatchShared */ = {isa = PBXFileSystemSynchronizedRootGroup; path = WatchShared; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -29,6 +136,43 @@
 			buildActionMask = 2147483647;
 			files = (
 				C70000000000000000000003 /* DigitaqShellKit in Frameworks */,
+				C70000000000000000000013 /* DigitaqIdeaKit in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		DD0000000000000000000132 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		DD0000000000000000000142 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		DD0000000000000000000232 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		DD0000000000000000000242 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		DD0000000000000000000172 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C70000000000000000000015 /* DigitaqIdeaKit in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -39,6 +183,13 @@
 			isa = PBXGroup;
 			children = (
 				DD0000000000000000000010 /* DigitaqDev */,
+				DD0000000000000000000110 /* Shared */,
+				DD0000000000000000000111 /* DigitaqDevNotify */,
+				DD0000000000000000000112 /* DigitaqDevWidgets */,
+				DD0000000000000000000113 /* DigitaqDevShare */,
+				DD0000000000000000000210 /* DigitaqDevWatch */,
+				DD0000000000000000000211 /* DigitaqDevWatchWidgets */,
+				DD0000000000000000000212 /* WatchShared */,
 				DD0000000000000000000011 /* Config */,
 				DD0000000000000000000012 /* Support */,
 				DD0000000000000000000013 /* scripts */,
@@ -50,6 +201,11 @@
 			isa = PBXGroup;
 			children = (
 				DD0000000000000000000004 /* DigitaqDev.app */,
+				DD0000000000000000000101 /* DigitaqDevNotify.appex */,
+				DD0000000000000000000102 /* DigitaqDevWidgets.appex */,
+				DD0000000000000000000106 /* DigitaqDevShare.appex */,
+				DD0000000000000000000201 /* DigitaqDevWatch.app */,
+				DD0000000000000000000202 /* DigitaqDevWatchWidgets.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -59,6 +215,8 @@
 			children = (
 				DD0000000000000000000020 /* App.xcconfig */,
 				DD0000000000000000000021 /* Host.xcconfig */,
+				DD0000000000000000000103 /* Extension.xcconfig */,
+				DD0000000000000000000203 /* Watch.xcconfig */,
 			);
 			path = Config;
 			sourceTree = "<group>";
@@ -68,6 +226,13 @@
 			children = (
 				DD0000000000000000000022 /* Info.plist */,
 				DD0000000000000000000023 /* DigitaqDev.entitlements */,
+				DD0000000000000000000104 /* Notify-Info.plist */,
+				DD0000000000000000000105 /* Widgets-Info.plist */,
+				DD0000000000000000000107 /* Share-Info.plist */,
+				DD0000000000000000000108 /* Share.entitlements */,
+				DD0000000000000000000204 /* Watch-Info.plist */,
+				DD0000000000000000000205 /* WatchWidgets-Info.plist */,
+				DD0000000000000000000206 /* Watch.entitlements */,
 			);
 			path = Support;
 			sourceTree = "<group>";
@@ -87,23 +252,138 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = DD0000000000000000000032 /* Build configuration list for PBXNativeTarget "DigitaqDev" */;
 			buildPhases = (
+				DD0000000000000000000019 /* Check Kit tokens */,
 				DD0000000000000000000006 /* Sources */,
 				DD0000000000000000000007 /* Frameworks */,
 				DD0000000000000000000008 /* Resources */,
 				DD0000000000000000000009 /* Copy web client */,
+				DD0000000000000000000122 /* Embed App Extensions */,
+				DD0000000000000000000222 /* Embed Watch Content */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				DD0000000000000000000152 /* PBXTargetDependency */,
+				DD0000000000000000000153 /* PBXTargetDependency */,
+				DD0000000000000000000155 /* PBXTargetDependency */,
+				DD0000000000000000000252 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				DD0000000000000000000010 /* DigitaqDev */,
+				DD0000000000000000000110 /* Shared */,
+			);
+			packageProductDependencies = (C70000000000000000000002 /* DigitaqShellKit */, C70000000000000000000012 /* DigitaqIdeaKit */, );
+			name = DigitaqDev;
+			productName = DigitaqDev;
+			productReference = DD0000000000000000000004 /* DigitaqDev.app */;
+			productType = "com.apple.product-type.application";
+		};
+		DD0000000000000000000130 /* DigitaqDevNotify */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = DD0000000000000000000160 /* Build configuration list for PBXNativeTarget "DigitaqDevNotify" */;
+			buildPhases = (
+				DD0000000000000000000131 /* Sources */,
+				DD0000000000000000000132 /* Frameworks */,
+				DD0000000000000000000133 /* Resources */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 			);
 			fileSystemSynchronizedGroups = (
-				DD0000000000000000000010 /* DigitaqDev */,
+				DD0000000000000000000111 /* DigitaqDevNotify */,
+				DD0000000000000000000110 /* Shared */,
 			);
-			packageProductDependencies = (C70000000000000000000002 /* DigitaqShellKit */, );
-			name = DigitaqDev;
-			productName = DigitaqDev;
-			productReference = DD0000000000000000000004 /* DigitaqDev.app */;
+			name = DigitaqDevNotify;
+			productName = DigitaqDevNotify;
+			productReference = DD0000000000000000000101 /* DigitaqDevNotify.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		DD0000000000000000000140 /* DigitaqDevWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = DD0000000000000000000161 /* Build configuration list for PBXNativeTarget "DigitaqDevWidgets" */;
+			buildPhases = (
+				DD0000000000000000000141 /* Sources */,
+				DD0000000000000000000142 /* Frameworks */,
+				DD0000000000000000000143 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				DD0000000000000000000112 /* DigitaqDevWidgets */,
+				DD0000000000000000000110 /* Shared */,
+			);
+			name = DigitaqDevWidgets;
+			productName = DigitaqDevWidgets;
+			productReference = DD0000000000000000000102 /* DigitaqDevWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		DD0000000000000000000170 /* DigitaqDevShare */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = DD0000000000000000000168 /* Build configuration list for PBXNativeTarget "DigitaqDevShare" */;
+			buildPhases = (
+				DD0000000000000000000171 /* Sources */,
+				DD0000000000000000000172 /* Frameworks */,
+				DD0000000000000000000173 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				DD0000000000000000000113 /* DigitaqDevShare */,
+			);
+			packageProductDependencies = (C70000000000000000000014 /* DigitaqIdeaKit */, );
+			name = DigitaqDevShare;
+			productName = DigitaqDevShare;
+			productReference = DD0000000000000000000106 /* DigitaqDevShare.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		DD0000000000000000000230 /* DigitaqDevWatch */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = DD0000000000000000000260 /* Build configuration list for PBXNativeTarget "DigitaqDevWatch" */;
+			buildPhases = (
+				DD0000000000000000000231 /* Sources */,
+				DD0000000000000000000232 /* Frameworks */,
+				DD0000000000000000000233 /* Resources */,
+				DD0000000000000000000223 /* Embed App Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				DD0000000000000000000253 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				DD0000000000000000000210 /* DigitaqDevWatch */,
+				DD0000000000000000000212 /* WatchShared */,
+			);
+			name = DigitaqDevWatch;
+			productName = DigitaqDevWatch;
+			productReference = DD0000000000000000000201 /* DigitaqDevWatch.app */;
 			productType = "com.apple.product-type.application";
+		};
+		DD0000000000000000000240 /* DigitaqDevWatchWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = DD0000000000000000000261 /* Build configuration list for PBXNativeTarget "DigitaqDevWatchWidgets" */;
+			buildPhases = (
+				DD0000000000000000000241 /* Sources */,
+				DD0000000000000000000242 /* Frameworks */,
+				DD0000000000000000000243 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				DD0000000000000000000211 /* DigitaqDevWatchWidgets */,
+				DD0000000000000000000212 /* WatchShared */,
+			);
+			name = DigitaqDevWatchWidgets;
+			productName = DigitaqDevWatchWidgets;
+			productReference = DD0000000000000000000202 /* DigitaqDevWatchWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -116,6 +396,21 @@
 				LastUpgradeCheck = 2700;
 				TargetAttributes = {
 					DD0000000000000000000005 = {
+						CreatedOnToolsVersion = 27.2;
+					};
+					DD0000000000000000000130 = {
+						CreatedOnToolsVersion = 27.2;
+					};
+					DD0000000000000000000140 = {
+						CreatedOnToolsVersion = 27.2;
+					};
+					DD0000000000000000000170 = {
+						CreatedOnToolsVersion = 27.2;
+					};
+					DD0000000000000000000230 = {
+						CreatedOnToolsVersion = 27.2;
+					};
+					DD0000000000000000000240 = {
 						CreatedOnToolsVersion = 27.2;
 					};
 				};
@@ -131,13 +426,18 @@
 			);
 			mainGroup = DD0000000000000000000002;
 			minimizedProjectReferenceProxies = 1;
-			packageReferences = (C70000000000000000000001 /* DigitaqShellKit */, );
+			packageReferences = (C70000000000000000000001 /* DigitaqShellKit */, C70000000000000000000011 /* DigitaqIdeaKit */, );
 			preferredProjectObjectVersion = 77;
 			productRefGroup = DD0000000000000000000003 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
 				DD0000000000000000000005 /* DigitaqDev */,
+				DD0000000000000000000130 /* DigitaqDevNotify */,
+				DD0000000000000000000140 /* DigitaqDevWidgets */,
+				DD0000000000000000000170 /* DigitaqDevShare */,
+				DD0000000000000000000230 /* DigitaqDevWatch */,
+				DD0000000000000000000240 /* DigitaqDevWatchWidgets */,
 			);
 		};
 /* End PBXProject section */
@@ -150,9 +450,59 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		DD0000000000000000000133 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		DD0000000000000000000143 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		DD0000000000000000000233 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		DD0000000000000000000243 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		DD0000000000000000000173 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
+		DD0000000000000000000019 /* Check Kit tokens */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+			);
+			name = "Check Kit tokens";
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "/usr/bin/env python3 \"${SRCROOT}/scripts/kit-tokens.py\" --check\n";
+		};
 		DD0000000000000000000009 /* Copy web client */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;
@@ -178,7 +528,70 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		DD0000000000000000000131 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		DD0000000000000000000141 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		DD0000000000000000000231 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		DD0000000000000000000241 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		DD0000000000000000000171 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		DD0000000000000000000152 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = DD0000000000000000000130 /* DigitaqDevNotify */;
+			targetProxy = DD0000000000000000000150 /* PBXContainerItemProxy */;
+		};
+		DD0000000000000000000153 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = DD0000000000000000000140 /* DigitaqDevWidgets */;
+			targetProxy = DD0000000000000000000151 /* PBXContainerItemProxy */;
+		};
+		DD0000000000000000000252 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = DD0000000000000000000230 /* DigitaqDevWatch */;
+			targetProxy = DD0000000000000000000250 /* PBXContainerItemProxy */;
+		};
+		DD0000000000000000000253 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = DD0000000000000000000240 /* DigitaqDevWatchWidgets */;
+			targetProxy = DD0000000000000000000251 /* PBXContainerItemProxy */;
+		};
+		DD0000000000000000000155 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = DD0000000000000000000170 /* DigitaqDevShare */;
+			targetProxy = DD0000000000000000000154 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		DD0000000000000000000041 /* Debug */ = {
@@ -233,6 +646,108 @@
 			};
 			name = Release;
 		};
+		DD0000000000000000000162 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = DD0000000000000000000103 /* Extension.xcconfig */;
+			buildSettings = {
+				DD_EXT_SUFFIX = notify;
+				INFOPLIST_FILE = "Support/Notify-Info.plist";
+			};
+			name = Debug;
+		};
+		DD0000000000000000000163 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = DD0000000000000000000103 /* Extension.xcconfig */;
+			buildSettings = {
+				DD_EXT_SUFFIX = notify;
+				INFOPLIST_FILE = "Support/Notify-Info.plist";
+			};
+			name = Release;
+		};
+		DD0000000000000000000164 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = DD0000000000000000000103 /* Extension.xcconfig */;
+			buildSettings = {
+				DD_EXT_SUFFIX = widgets;
+				CODE_SIGN_ENTITLEMENTS = Support/Widgets.entitlements;
+				INFOPLIST_FILE = "Support/Widgets-Info.plist";
+			};
+			name = Debug;
+		};
+		DD0000000000000000000165 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = DD0000000000000000000103 /* Extension.xcconfig */;
+			buildSettings = {
+				DD_EXT_SUFFIX = widgets;
+				CODE_SIGN_ENTITLEMENTS = Support/Widgets.entitlements;
+				INFOPLIST_FILE = "Support/Widgets-Info.plist";
+			};
+			name = Release;
+		};
+		DD0000000000000000000166 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = DD0000000000000000000103 /* Extension.xcconfig */;
+			buildSettings = {
+				DD_EXT_SUFFIX = share;
+				CODE_SIGN_ENTITLEMENTS = Support/Share.entitlements;
+				INFOPLIST_FILE = "Support/Share-Info.plist";
+			};
+			name = Debug;
+		};
+		DD0000000000000000000167 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = DD0000000000000000000103 /* Extension.xcconfig */;
+			buildSettings = {
+				DD_EXT_SUFFIX = share;
+				CODE_SIGN_ENTITLEMENTS = Support/Share.entitlements;
+				INFOPLIST_FILE = "Support/Share-Info.plist";
+			};
+			name = Release;
+		};
+		DD0000000000000000000262 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = DD0000000000000000000203 /* Watch.xcconfig */;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				DD_WATCH_SUFFIX = watchkitapp;
+				INFOPLIST_FILE = "Support/Watch-Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+			};
+			name = Debug;
+		};
+		DD0000000000000000000263 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = DD0000000000000000000203 /* Watch.xcconfig */;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				DD_WATCH_SUFFIX = watchkitapp;
+				INFOPLIST_FILE = "Support/Watch-Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+			};
+			name = Release;
+		};
+		DD0000000000000000000264 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = DD0000000000000000000203 /* Watch.xcconfig */;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				DD_WATCH_SUFFIX = watchkitapp.widgets;
+				INFOPLIST_FILE = "Support/WatchWidgets-Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+			};
+			name = Debug;
+		};
+		DD0000000000000000000265 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = DD0000000000000000000203 /* Watch.xcconfig */;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				DD_WATCH_SUFFIX = watchkitapp.widgets;
+				INFOPLIST_FILE = "Support/WatchWidgets-Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -254,11 +769,60 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		DD0000000000000000000160 /* Build configuration list for PBXNativeTarget "DigitaqDevNotify" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				DD0000000000000000000162 /* Debug */,
+				DD0000000000000000000163 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		DD0000000000000000000161 /* Build configuration list for PBXNativeTarget "DigitaqDevWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				DD0000000000000000000164 /* Debug */,
+				DD0000000000000000000165 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		DD0000000000000000000168 /* Build configuration list for PBXNativeTarget "DigitaqDevShare" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				DD0000000000000000000166 /* Debug */,
+				DD0000000000000000000167 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		DD0000000000000000000260 /* Build configuration list for PBXNativeTarget "DigitaqDevWatch" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				DD0000000000000000000262 /* Debug */,
+				DD0000000000000000000263 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		DD0000000000000000000261 /* Build configuration list for PBXNativeTarget "DigitaqDevWatchWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				DD0000000000000000000264 /* Debug */,
+				DD0000000000000000000265 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 /* End XCConfigurationList section */
 /* Begin XCLocalSwiftPackageReference section */
         C70000000000000000000001 /* DigitaqShellKit */ = {
             isa = XCLocalSwiftPackageReference;
             relativePath = "Packages/DigitaqShellKit";
+        };
+        C70000000000000000000011 /* DigitaqIdeaKit */ = {
+            isa = XCLocalSwiftPackageReference;
+            relativePath = "Packages/DigitaqIdeaKit";
         };
 /* End XCLocalSwiftPackageReference section */
 
@@ -267,6 +831,16 @@
             isa = XCSwiftPackageProductDependency;
             package = C70000000000000000000001 /* DigitaqShellKit */;
             productName = DigitaqShellKit;
+        };
+        C70000000000000000000012 /* DigitaqIdeaKit */ = {
+            isa = XCSwiftPackageProductDependency;
+            package = C70000000000000000000011 /* DigitaqIdeaKit */;
+            productName = DigitaqIdeaKit;
+        };
+        C70000000000000000000014 /* DigitaqIdeaKit */ = {
+            isa = XCSwiftPackageProductDependency;
+            package = C70000000000000000000011 /* DigitaqIdeaKit */;
+            productName = DigitaqIdeaKit;
         };
 /* End XCSwiftPackageProductDependency section */
 

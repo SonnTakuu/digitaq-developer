@@ -66,3 +66,39 @@ test('writer validates workflow values and nested step input', () => {
   }
 });
 
+
+test('reopening a closed ticket clears its close time; a closed ticket keeps it', () => {
+  const core = collabCore();
+  try {
+    core.writer.project('nweb', { name: 'NWEB' }, true);
+    const ticket = core.writer.ticket(null, { project: 'nweb', title: 'Ticket', result: 'Done' }, true).ticket;
+    const closed = core.writer.step(ticket.id, { close: true }).ticket;
+    assert.equal(closed.state, 'done');
+    assert.ok(closed.closedAt);
+    assert.equal(core.service.ticketView(ticket.id, { pm: true }).closedAt, closed.closedAt);
+    assert.equal(core.writer.ticket(ticket.id, { title: 'Still closed' }).ticket.closedAt, closed.closedAt);
+    const reopened = core.writer.ticket(ticket.id, { state: 'run' }).ticket;
+    assert.equal(reopened.state, 'run');
+    assert.equal(reopened.closedAt, null);
+    assert.equal(core.service.row('ticket', ticket.id).closed_ms, null);
+    assert.equal(core.service.ticketView(ticket.id, { pm: true }).closedAt, null);
+  } finally {
+    core.close();
+  }
+});
+
+test('a ticket that is not done never reads back a stale close time', () => {
+  const core = collabCore();
+  try {
+    core.writer.project('nweb', { name: 'NWEB' }, true);
+    const ticket = core.writer.ticket(null, { project: 'nweb', title: 'Ticket', result: 'Done' }, true).ticket;
+    core.writer.step(ticket.id, { close: true });
+    // rows reopened before the fix still carry closed_ms
+    core.db.prepare("UPDATE nweb_collab_ticket SET state='queue' WHERE id=?").run(ticket.id);
+    assert.ok(core.service.row('ticket', ticket.id).closed_ms);
+    assert.equal(core.service.ticketView(ticket.id, { pm: true }).closedAt, null);
+    assert.equal(core.service.ticketView(ticket.id).closedAt, null);
+  } finally {
+    core.close();
+  }
+});

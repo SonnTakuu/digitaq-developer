@@ -1,0 +1,102 @@
+{
+  "v": 1,
+  "app": "developer",
+  "page": "ideas-dropped",
+  "root": {
+    "id": "page",
+    "t": "NavigationStack",
+    "p": {
+      "title": {
+        "k": "cb.archive.ideas"
+      },
+      "titleMode": "large"
+    },
+    "c": [
+      {
+        "id": "list",
+        "t": "List",
+        "p": {
+          "style": "inset",
+          "title": {
+            "k": "cb.archive.ideas"
+          }
+        },
+        "b": {
+          "data": {
+            "from": "board.ideas",
+            "with": {
+              "state": "dropped",
+              "project": {
+                "route": "project"
+              },
+              "limit": 50
+            }
+          }
+        },
+        "c": [
+          {
+            "id": "row",
+            "t": "HStack",
+            "p": {
+              "spacing": "s"
+            },
+            "c": [
+              {
+                "id": "row-idea",
+                "t": "ui.list-row",
+                "p": {
+                  "text": {
+                    "$": "title"
+                  },
+                  "sub": {
+                    "$": "updatedAt",
+                    "fmt": "relative"
+                  }
+                },
+                "b": {
+                  "on": {
+                    "tap": {
+                      "go": "idea",
+                      "with": {
+                        "id": {
+                          "$": "id"
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "id": "row-restore",
+                "t": "ui.round-button",
+                "p": {
+                  "icon": "archive-restore",
+                  "text": {
+                    "k": "cb.idea.restore"
+                  }
+                },
+                "b": {
+                  "on": {
+                    "tap": {
+                      "do": "board.ideas.restore",
+                      "with": {
+                        "id": {
+                          "$": "id"
+                        }
+                      },
+                      "then": {
+                        "toast": {
+                          "k": "cb.idea.restored"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

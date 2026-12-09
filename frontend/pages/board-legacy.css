@@ -1,0 +1,90 @@
+/* 旧样式：工单窗口、看图、面板、外壳根变量等不归看板首页的规则，从 board-home.css 原样搬出（t_f77ebf81 ②）；占位 LEGACY:cN 原位换回，顺序不变。量位置检查不查本文件。 */
+/*@@seg:c1*/
+/* phones and the Duo outer screen: the summary is the whole job of this sheet, so it rises to just under the status bar (v2: walk-through found
+   the 6 routine tickets got 0 visible rows on the Duo outer screen) */
+@media (max-width:699.98px){.llp.t196sh{height:calc(var(--uh,100vh) - var(--st,0px) - 12px);max-height:none}}
+/*@@seg:c2*/
+.sheetwrap>.sheet.t196sh{padding-bottom:calc(var(--sb,0px) + 8px)}
+/*@@seg:c3*/
+/* 聊天列表顶上的入口：有卡在等的时候才出现 */
+.cbent{flex:none;margin:0 16px 10px;margin-right:calc(16px + var(--sr));display:flex;flex-direction:column;gap:8px}
+/*@@seg:c4*/
+/*{{TW:ticket-window.css#c12}}*/
+/*@@seg:c5*/
+/* Duo layout R7: the window's backing spans the screen, its content (head with ×, page, say row) stays in the content area */
+/*{{TW:ticket-window.css#c15}}*/
+/*@@seg:c6*/
+/* b95：竖栏模式下打开对话（窄屏单列，html.chth）时竖排标签栏是隐藏的，输入条却仍按「和竖栏底边对齐」抬高到 安全区 + 22（比普通 iPhone 高 35），
+   消息列表底部也多留了这 35。对话里没有标签栏时回到和普通 iPhone 一样的位置（--tabb）。键盘弹起（html.imkb）时不管，仍走原规则。 */
+html.rail.chth:not(.imkb) .mn .imin{bottom:var(--tabb)}
+/*@@seg:c7*/
+html.rail.chth:not(.imkb) .mn .imms{padding-bottom:calc(var(--tabb) + var(--inh) + 16px)}
+/*@@seg:c8*/
+html.rail.chth:not(.imkb) .mn .imdn{bottom:calc(var(--tabb) + var(--inh) + 12px)}
+/*@@seg:c9*/
+/* ---- b95 第二批（DS1 规范 R7 / R8 / R9，审查 A2 / A3 / B1 / B6）：只依赖左右安全区 --sl / --sr，不依赖 html.nat（C16）；没有系统列时两者为 0、或左右相等（横屏 iPhone），中心不变 ---- */
+/* 对话框：在内容区里居中（叠在面板上时与面板同一条中轴） */
+.alert{left:calc(50% + (var(--sl,0px) - var(--sr,0px)) / 2)}
+/*@@seg:c10*/
+/* 提示条（含播放器「从 0:04 接着播」）：按内容区居中，宽度不超过内容区；竖直位置不动（提示条位置等 PM） */
+.toast{left:calc(50% + (var(--sl,0px) - var(--sr,0px)) / 2);max-width:calc(var(--use,100vw) - 32px - var(--sl,0px) - var(--sr,0px))}
+/*@@seg:c11*/
+/* 底部面板：窄屏（面板铺满整宽的那种）底板铺满整屏，面板里的内容排在内容区（左右内边距 = 安全区）；
+   宽屏（≥700，面板是居中的卡片）卡片在内容区里居中、不超过内容区。取代 html.nat .sheetwrap>.sheet 那条「整块面板收进内容区」。 */
+.sheetwrap>.sheet{left:calc(50% + (var(--sl,0px) - var(--sr,0px)) / 2);max-width:calc(100% - var(--sl,0px) - var(--sr,0px))}
+/*@@seg:c12*/
+@media (max-width:699.98px){.sheetwrap>.sheet{left:50%;max-width:none;padding-left:var(--sl,0px);padding-right:var(--sr,0px)}.lpw .sheet.lp{padding-left:var(--sl,0px);padding-right:var(--sr,0px)}}
+/*@@seg:c13*/
+   /* 面板原来左右内边距都是 0（只有 .lpw .sheet.lp 另写了 0，一并补上）；用内边距而不是边框，标题栏的底色才能铺进去（滚动容器在内边距盒处裁切） */
+/* Duo: the right column belongs to the system and may only show photos and video, so a bottom sheet stays in the content area (its dimmed backdrop may still cover the column). */
+@media (max-width:699.98px){html.rail .sheetwrap>.sheet{left:calc(50% - var(--sr,0px) / 2);max-width:calc(100% - var(--sr,0px));padding-right:0}}
+/*@@seg:c14*/
+/* 带字的卡片、横幅、说明文字留在内容区（审查 A4 / A5，规范 R1 / R2 / R5）：右（左）边让出安全区；已经让过边的容器里不再让（--esr / --esl 置 0 的那些） */
+.albs,.pgrid{padding-left:calc(16px + var(--esl,var(--sl,0px)));padding-right:calc(16px + var(--esr,var(--sr,0px)))}
+/*@@seg:c15*/
+.uhw{padding-left:var(--esl,var(--sl,0px));padding-right:var(--esr,var(--sr,0px))}
+/*@@seg:c16*/
+.offb{margin-left:calc(16px + var(--esl,var(--sl,0px)));margin-right:calc(16px + var(--esr,var(--sr,0px)))}
+/*@@seg:c17*/
+.offb.psb{margin-left:calc(16px + var(--esl,var(--sl,0px)));margin-right:calc(16px + var(--esr,var(--sr,0px)));width:calc(100% - 32px - var(--esl,var(--sl,0px)) - var(--esr,var(--sr,0px)))}
+/*@@seg:c18*/
+.psnote{margin-left:calc(16px + var(--esl,var(--sl,0px)));margin-right:calc(16px + var(--esr,var(--sr,0px)))}
+/*@@seg:c19*/
+/* 看图的信息卡：和面板同一种做法——底板铺满，内容在内容区 */
+.pvi{padding-left:var(--sl,0px);padding-right:var(--sr,0px)}
+/*@@seg:c20*/
+/* 展开态宽播放器右侧的「相关视频」栏：让出右侧控件列（原来卡片和「…」排进列里，顶部压在时间信号下） */
+html.wide-watch #wrec{padding-right:var(--sr,0px)}
+/*@@seg:c21*/
+/* 照片编辑页（proto）画布下的演示说明：按内容区排 */
+.pe-demo{left:calc(12px + var(--sl,0px));right:calc(12px + var(--sr,0px))}
+/*@@seg:c22*/
+/* 面板 / 信息卡的标题栏自己有不透明底色：让它的底色也铺到列下面（负外边距＋同宽透明边框），按钮和标题仍在内容区 */
+@media (max-width:699.98px){.sheetwrap>.sheet>header,.sheetwrap>.sheet>.pmbar{margin-left:calc(-1 * var(--sl,0px));margin-right:calc(-1 * var(--sr,0px));border-left:var(--sl,0px) solid transparent;border-right:var(--sr,0px) solid transparent;background-clip:border-box}}
+/*@@seg:c23*/
+.pvi header{margin-left:calc(-1 * var(--sl,0px));margin-right:calc(-1 * var(--sr,0px));border-left:var(--sl,0px) solid transparent;border-right:var(--sr,0px) solid transparent;background-clip:border-box}
+/*@@seg:c24*/
+/*@@seg:c25*/
+/*@@seg:c26*/
+/*@@seg:c27*/
+/*@@seg:c28*/
+/*@@seg:c29*/
+/*@@seg:c30*/
+html.rail.imkb .mn .imms,html.rail.imkb .mw .imms{padding-bottom:calc(var(--kb) + var(--inh) + 24px)}
+/*@@seg:c31*/
+html.rail.imkb .mn .imdn,html.rail.imkb .mw .imdn{bottom:calc(var(--kb) + var(--inh) + 20px)}
+/*@@seg:c32*/
+   /* absolute children ignore the window's side padding: keep out of the Duo control column and the safe areas, like .cbrec.on */
+/*@@seg:c33*/
+/*@@seg:c34*/
+/* T-240: keyboard up (cbIFit) leaves only the strip above it: the answer gets its room before the picture, the thumbnails step aside and the answer scrolls inside the frame instead of spilling past it */
+/*@@seg:c35*/
+/* 看图操作条（分享 / 收藏 / 删除…）在关闭键下方；放不下时在条内滚动，保留按钮的点按区。 */
+html.dqcb .pv .pbar{max-height:calc(100dvh - var(--dq-nav-end) - var(--sb) - 22px);overflow-y:auto;scrollbar-width:none}
+/*@@seg:c36*/
+/* The native rail remains when web column controls fall back. Keep the sheet itself out, not just its contents. */
+/*{{TW:ticket-window.css#c103}}*/
+/*@@seg:c37*/
+/* ---- 11-21 iOS 原生控件桥 v1（约定 31，设计规范 §8b）：外壳画了的按钮网页不再画——只藏回执 rendered 里列出的 id（html[data-nc]），不留占位；
+   内容按 chrome.layout 的 insets 留白：左右分别并进 --sl / --sr，不能只靠 WKWebView 的 env()；--nct 是顶部按钮行下缘，--ncb 是底部标签栏上缘。dqcb main 已收窄时仍在 main 上清掉 --sr，避免重复扣右列。没有 natchrome 时下面都不起作用。 */
+html.natchrome{--sr:max(env(safe-area-inset-right),var(--sim-r,0px),var(--ncr,0px));--sl:max(env(safe-area-inset-left),var(--sim-l,0px),var(--ncl,0px));--top:max(var(--st),14px,var(--nct,0px));--tabb:max(14px,min(calc(var(--sb)*100),21px),calc(var(--ncb,0px) + 8px))}

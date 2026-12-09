@@ -1,7 +1,7 @@
 import { AppError } from '../../../../server/errors.mjs';
 import { badField, missing, iso } from './views.mjs';
 
-// PM activity on one inbox item (Owner 2026-11-22): "PM is working" (typing dots, expires unless renewed), progress sentences and
+// PM activity on one inbox item (产品决定): "PM is working" (typing dots, expires unless renewed), progress sentences and
 // the steps it ran (label + full command + output). Never a chat message: no push, no unread. Kept per inbox seq in
 // nweb_collab_state ("act:<seq>") so a reload can show the folded history; swept after KEEP_DAYS.
 // The command / output text is shown verbatim (Owner: no masking) but only to the signed-in Owner, never in a push.
@@ -18,7 +18,7 @@ const cut = (v, n) => {
 
 export function createActivity({ store, hub, ownerId, convOf, now = Date.now }) {
   const { db } = store;
-  const typing = new Map();   // seq -> { until, convUid, timer }
+  const typing = new Map();   // seq -> { until, convUid, timer, fromInbox }
   const key = seq => `act:${seq}`;
   const seqOf = v => {
     if (!/^\d+$/.test(String(v ?? '')) || !Number.isSafeInteger(Number(v)) || Number(v) < 1) throw badField('seq');
@@ -74,7 +74,7 @@ export function createActivity({ store, hub, ownerId, convOf, now = Date.now }) 
   }
 
   // POST /typing {seq, on, ttlSec}: on = renew for ttl seconds (default 90); off = clear now. Ignored once the PM has answered.
-  function setTyping(body) {
+  function setTyping(body, fromInbox = false) {
     const seq = seqOf(body.seq);
     if (typeof body.on !== 'boolean') throw badField('on');
     let ttl = TTL_DEFAULT;
@@ -102,10 +102,22 @@ export function createActivity({ store, hub, ownerId, convOf, now = Date.now }) 
         if (cur) hub?.publish([ownerId], 'collab.activity', { seq, convUid: cur.convUid, msgUid: cur.msgUid, state: cur.state, typing: null, change: 'expired' }, { durable: false });
       }, ttl * 1000 + 50);
       timer.unref?.();
-      typing.set(seq, { until, convUid: a.convUid, timer });
+      typing.set(seq, { until, convUid: a.convUid, timer, fromInbox });
       publish(a, 'typing');
       return { activity: summary(a) };
     });
+  }
+  // Start on committed intake, before the PM polls. Show the same indicator
+  // once per conversation and let the processing hook take over its lifetime.
+  function startOnEnqueue({ seq, say }) {
+    if (!say?.msgUid || !say.convUid || say.source === 'system' || load(seq)) return;
+    const text = (say.text ?? '').trim();
+    if (say.input === 'text' && !say.files?.length && !say.voice && text.startsWith('/') && text.length > 1) return;
+    for (const t of typing.values()) if (t.convUid === say.convUid && t.until > now()) return;
+    setTyping({ seq, on: true }, true);
+  }
+  function clearInboxTyping(seq) {
+    if (typing.get(seq)?.fromInbox) setTyping({ seq, on: false });
   }
   function addProgress(body) {
     const t = str(body.text, 'text', LIMITS.text, true);
@@ -192,5 +204,22 @@ export function createActivity({ store, hub, ownerId, convOf, now = Date.now }) 
     db.prepare("DELETE FROM nweb_collab_state WHERE key LIKE 'act:%' AND json_extract(value,'$.startedMs')<?").run(now() - KEEP_DAYS * 86400_000);
   }
   function stop() { for (const t of typing.values()) clearTimeout(t.timer); typing.clear(); }
-  return { setTyping, addProgress, addStep, end, answered, forConv, detail, sweep, stop, STATES };
+  // Only a live typing lease is evidence that a reply is on its way. Stop showing it once the
+  // associated ticket has reached development; an inbox receipt by itself promises no reply.
+  function typingBeforeBuild(conv) {
+    for (const [seq, t] of typing) {
+      // The board's own receipt indicator (T-231) is not a PM lease; the watch keeps its rule.
+      if (t.convUid !== conv || t.until <= now() || t.fromInbox) continue;
+      const r = inboxRow(seq), ctx = JSON.parse(r.ctx);
+      if (r.state === 'done' || ctx.conv) continue;
+      const id = ctx.kind === 'card' ? db.prepare('SELECT ticket_id FROM nweb_collab_card WHERE id=?').get(ctx.id)?.ticket_id : ctx.kind === 'ticket' ? ctx.id : null;
+      const building = db.prepare(`SELECT 1 FROM nweb_collab_ticket t
+        JOIN nweb_collab_step cur ON cur.ticket_id=t.id AND cur.key=t.step_key
+        JOIN nweb_collab_step b ON b.ticket_id=t.id AND b.key='build'
+        WHERE cur.pos >= b.pos AND (t.id=? OR t.id IN (SELECT e.obj_id FROM nweb_collab_event e,json_each(e.detail,'$.seqs') j WHERE e.obj_kind='ticket' AND e.action='from_inbox' AND j.value=?)) LIMIT 1`).get(id ?? null,seq);
+      if (!building) return true;
+    }
+    return false;
+  }
+  return { typingBeforeBuild, setTyping, startOnEnqueue, clearInboxTyping, addProgress, addStep, end, answered, forConv, detail, sweep, stop, STATES };
 }

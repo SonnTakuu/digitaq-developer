@@ -40,3 +40,22 @@ test('ordinary chat and collaboration chat are separated when collaboration is d
   }
 });
 
+
+test('reading the PM conversation is stored on the server (all devices see it read)', async () => {
+  const family = await hostFamily();
+  try {
+    const boot = (await family.owner.req('GET', '/api/collab')).body;
+    const said = await family.pm('POST', '/say', { opId: family.op(), text: 'PM 的一条新话' });
+    assert.equal(said.status, 201, JSON.stringify(said.body));
+    const cid = encodeURIComponent(boot.homeConvUid);
+    const before = (await family.owner.req('GET', `/api/chat/conversations/${cid}`)).body.conversation;
+    assert.equal(before.unread, true);
+    const read = await family.owner.req('PUT', `/api/chat/conversations/${cid}/read`, { json: { seq: before.lastSeq } });
+    assert.equal(read.status, 200, JSON.stringify(read.body));
+    const after = (await family.owner.req('GET', `/api/chat/conversations/${cid}`)).body.conversation;
+    assert.equal(after.unread, false);
+    assert.equal(after.readSeq, before.lastSeq);
+  } finally {
+    family.close();
+  }
+});

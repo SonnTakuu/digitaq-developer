@@ -1,6 +1,6 @@
 import DigitaqShellKit
 // Copied from NWEB ios/NWEBApp/NWEBApp/NativeBridge.swift @ d277900 ("ios: build number 5").
-// Trimmed for Digitaq Developer: only ping / native.info / debug.menu / chrome.* / diag.dump / push.*.
+// Trimmed for Digitaq Developer: only ping / native.info / chrome.* / push.* (plus diagnostics in Debug).
 // The NWEB photo, backup, video, player, offline-set, health and intent messages are not part of this app:
 // their capabilities are never reported in NWEB_NATIVE.caps and the messages answer "unsupported".
 // To be replaced by the shared Swift package.
@@ -34,8 +34,10 @@ final class NativeBridge: NSObject, WKScriptMessageHandler {
     }
 
     func userContentController(_ ucc: WKUserContentController, didReceive message: WKScriptMessage) {
-        guard let host, let message = ScriptMessage(message, isAppOrigin: { ShellConfig.isAppOrigin(scheme: $0, host: $1, port: $2) }) else { return }
-        let origin = message.origin, port = message.port
+        guard let host, let message = ScriptMessage(message, isAppOrigin: { scheme, host, port in
+            OfflineBundle.isOrigin(scheme: scheme, host: host, port: port) || ShellConfig.isAppOrigin(scheme: scheme, host: host, port: port)
+        }) else { return }
+        let origin = message.origin
         let type = message.type, id = message.id, payload = message.payload
 
         func reply(_ data: Any) { send(id, ["ok": true, "data": data]) }
@@ -46,9 +48,30 @@ final class NativeBridge: NSObject, WKScriptMessageHandler {
             reply(["pong": true, "shell": ShellConfig.shellVersion])
         case "native.info":
             reply(host.nativeInfo())
+        case "selection.actions":
+            // T-434: the page says which actions apply to the text selected right now; they go into the system selection menu.
+            guard origin.protocol != OfflineBundle.scheme else { return fail("untrusted_page") }
+            let items = (payload["items"] as? [[String: Any]] ?? []).compactMap { d -> SelectionMenuWebView.Item? in
+                guard let id = d["id"] as? String, let title = d["title"] as? String, !id.isEmpty, !title.isEmpty else { return nil }
+                return .init(id: id, title: title)
+            }
+            host.container.selectionMenu?.setSelectionItems(Array(items.prefix(4)))
+            reply(["count": items.count])
+        case "voice.entry":
+            guard origin.protocol != OfflineBundle.scheme, let conv = payload["conv"] as? String, let nonce = payload["entry"] as? String else { return fail("untrusted_page") }
+            let generation = host.documentGeneration
+            Task { @MainActor in
+                let data = await T114PhoneVoice.shared.handoff(conv: conv, nonce: nonce)
+                guard host.documentGeneration == generation, PushOpen.sameOrigin(host.webView.url, ShellConfig.serverOrigin) else { return }
+                reply(data)
+            }
+        #if DEBUG
         case "debug.menu":
             reply([:] as [String: Any])
             host.showDebugMenu()
+        case "diag.dump":
+            host.dumpDiag(reason: "bridge") { reply($0) }
+        #endif
         // Native system controls (contract 31): the page declares back / close, round buttons and a tab bar; the shell draws them.
         // `-NWEBNativeChrome 0` behaves as if the capability did not exist.
         case "chrome.set":
@@ -57,8 +80,13 @@ final class NativeBridge: NSObject, WKScriptMessageHandler {
         case "chrome.clear":
             guard NativeChrome.enabled else { return fail("unknown_type") }
             reply(host.chrome.clear())
-        case "diag.dump":
-            host.dumpDiag(reason: "bridge") { reply($0) }
+        case _ where type.hasPrefix("idea."):
+            // T-275: 记灵感 (native capture sheet, the offline queue, the lock screen choice). Not from the bundled offline page's
+            // origin check alone: the offline page may open the capture sheet and queue, which is the point of it.
+            switch IdeaHost.shared.bridge(type, payload) {
+            case .success(let data): reply(data)
+            case .failure(let why): fail(why)
+            }
         default:
             // Native push (APNs): push.*. The bundled offline page has no session, so it may not touch push.
             if type.hasPrefix("push.") {

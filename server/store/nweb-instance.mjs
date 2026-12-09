@@ -4,7 +4,7 @@
 
 export const NWEB_INSTANCE_KEY = 'instance.nweb';
 export const NWEB_INSTANCE_DEFAULTS = Object.freeze({
-  rssEnabled: false, // RSS（/explore/rss.xml、/u/<用户名>/rss.xml）。Owner 2026-11-13 定：默认关，管理员可在实例设置里打开
+  rssEnabled: false, // RSS（/explore/rss.xml、/u/<用户名>/rss.xml）。产品决定 定：默认关，管理员可在实例设置里打开
   allowSearchIndexing: false, // robots.txt 与 X-Robots-Tag：家庭站点默认不让搜索引擎收录
   webhookAllowPrivateNetwork: false, // webhook 可以指向内网地址（回环、链路本地 / 云元数据仍然不行）
   ssoAllowPrivateNetwork: false, // SSO 身份提供方可以在内网（同上）

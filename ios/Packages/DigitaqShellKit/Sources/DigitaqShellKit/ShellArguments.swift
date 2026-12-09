@@ -1,5 +1,6 @@
 import Foundation
 
+#if DEBUG
 public enum ShellArguments {
     public static func value(_ name: String) -> String? {
         let args = ProcessInfo.processInfo.arguments
@@ -7,3 +8,4 @@ public enum ShellArguments {
         return args[i + 1]
     }
 }
+#endif

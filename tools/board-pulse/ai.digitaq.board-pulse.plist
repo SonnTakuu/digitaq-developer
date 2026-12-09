@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Board pulse v2: push the "运行状况" snapshot every 90 seconds. Not installed automatically.
+     Install (ops): copy to ~/Library/LaunchAgents/, put the url and token_file in ~/.config/board-pulse/config.json
+     (token file mode 600, a collab token labelled "pulse"), then:
+     launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/ai.digitaq.board-pulse.plist -->
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>ai.digitaq.board-pulse</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/usr/bin/python3</string><string>-I</string>
+    <string>~/DigitaqAgent/digitaq-developer/tools/board-pulse/snapshot.py</string>
+    <string>--out</string><string>~/hermes-home/state/board-pulse.json</string>
+    <string>--push</string>
+  </array>
+  <key>StartInterval</key><integer>90</integer>
+  <key>RunAtLoad</key><true/>
+  <key>StandardErrorPath</key><string>~/DigitaqAgent/kit-staging/handover/_logs/board-pulse.err</string>
+  <key>EnvironmentVariables</key>
+  <dict><key>HERMES_HOME</key><string>~/hermes-home</string></dict>
+</dict>
+</plist>

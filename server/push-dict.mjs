@@ -26,7 +26,7 @@ export const PUSH_DICT = Object.freeze({
     'chat.member': { title: '{sender}', titleGroup: '{sender} · {chat}', hidden: 'New message from {sender}' },
     'collab.card': { title: 'Cards', hidden: 'You have a new card' },
     'chat.notify': { title: 'Workspace notice', hidden: 'You have a new notice' },
-    'chat.assistant': { title: '{sender}', hidden: '{sender} replied to you', name: 'Home Assistant' },
+    'chat.assistant': { title: '{sender}', hidden: '{sender} replied to you', name: 'Assistant' },
     test: { title: 'Test notification', hidden: 'Notifications are working on this device.' },
   },
   zh: {
@@ -40,7 +40,7 @@ export const PUSH_DICT = Object.freeze({
     'chat.member': { title: '{sender}', titleGroup: '{sender} · {chat}', hidden: '{sender} 给你发了一条消息' },
     'collab.card': { title: '协作卡片', hidden: '你有新的协作卡片' },
     'chat.notify': { title: 'Workspace 通知', hidden: '你有一条新通知' },
-    'chat.assistant': { title: '{sender}', hidden: '{sender} 回复了你', name: '家庭助手' },
+    'chat.assistant': { title: '{sender}', hidden: '{sender} 回复了你', name: '助理' },
     test: { title: '测试通知', hidden: '这台设备已经能收到推送了。' },
   },
   ja: {
@@ -54,7 +54,7 @@ export const PUSH_DICT = Object.freeze({
     'chat.member': { title: '{sender}', titleGroup: '{sender} · {chat}', hidden: '{sender}さんからメッセージが届きました' },
     'collab.card': { title: 'カード', hidden: '新しいカードがあります' },
     'chat.notify': { title: 'ワークスペースのお知らせ', hidden: '新しいお知らせがあります' },
-    'chat.assistant': { title: '{sender}', hidden: '{sender}から返信がありました', name: 'ホームアシスタント' },
+    'chat.assistant': { title: '{sender}', hidden: '{sender}から返信がありました', name: 'アシスタント' },
     test: { title: 'テスト通知', hidden: 'このデバイスで通知を受け取れます。' },
   },
 });

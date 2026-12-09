@@ -1,4 +1,5 @@
 import { redactText } from '../work/redact.mjs';
+import { ownerSplit, addVaultDrop } from './owner-text.mjs';
 import { AppError } from '../../../../server/errors.mjs';
 
 // Process-local chat hooks. Integration must validate membership and conversation type.
@@ -16,6 +17,12 @@ export function createCollabLines({ store, config }) {
     recalled: r.recalled_ms != null,
     inboxSeq: r.inbox_seq,
   });
+  // The Supervisor conversation's inbox items carry ctx.conv = 'supervisor' (PM items stay untouched).
+  const convTag = convUid => (convUid != null && convUid === store.getState('reviewConvUid') ? { conv: 'review' } : convUid != null && convUid === store.getState('supervisorConvUid') ? { conv: 'supervisor' } : convUid != null && store.getState(`adv:${convUid}`) ? { conv: 'advisor', adv: convUid } : {});
+  // T-350: his words to the PM go through the wish intake — not card replies (card_reply / card_hold), not the
+  // restate confirmation, not the Supervisor or advisor conversations. An explicit wish intent always does.
+  const wishable = ({ ctx, convUid, intent }) => intent === 'wish' || (intent !== 'confirm_restate'
+    && ctx.kind !== 'card' && !convTag(convUid).conv);
   function created(
     {
       msgUid,
@@ -26,9 +33,14 @@ export function createCollabLines({ store, config }) {
       text = null,
       who = 'owner',
       intent = null,
+      restateMessageId,
       files = [],
       voice = null,
       replyTo = null,
+      reviewCtx = null,
+      from = null,
+      doc = null,
+      checklist = null,
     },
   ) {
     return store.tx(() => {
@@ -38,8 +50,12 @@ export function createCollabLines({ store, config }) {
       if (existing) return view(existing);
       const clean = text == null ? null : who === 'owner'
         ? redactText(text, { max: 2000 }) : [...text].slice(0, 2000).join('');
+      // T-270: the PM gets his words as typed (masked on ack); the stored line stays masked.
+      // T-248: except what looks like a secret — that goes only to the vault on the Mac (addVaultDrop below).
+      const split = text != null && who === 'owner' ? ownerSplit(text, { max: 2000 }) : null;
+      const said = text == null ? null : split ? split.text : clean;
       let seq = null;
-      if (who === 'owner' && config.collab.intake === 'inbox') {
+      if (who === 'owner' && (reviewCtx || config.collab.intake === 'inbox')) {
         let contextRow = null;
         if (ctx.kind === 'project') {
           contextRow = db.prepare('SELECT id AS project, name AS title FROM nweb_collab_project WHERE id=?').get(ctx.id);
@@ -53,20 +69,27 @@ export function createCollabLines({ store, config }) {
         seq = store.enqueue({
           kind: 'say',
           dedupe: `say:${msgUid}`,
-          ctx: { ...ctx, project: contextRow?.project ?? null, title: contextRow?.title == null ? null : redactText(contextRow.title) },
+          ctx: { ...ctx, project: contextRow?.project ?? null, title: contextRow?.title == null ? null : redactText(contextRow.title), ...convTag(convUid), ...reviewCtx, ...(from ? { from } : {}) },
           payload: {
             say: {
               msgUid,
               convUid,
               input,
-              text: clean,
+              text: said,
               intent,
+              ...(restateMessageId ? { restateMessageId } : {}),
               voice,
               files,
               replyTo,
+              ...(doc ? { doc } : {}),
+              ...(checklist ? { checklist } : {}),
             },
           },
         }).seq;
+        addVaultDrop(store, split?.secrets, { ctx, conv: convTag(convUid).conv ?? null, seq, msgUid, source: 'say' });
+        // T-350: a wish gets the program's classify / dedupe / track before the PM restates it.
+        // 产品决定: no「许愿：」needed — every word of his to the PM is judged; the PM decides if it is a wish.
+        if (wishable({ ctx, convUid, intent })) store.onWish?.({ seq, text: said, project: contextRow?.project ?? project, files });
       }
       db.prepare(
         'INSERT INTO nweb_collab_line (msg_uid,conv_uid,who,ctx_kind,ctx_id,project_id,input,text,created_ms,inbox_seq) VALUES (?,?,?,?,?,?,?,?,?,?)',
@@ -90,21 +113,43 @@ export function createCollabLines({ store, config }) {
       );
     });
   }
-  function edited(msgUid, text, changeId) {
+  // Keep the original review binding on edit/recall events rather than retargeting the latest report.
+  function changeContext(row) {
+    if (row.conv_uid === store.getState('reviewConvUid')) return JSON.parse(db.prepare('SELECT ctx FROM nweb_collab_inbox WHERE seq=?').get(row.inbox_seq).ctx);
+    return { kind: row.ctx_kind, id: row.ctx_id, ...convTag(row.conv_uid) };
+  }
+  function edited(msgUid, text, changeId, groupedVoiceState = null) {
     return store.tx(() => {
       const row = db.prepare('SELECT * FROM nweb_collab_line WHERE msg_uid=?')
         .get(msgUid);
       if (!row) throw new AppError(404, 'not_found', '没有这条对话');
       const clean = redactText(text, { max: 2000 });
+      const split = row.who === 'owner' ? ownerSplit(text, { max: 2000 }) : null;
+      const said = split ? split.text : clean;
+      if (row.inbox_seq != null) addVaultDrop(store, split?.secrets, { ctx: { kind: row.ctx_kind, id: row.ctx_id }, conv: convTag(row.conv_uid).conv ?? null, seq: row.inbox_seq, msgUid, source: 'say_edit' });
       db.prepare('UPDATE nweb_collab_line SET text=? WHERE msg_uid=?').run(
         clean,
         msgUid,
       );
-      if (row.who === 'owner' && row.inbox_seq != null) {
+      // T-350: a voice line is judged once its transcript arrives (it had no words when it was sent).
+      const lateWish = () => {
+        if (row.who !== 'owner' || row.input !== 'voice' || row.inbox_seq == null || !said?.trim()) return;
+        const first = JSON.parse(db.prepare('SELECT payload FROM nweb_collab_inbox WHERE seq=?').get(row.inbox_seq)?.payload ?? '{}').say;
+        if (!first || first.wish || !wishable({ ctx: { kind: row.ctx_kind }, convUid: row.conv_uid, intent: first.intent })) return;
+        store.onWish?.({ seq: row.inbox_seq, text: said, project: row.project_id, files: first.files ?? [] });
+      };
+      if (groupedVoiceState && row.inbox_seq != null) {
+        const payload = JSON.parse(db.prepare('SELECT payload FROM nweb_collab_inbox WHERE seq=?').get(row.inbox_seq).payload);
+        payload.say.text = said;
+        payload.say.voice.transcript = groupedVoiceState;
+        db.prepare('UPDATE nweb_collab_inbox SET payload=? WHERE seq=?').run(JSON.stringify(payload), row.inbox_seq);
+        lateWish();
+      } else if (row.who === 'owner' && row.inbox_seq != null) {
+        lateWish();
         store.enqueue({
           kind: 'say_edit',
           dedupe: `say_edit:${msgUid}:${changeId}`,
-          ctx: { kind: row.ctx_kind, id: row.ctx_id },
+          ctx: changeContext(row),
           payload: {
             of: row.inbox_seq,
             say: {
@@ -115,7 +160,7 @@ export function createCollabLines({ store, config }) {
               msgUid,
               convUid: row.conv_uid,
               input: row.input,
-              text: clean,
+              text: said,
               ...(row.input === 'voice'
                 ? {
                   voice: {
@@ -150,7 +195,7 @@ export function createCollabLines({ store, config }) {
         store.enqueue({
           kind: 'say_recall',
           dedupe: `say_recall:${msgUid}:${changeId}`,
-          ctx: { kind: row.ctx_kind, id: row.ctx_id },
+          ctx: changeContext(row),
           payload: { of: row.inbox_seq },
         });
       }

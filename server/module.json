@@ -1,0 +1,610 @@
+{
+  "id": "shell",
+  "version": "0.103.0",
+  "needs": [
+    "host.session",
+    "host.db"
+  ],
+  "note": "宿主外壳自带的接口（登录、聊天、推送、附件、设置、管理）；Developer 与 Sora 的外壳同源，同名条目意思相同。",
+  "data": {
+    "shell.auth.me": {
+      "read": "GET /api/auth/me",
+      "pick": "user",
+      "shape": {
+        "obj": {
+          "id": "id",
+          "username": "text",
+          "displayName": "text",
+          "role": "enum",
+          "isAdmin": "bool",
+          "lang": "text",
+          "avatarUrl": "text"
+        }
+      },
+      "perm": "login"
+    },
+    "shell.admin.diagnostics": {
+      "read": "GET /api/admin/diagnostics",
+      "perm": "admin",
+      "auto": true
+    },
+    "shell.admin.instance.item": {
+      "read": "GET /api/admin/instance/:group",
+      "params": {
+        "group": {
+          "type": "text",
+          "required": true
+        }
+      },
+      "perm": "admin",
+      "auto": true
+    },
+    "shell.admin.instance.schema": {
+      "read": "GET /api/admin/instance/schema",
+      "perm": "admin",
+      "auto": true
+    },
+    "shell.admin.users": {
+      "read": "GET /api/admin/users",
+      "perm": "admin",
+      "auto": true
+    },
+    "shell.attachments": {
+      "read": "GET /api/attachments",
+      "auto": true
+    },
+    "shell.attachments.item": {
+      "read": "GET /api/attachments/:uid",
+      "params": {
+        "uid": {
+          "type": "id",
+          "required": true
+        }
+      },
+      "auto": true
+    },
+    "shell.auth.profile": {
+      "read": "GET /api/auth/profile",
+      "auto": true
+    },
+    "shell.auth.sessions": {
+      "read": "GET /api/auth/sessions",
+      "auto": true
+    },
+    "shell.chat.contacts": {
+      "read": "GET /api/chat/contacts",
+      "auto": true
+    },
+    "shell.chat.conversations": {
+      "read": "GET /api/chat/conversations",
+      "auto": true
+    },
+    "shell.chat.conversations.item": {
+      "read": "GET /api/chat/conversations/:cid",
+      "params": {
+        "cid": {
+          "type": "text",
+          "required": true
+        }
+      },
+      "auto": true
+    },
+    "shell.chat.conversations.messages": {
+      "read": "GET /api/chat/conversations/:cid/messages",
+      "params": {
+        "cid": {
+          "type": "text",
+          "required": true
+        }
+      },
+      "auto": true
+    },
+    "shell.chat.dm.item": {
+      "read": "GET /api/chat/dm/:userId",
+      "params": {
+        "userId": {
+          "type": "id",
+          "required": true
+        }
+      },
+      "auto": true
+    },
+    "shell.chat.events": {
+      "read": "GET /api/chat/events",
+      "auto": true
+    },
+    "shell.chat.files.item": {
+      "read": "GET /api/chat/files/:fid",
+      "params": {
+        "fid": {
+          "type": "text",
+          "required": true
+        }
+      },
+      "auto": true
+    },
+    "shell.chat.me": {
+      "read": "GET /api/chat/me",
+      "auto": true
+    },
+    "shell.chat.search": {
+      "read": "GET /api/chat/search",
+      "auto": true
+    },
+    "shell.chat.unread": {
+      "read": "GET /api/chat/unread",
+      "auto": true
+    },
+    "shell.chat.users.profile": {
+      "read": "GET /api/chat/users/:userId/profile",
+      "params": {
+        "userId": {
+          "type": "id",
+          "required": true
+        }
+      },
+      "auto": true
+    },
+    "shell.config": {
+      "read": "GET /api/config",
+      "perm": "public",
+      "auto": true
+    },
+    "shell.embed-check": {
+      "read": "GET /api/embed-check",
+      "auto": true
+    },
+    "shell.glasses.probe": {
+      "read": "GET /api/glasses/probe",
+      "auto": true
+    },
+    "shell.glasses.probe.recent": {
+      "read": "GET /api/glasses/probe/recent",
+      "auto": true
+    },
+    "shell.health": {
+      "read": "GET /api/health",
+      "perm": "public",
+      "auto": true
+    },
+    "shell.push.devices": {
+      "read": "GET /api/push/devices",
+      "auto": true
+    },
+    "shell.settings": {
+      "read": "GET /api/settings",
+      "auto": true
+    },
+    "shell.version_json": {
+      "read": "GET /version.json",
+      "perm": "public",
+      "auto": true
+    }
+  },
+  "actions": {
+    "shell.auth.signout": {
+      "call": "POST /api/auth/signout",
+      "returns": {
+        "obj": {
+          "ok": "bool"
+        }
+      },
+      "touches": [
+        "shell.auth.me"
+      ],
+      "perm": "login"
+    },
+    "shell.admin.instance.delete": {
+      "call": "DELETE /api/admin/instance/:group/:key",
+      "params": {
+        "group": {
+          "type": "text",
+          "required": true
+        },
+        "key": {
+          "type": "text",
+          "required": true
+        }
+      },
+      "perm": "admin",
+      "auto": true
+    },
+    "shell.admin.instance.set": {
+      "call": "PUT /api/admin/instance/:group",
+      "params": {
+        "group": {
+          "type": "text",
+          "required": true
+        }
+      },
+      "perm": "admin",
+      "auto": true
+    },
+    "shell.admin.users.create": {
+      "call": "POST /api/admin/users",
+      "perm": "admin",
+      "auto": true
+    },
+    "shell.admin.users.password": {
+      "call": "POST /api/admin/users/:id/password",
+      "params": {
+        "id": {
+          "type": "id",
+          "required": true
+        }
+      },
+      "perm": "admin",
+      "auto": true
+    },
+    "shell.admin.users.update": {
+      "call": "PATCH /api/admin/users/:id",
+      "params": {
+        "id": {
+          "type": "id",
+          "required": true
+        }
+      },
+      "perm": "admin",
+      "auto": true
+    },
+    "shell.attachments.create": {
+      "call": "POST /api/attachments",
+      "auto": true
+    },
+    "shell.attachments.delete": {
+      "call": "DELETE /api/attachments/:uid",
+      "params": {
+        "uid": {
+          "type": "id",
+          "required": true
+        }
+      },
+      "auto": true
+    },
+    "shell.auth.password": {
+      "call": "POST /api/auth/password",
+      "auto": true
+    },
+    "shell.auth.profile.update": {
+      "call": "PATCH /api/auth/profile",
+      "auto": true
+    },
+    "shell.auth.sessions.delete": {
+      "call": "DELETE /api/auth/sessions/:id",
+      "params": {
+        "id": {
+          "type": "id",
+          "required": true
+        }
+      },
+      "auto": true
+    },
+    "shell.auth.sessions.revoke-others": {
+      "call": "POST /api/auth/sessions/revoke-others",
+      "auto": true
+    },
+    "shell.auth.signin": {
+      "call": "POST /api/auth/signin",
+      "auto": true
+    },
+    "shell.chat.conversations.batch": {
+      "call": "POST /api/chat/conversations/batch",
+      "auto": true
+    },
+    "shell.chat.conversations.create": {
+      "call": "POST /api/chat/conversations",
+      "auto": true
+    },
+    "shell.chat.conversations.delete": {
+      "call": "DELETE /api/chat/conversations/:cid",
+      "params": {
+        "cid": {
+          "type": "text",
+          "required": true
+        }
+      },
+      "auto": true
+    },
+    "shell.chat.conversations.files": {
+      "call": "POST /api/chat/conversations/:cid/files",
+      "params": {
+        "cid": {
+          "type": "text",
+          "required": true
+        }
+      },
+      "auto": true
+    },
+    "shell.chat.conversations.leave": {
+      "call": "POST /api/chat/conversations/:cid/leave",
+      "params": {
+        "cid": {
+          "type": "text",
+          "required": true
+        }
+      },
+      "auto": true
+    },
+    "shell.chat.conversations.members": {
+      "call": "POST /api/chat/conversations/:cid/members",
+      "params": {
+        "cid": {
+          "type": "text",
+          "required": true
+        }
+      },
+      "auto": true
+    },
+    "shell.chat.conversations.members.delete": {
+      "call": "DELETE /api/chat/conversations/:cid/members/:userId",
+      "params": {
+        "cid": {
+          "type": "text",
+          "required": true
+        },
+        "userId": {
+          "type": "id",
+          "required": true
+        }
+      },
+      "auto": true
+    },
+    "shell.chat.conversations.messages.create": {
+      "call": "POST /api/chat/conversations/:cid/messages",
+      "params": {
+        "cid": {
+          "type": "text",
+          "required": true
+        }
+      },
+      "auto": true
+    },
+    "shell.chat.conversations.messages.delete": {
+      "call": "DELETE /api/chat/conversations/:cid/messages/:mid",
+      "params": {
+        "cid": {
+          "type": "text",
+          "required": true
+        },
+        "mid": {
+          "type": "text",
+          "required": true
+        }
+      },
+      "auto": true
+    },
+    "shell.chat.conversations.messages.heard.set": {
+      "call": "PUT /api/chat/conversations/:cid/messages/:mid/heard",
+      "params": {
+        "cid": {
+          "type": "text",
+          "required": true
+        },
+        "mid": {
+          "type": "text",
+          "required": true
+        }
+      },
+      "auto": true
+    },
+    "shell.chat.conversations.messages.update": {
+      "call": "PATCH /api/chat/conversations/:cid/messages/:mid",
+      "params": {
+        "cid": {
+          "type": "text",
+          "required": true
+        },
+        "mid": {
+          "type": "text",
+          "required": true
+        }
+      },
+      "auto": true
+    },
+    "shell.chat.conversations.mute.set": {
+      "call": "PUT /api/chat/conversations/:cid/mute",
+      "params": {
+        "cid": {
+          "type": "text",
+          "required": true
+        }
+      },
+      "auto": true
+    },
+    "shell.chat.conversations.read.set": {
+      "call": "PUT /api/chat/conversations/:cid/read",
+      "params": {
+        "cid": {
+          "type": "text",
+          "required": true
+        }
+      },
+      "auto": true
+    },
+    "shell.chat.conversations.suggest": {
+      "call": "POST /api/chat/conversations/:cid/suggest",
+      "params": {
+        "cid": {
+          "type": "text",
+          "required": true
+        }
+      },
+      "auto": true
+    },
+    "shell.chat.conversations.typing": {
+      "call": "POST /api/chat/conversations/:cid/typing",
+      "params": {
+        "cid": {
+          "type": "text",
+          "required": true
+        }
+      },
+      "auto": true
+    },
+    "shell.chat.conversations.unread.set": {
+      "call": "PUT /api/chat/conversations/:cid/unread",
+      "params": {
+        "cid": {
+          "type": "text",
+          "required": true
+        }
+      },
+      "auto": true
+    },
+    "shell.chat.conversations.update": {
+      "call": "PATCH /api/chat/conversations/:cid",
+      "params": {
+        "cid": {
+          "type": "text",
+          "required": true
+        }
+      },
+      "auto": true
+    },
+    "shell.chat.conversations.video-uploads.complete": {
+      "call": "POST /api/chat/conversations/:cid/video-uploads/:uploadId/complete",
+      "params": {
+        "cid": {
+          "type": "text",
+          "required": true
+        },
+        "uploadId": {
+          "type": "id",
+          "required": true
+        }
+      },
+      "auto": true
+    },
+    "shell.chat.conversations.video-uploads.parts.set": {
+      "call": "PUT /api/chat/conversations/:cid/video-uploads/:uploadId/parts/:index",
+      "params": {
+        "cid": {
+          "type": "text",
+          "required": true
+        },
+        "uploadId": {
+          "type": "id",
+          "required": true
+        },
+        "index": {
+          "type": "text",
+          "required": true
+        }
+      },
+      "auto": true
+    },
+    "shell.chat.conversations.video-uploads.set": {
+      "call": "PUT /api/chat/conversations/:cid/video-uploads/:uploadId",
+      "params": {
+        "cid": {
+          "type": "text",
+          "required": true
+        },
+        "uploadId": {
+          "type": "id",
+          "required": true
+        }
+      },
+      "auto": true
+    },
+    "shell.chat.conversations.voice": {
+      "call": "POST /api/chat/conversations/:cid/voice",
+      "params": {
+        "cid": {
+          "type": "text",
+          "required": true
+        }
+      },
+      "auto": true
+    },
+    "shell.chat.dm.files": {
+      "call": "POST /api/chat/dm/:userId/files",
+      "params": {
+        "userId": {
+          "type": "id",
+          "required": true
+        }
+      },
+      "auto": true
+    },
+    "shell.chat.dm.messages": {
+      "call": "POST /api/chat/dm/:userId/messages",
+      "params": {
+        "userId": {
+          "type": "id",
+          "required": true
+        }
+      },
+      "auto": true
+    },
+    "shell.chat.messages.transcribe": {
+      "call": "POST /api/chat/messages/:mid/transcribe",
+      "params": {
+        "mid": {
+          "type": "text",
+          "required": true
+        }
+      },
+      "auto": true
+    },
+    "shell.chat.presence": {
+      "call": "POST /api/chat/presence",
+      "auto": true
+    },
+    "shell.glasses.pair": {
+      "call": "POST /api/glasses/pair",
+      "auto": true
+    },
+    "shell.glasses.pair.approve": {
+      "call": "POST /api/glasses/pair/approve",
+      "auto": true
+    },
+    "shell.glasses.pair.poll": {
+      "call": "POST /api/glasses/pair/poll",
+      "auto": true
+    },
+    "shell.glasses.probe.create": {
+      "call": "POST /api/glasses/probe",
+      "auto": true
+    },
+    "shell.push.apns.subscribe": {
+      "call": "POST /api/push/apns/subscribe",
+      "auto": true
+    },
+    "shell.push.apns.unsubscribe": {
+      "call": "POST /api/push/apns/unsubscribe",
+      "auto": true
+    },
+    "shell.push.devices.delete": {
+      "call": "DELETE /api/push/devices/:id",
+      "params": {
+        "id": {
+          "type": "id",
+          "required": true
+        }
+      },
+      "auto": true
+    },
+    "shell.push.subscribe": {
+      "call": "POST /api/push/subscribe",
+      "auto": true
+    },
+    "shell.push.test": {
+      "call": "POST /api/push/test",
+      "auto": true
+    },
+    "shell.push.unsubscribe": {
+      "call": "POST /api/push/unsubscribe",
+      "auto": true
+    },
+    "shell.settings.set": {
+      "call": "PUT /api/settings",
+      "auto": true
+    },
+    "shell.setup.run": {
+      "call": "POST /api/setup",
+      "perm": "public",
+      "auto": true
+    }
+  }
+}

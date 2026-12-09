@@ -1,14 +1,16 @@
 import { parseCollabConfig } from './collab/config.mjs';
-import { COLLAB_MIGRATION, COLLAB_MIGRATION_2, COLLAB_MIGRATION_3, COLLAB_MIGRATION_4, COLLAB_MIGRATION_6 } from './collab/schema.mjs';
+import { migrations } from './schema.mjs';
 import { createCollab } from './collab/index.mjs';
-import { collabRoutes, adminCollabRoutes } from './routes/collab.mjs';
+import { collabRoutes, ideasV1Routes, adminCollabRoutes, ticketReleaseRoutes } from './routes/collab.mjs';
 import { pmCollabRoutes } from './routes/collab-pm.mjs';
 import { ascRoutes } from './routes/asc.mjs';
 import { digestRoutes } from './routes/digest.mjs';
+import { createIdeasClient } from '#digitaq-core/ideas/client.mjs';
+import { createIdeaPool } from './collab/idea-pool.mjs';
 
 export const id = 'board';
 export const name = id;
-export const migrations = Object.freeze([COLLAB_MIGRATION, COLLAB_MIGRATION_2, COLLAB_MIGRATION_3, COLLAB_MIGRATION_4, COLLAB_MIGRATION_6]);
+export { migrations };
 
 /**
  * Register the extracted app-107 collaboration backend with the host.
@@ -50,13 +52,25 @@ export function register(host) {
     log,
   };
   const collab = createCollab({ db, config: moduleConfig, workAccess, chat, chatStore, hub, push, now, log });
-  const routeDeps = { ...deps, collab };
+  // T-275：灵感池在 Sora 服务端（DEV_IDEAS_URL，默认正式站），用他的宇点令牌读写；令牌来自 server/tydd-login.mjs 挂在 host 上的 links（挂得比本模块晚，所以每次现取）。
+  // T-275 返修：1 号（看板主人）没连宇点令牌也要能用灵感（搬到 Sora 前不需要这一步连接）：没连时改用 Sora 发的 sora:ideas 令牌（DEV_IDEAS_PM_TOKEN，只能到主人自己的灵感池）。别的人不借，没连照旧回 409。
+  const pmToken = () => String(env.DEV_IDEAS_PM_TOKEN || process.env.DEV_IDEAS_PM_TOKEN || '').trim() || null;
+  const tokenFor = Object.assign(async (uid) => (await host.tyddLinks?.accessToken(uid)) || (uid === collabConfig.ownerId ? pmToken() : null), { forget: (uid) => host.tyddLinks?.accessToken.forget(uid) });
+  let ideasClient = null;
+  const ideaPool = createIdeaPool({
+    client: () => (ideasClient ??= createIdeasClient({ baseUrl: env.DEV_IDEAS_URL || process.env.DEV_IDEAS_URL || 'https://example.com', tokenFor, fetchImpl: host.ideasFetch })),
+    ownerId: () => collabConfig.ownerId, store: collab.store });
+  const routeDeps = { ...deps, collab, ideaPool };
+  app.route('/api/ideas/v1', ideasV1Routes(routeDeps));
   app.route('/api/asc', ascRoutes(routeDeps));
   app.route('/api/digest', digestRoutes(routeDeps));
   app.route('/api/collab/pm', pmCollabRoutes(routeDeps));
+  const ticketRelease = ticketReleaseRoutes(routeDeps);
+  app.route('/api', ticketRelease);
+  app.route('/api/collab', ticketRelease);
   app.route('/api/collab', collabRoutes(routeDeps));
   app.route('/api/admin/collab', adminCollabRoutes(routeDeps));
-  return { id, collab, migrations, stop: collab.stop };
+  return { id, collab, ideaPool, migrations, stop: collab.stop };
 }
 
 export function createModule() {

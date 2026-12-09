@@ -70,4 +70,7 @@
    /* 尽量保持白字，分界线在亮度 .05（试用值）：过 .05 换黑字，回到 .03 以下换回白。两个门槛之间不动，免得来回闪。第一次直接按 .78 判 */
    if(!g.dataset.tn){g.dataset.tn=1;g.classList.toggle("on-dark",L<=.05)}else if(L<.03&&!dark)g.classList.add("on-dark");else if(L>.05&&dark)g.classList.remove("on-dark")})}
  var q=0;function later(){if(!q)q=requestAnimationFrame(function(){q=0;run()})}
- document.addEventListener("scroll",later,{capture:true,passive:true});addEventListener("resize",later);addEventListener("load",later);later();window.dqTone=later})();
+ document.addEventListener("scroll",later,{capture:true,passive:true});addEventListener("resize",later);addEventListener("load",later);
+ /* T-310：系统切明暗时不滚动、不改尺寸也要重算玻璃字色。 */
+ try{matchMedia("(prefers-color-scheme:dark)").addEventListener("change",later)}catch(_){}
+ later();window.dqTone=later})();

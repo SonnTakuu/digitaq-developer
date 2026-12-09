@@ -2,6 +2,10 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSUserActivityTypes</key>
+	<array><string>life.digitaq.developer.chat.continue</string></array>
+	<key>DDKeychainGroup</key>
+	<string>group.$(DD_BUNDLE_ID)</string>
 	<key>CFBundleLocalizations</key>
 	<array>
 		<string>zh-Hans</string>
@@ -10,12 +14,13 @@
 	</array>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>UIBackgroundModes</key>
+	<array><string>audio</string></array>
 	<key>DDHost</key>
 	<string>$(DD_HOST)</string>
 	<key>WKAppBoundDomains</key>
 	<array>
 		<string>$(DD_HOST)</string>
-		<string>nweb-offline:</string>
 	</array>
 	<key>CFBundleURLTypes</key>
 	<array>

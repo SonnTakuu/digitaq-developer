@@ -1,0 +1,143 @@
+/* 顶栏额度面板（aiu-*：额度圈、各账户额度条）：从 nweb.tpl.html、board-home.js、board-home.css 原样搬出（t_18fe9387）；BPQ 占位在原位换回，产物与抽出前逐字节相同。 */
+/*@@seg:q1*/
+/* I-007 AI quota strip */
+#aiuRings{flex:none;display:inline-flex;align-items:center;gap:0;height:var(--ctl);padding:0 8px;color:var(--ink)}
+#aiuRings[hidden]{display:none}
+#aiuRings.one{width:var(--ctl);padding:0;justify-content:center}
+#aiuRings:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#chat.cbchat #aiuRings{display:none}
+#cbPageBtn.iconly{width:var(--ctl);padding:0;justify-content:center}#cbPageBtn.iconly>span{display:none}
+.aiur-i{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:30px;padding:0 2px}
+.aiur-i>small{font-size:10px;line-height:1;margin-top:1px;color:var(--ink2);white-space:nowrap;max-width:44px;overflow:hidden;text-overflow:ellipsis}
+.aiur-d{position:relative;display:block;width:26px;height:26px}
+.aiur-d>svg{display:block;width:26px;height:26px;transform:rotate(-90deg)}
+.aiur-t,.aiur-v{fill:none;stroke-width:3}.aiur-t{stroke:rgba(120,120,128,.28)}.aiur-v{stroke:var(--accent);stroke-linecap:round}
+.aiur-c{position:absolute;inset:0;display:grid;place-items:center;font-size:11px;font-weight:700;color:var(--ink2)}
+.aiur-c .ic{width:12px;height:12px;stroke-width:2}
+.aiur-i.u .aiur-t{stroke:rgba(120,120,128,.45)}
+.aiu-pop{width:min(340px,calc(100vw - 48px));padding:4px 8px 4px;font-size:12px;line-height:1.35;color:var(--ink)}
+.aiu-ph{display:block;padding:6px 0 4px;font-size:13px;font-weight:700}
+.aiu-r:first-of-type{border-top:0}
+.aiu-r{display:grid;grid-template-columns:minmax(0,1fr);gap:4px 10px;align-items:center;padding:5px 0;border-top:.5px solid var(--imsep)}
+.aiu-n{min-width:0;display:flex;flex-direction:column;overflow-wrap:anywhere}.aiu-n b{font-weight:700}.aiu-n small{font-size:11px;color:var(--ink2)}
+.aiu-w{min-width:0;display:flex;flex-direction:column;gap:3px}
+.aiu-t{display:grid;grid-template-columns:34px 60px minmax(0,1fr);gap:6px;align-items:center}
+.aiu-l{font-size:10px;color:var(--ink2);text-align:right;white-space:nowrap}
+.aiu-b{display:block;height:4px;border-radius:2px;background:rgba(120,120,128,.22);overflow:hidden}
+.aiu-b i{display:block;height:100%;border-radius:2px;background:var(--accent)}.aiu-b i.o1{opacity:.55}.aiu-b i.o2{opacity:.32}
+.aiu-x{min-width:0;color:var(--ink2);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.aiu-u{color:var(--ink2)}
+.aiu-pop{max-height:calc(100vh - 36px);max-height:calc(100dvh - 36px);overflow-y:auto;overscroll-behavior:contain;box-sizing:border-box}   /* T-279: with 各账户 at the bottom the pop-up can be taller than a short screen: it scrolls inside, never past the edge (chm top 12 + padding 12 + 12 below) */
+.aiu-acc{margin-top:4px;padding-top:2px;border-top:.5px solid var(--imsep)}
+.aiu-a{display:grid;grid-template-columns:minmax(0,1fr) 64px minmax(56px,auto);gap:8px;align-items:center;padding:4px 0}
+.aiu-an{min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+span.me{display:flex;min-width:0}span.me[data-me]{cursor:pointer}span.me .me-h{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}span.me .me-t{flex:none;max-width:70%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}   /* kit ui.middle-ellipsis (T-329, shared by T-355; rendered by meEll): long email cut in the middle (only the name part shrinks; no min width, so a short name like hi@ leaves no gap; the domain is capped at 70% so the name keeps the rest), @domain whole; only a domain longer than 70% of the column is cut at its end */
+span.me.full{display:block;white-space:normal;overflow-wrap:anywhere}span.me.full .me-h,span.me.full .me-t{display:inline;white-space:normal;overflow:visible}   /* tapped or Enter: whole email, wraps inside its column; again = cut */
+.aiu-ax{color:var(--ink2);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.aiu-a.out .aiu-ax{color:var(--ink)}
+.aiu-a.bal{grid-template-columns:minmax(0,1fr) auto}
+.aiu-a>.aiu-5h{grid-column:1/-1;justify-self:end;margin-top:-4px;font-size:10px;line-height:1.2;color:var(--ink2);text-align:right}   /* T-279/T-313: 5h window full while the week still has room: note with the time it comes back, on its own line under the percentage (full row width, so the name is not squeezed) */
+html.dqcb.prodnl #chat.cbc #aiuRings{position:fixed;left:auto;right:calc(var(--cbx) - 25px);top:calc(var(--dq-nav-top) + 232px);width:50px;height:50px;padding:0;justify-content:center;z-index:8}
+html.dqcb.prodnl #chat.cbc.cbdet #aiuRings{visibility:hidden}
+/* iOS shell draws the project/channel/settings buttons itself, so the web top row is gone: the rings sit at the right end of the first content row (the status line leaves room) */
+html.natchrome[data-nc~=project] #chat.cbc #aiuRings{position:fixed;left:auto;right:calc(var(--cbSr) + var(--dqcw,0px) + 12px);top:calc(var(--cbT0) + 2px);width:auto;height:32px;padding:0 6px;z-index:6}
+html.natchrome[data-nc~=project] #chat.cbc #aiuRings.one{width:32px;padding:0}
+html.natchrome[data-nc~=project] #aiuRings .aiur-i>small{display:none}
+html.natchrome[data-nc~=project] #chat.cbc #aiuRings::after{content:"";position:absolute;inset:-6px -6px}  /* tap area 44x44 min; look unchanged */
+html.natchrome[data-nc~=project] #chat.cbc:has(#aiuRings:not([hidden])):not(.cbchat) p.cbst{padding-right:calc(32px + 28px)   /* 32px＝上面 #aiuRings.one 的宽（只画一个合并圈），原来由 aiuFit 量出写进 --aiuw */}
+/*@@seg:q2*/
+/* ③ 额度：运行状况行旁边独立的一颗胶囊（圈＋百分比）；打开＝检查器（中宽档尾侧一栏，窄档底部面板，8.7 第 3 条） */
+html.g293 #aiuRings{display:none!important}
+.g-purw{display:flex;align-items:stretch;gap:8px;min-width:0;container-type:inline-size}
+/* 栏窄只留圈（<360），再窄让出（<260）：原来 purwFit 量 .g-purw 宽加 qr-ic／qr-off 类，现在是容器查询（台阶不变） */
+@container (max-width:359.98px){.g-purw>.g-qr{width:44px;padding:0;justify-content:center}.g-purw>.g-qr b{display:none}}
+@container (max-width:259.98px){.g-purw>.g-qr{display:none}}
+.cbkcs>.g-purw{width:calc(100% - 24px);margin:0 12px 8px}
+.g-purw>.cbpurow{flex:1 1 auto;min-width:0;width:auto!important;margin:0!important}
+.g-purw:not(.cbkcs>.g-purw){margin-top:8px}
+.g-qr{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px 0 12px;background:var(--sel);color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.g-ring{width:20px;height:20px}
+.g-ring circle{fill:none;stroke-width:3}
+.g-ring .tr{stroke:rgba(120,120,128,.25)}
+.g-ring .fg{stroke:var(--accent-ink,var(--accent));stroke-linecap:round}
+html.g293 #gQ{position:fixed;z-index:24;right:var(--g-in);top:var(--g-in);bottom:var(--g-in);width:var(--g-insp-w);border-radius:var(--r-sheet,30px);display:flex;flex-direction:column;overflow:hidden;color:var(--ink)}
+html.g293 #gQ[hidden]{display:none}
+html.g293.g-top #gQ{top:calc(max(var(--cbSt,0px),14px) + var(--ctl,44px) + 8px)}
+html.g293.g-bot #gQ,html.g293.g-q-sheet #gQ{left:var(--cbSl,0px);right:var(--cbSr,0px);top:calc(var(--cbSt,0px) + 10px);bottom:0;width:auto;border-radius:var(--r-sheet,30px) var(--r-sheet,30px) 0 0;background:var(--page)}
+html.g293.g-bot #gQ::before,html.g293.g-q-sheet #gQ::before{background:var(--page)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html.g293.g-q-open:not(.g-bot):not(.g-q-sheet) #chat{--cbsw:calc(var(--g-insp-w) + var(--g-in) * 2)!important}
+html.g293.g-q-open:not(.g-bot):not(.g-q-sheet) #chat .cbB{right:var(--cbsw)!important}
+/* 开着检查器时单列横滑条照打开对话时的做法铺到屏幕右边（外壳 g-chat-open 同款）：邻列整列在屏外，不再有一截落在检查器下面被横滑条切掉 */
+html.g293.g-q-open:not(.g-bot):not(.g-q-sheet) #chat.cbc .cbB .cbk.one{margin-right:calc(-1 * (var(--g-insp-w) + var(--g-in) * 2))}
+html.g293.g-q-open:not(.g-bot):not(.g-q-sheet) #chat.cbc .cbB .cbk.one>.cbkc{padding-right:calc(var(--g-insp-w) + var(--g-in) * 2)}
+html.g293.g-q-open:not(.g-bot):not(.g-q-sheet) #chat .cbT{right:calc(var(--cbsw) + 12px)!important}
+html.g293.g-q-open:not(.g-bot):not(.g-q-sheet) #gDqh{right:calc(var(--g-insp-w) + var(--g-in) * 2 + 16px)!important}
+html.g293.g-q-open:not(.g-bot):not(.g-q-sheet) #gDqh .dqh-b[data-dqh="i0"]{display:none}
+html.g293.g-q-open.g-q-sheet #gHead,html.g293.g-q-open.g-q-sheet #gDqh,html.g293.g-q-open.g-q-sheet #gBar,html.g293.g-q-open.g-bot #gHead,html.g293.g-q-open.g-bot #gDqh,html.g293.g-q-open.g-bot #gBar{visibility:hidden}
+/* 额度栏开着时那颗胶囊收起（栏自己有关闭钮，关了胶囊回来） */
+html.g293.g-q-open:not(.g-bot):not(.g-q-sheet) .g-qr{display:none}
+html.g293 #gQ>.g-qhead,html.g293 #gQ>.g-qbody{position:relative;z-index:1}
+.g-qhead{display:flex;align-items:center;gap:8px;padding:14px 14px 8px 20px;flex:none}
+.g-qtt{flex:1;min-width:0}
+.g-qtt b{display:block;font-size:22px;font-weight:700;line-height:1.2}
+.g-qtt small{color:var(--ink2-ink,var(--ink2));font-size:13px}
+.g-qx{flex:none}
+.g-qx svg{width:20px;height:20px}
+.g-qbody{flex:1;overflow:auto;padding:4px 16px calc(24px + var(--cbSb,0px));display:flex;flex-direction:column;gap:18px;overscroll-behavior:contain}
+.g-qnone{margin:8px 4px;font-size:15px;color:var(--ink2-ink,var(--ink2))}
+.g-qv{border-radius:var(--r-card,22px);padding:14px 16px;background:rgba(255,149,0,.16)}
+.g-qv.ok{background:rgba(52,199,89,.14)}.g-qv.stop{background:rgba(255,59,48,.16)}
+.g-qv b{display:block;font-size:17px;color:var(--ink)}
+.g-qv p{margin:6px 0 0;font-size:14px;line-height:1.45;color:var(--ink)}
+.g-qv p+p{color:var(--ink2-ink,var(--ink2))}
+.g-qout{margin:0;font-size:14px;font-weight:600;color:var(--orange-ink,#c93400)}
+.g-qsec{display:flex;flex-direction:column;gap:8px}
+.g-qrow{display:flex;align-items:baseline;justify-content:space-between;gap:10px;min-width:0}
+.g-qrow>b{font-size:17px;font-weight:600}
+.g-qrow>span{color:var(--ink2-ink,var(--ink2));font-size:14px;white-space:nowrap}
+.g-qbar{display:flex;height:12px;border-radius:999px;background:rgba(120,120,128,.18);overflow:hidden}
+.g-qbar i{display:block;height:100%}
+.g-qbar .r,.g-qlg .r{background:var(--red-ink,#d70015)}
+.g-qbar .g,.g-qlg .g{background:var(--green-ink,#248a3d)}
+.g-qbar .b,.g-qlg .b{background:var(--accent-ink,var(--accent))}
+.g-qlg{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--ink2-ink,var(--ink2))}
+.g-qlg li{display:inline-flex;align-items:center;gap:6px}
+.g-qlg i{width:10px;height:10px;border-radius:50%}
+.g-qunit{margin:0;font-size:13px;line-height:1.4;color:var(--ink2-ink,var(--ink2))}
+#gQ .grp{margin:0;border-radius:var(--r-card,22px);background:var(--sel);overflow:hidden}
+#gQ .li{display:block;padding:0 16px;min-height:44px}
+#gQ .li+.li{box-shadow:inset 0 .5px 0 rgba(120,120,128,.3)}
+.g-qli summary{display:flex;align-items:center;gap:10px;min-height:48px;list-style:none;cursor:pointer}
+.g-qli summary::-webkit-details-marker{display:none}
+.g-qli .sxt{flex:1;min-width:0;font-size:16px;text-wrap:balance}
+.g-qli small{color:var(--ink2-ink,var(--ink2));font-size:14px;white-space:nowrap}
+.g-qli .g-qst{color:var(--green-ink,#248a3d)}
+.g-qli .g-qst.hold{color:var(--orange-ink,#c93400);font-weight:600}
+.g-qli summary .ic{width:16px;height:16px;color:var(--ink2-ink,var(--ink2));transition:transform .2s}
+.g-qli[open] summary .ic{transform:rotate(180deg)}
+.g-qli[data-empty] summary{cursor:default}
+.g-qn{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;background:rgba(120,120,128,.2);color:var(--ink)}
+.g-qli ol{margin:0 0 10px 34px;padding:0;font-size:14px;line-height:1.5;color:var(--ink);list-style:none}
+.g-qli ol li{display:flex;gap:8px;min-width:0}
+.g-qli ol li b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+.g-qli ol li u{text-decoration:none;white-space:nowrap;color:var(--ink2-ink,var(--ink2))}
+.g-icsp{flex:none;width:16px}
+.g-qhow{border-radius:var(--r-card,22px);background:var(--sel);padding:0 16px}
+.g-qhow summary{display:flex;align-items:center;justify-content:space-between;min-height:48px;list-style:none;cursor:pointer}
+.g-qhow summary::-webkit-details-marker{display:none}
+.g-qhow summary b{font-size:16px;font-weight:600}
+.g-qhow summary .ic{width:16px;height:16px;color:var(--ink2-ink,var(--ink2))}
+.g-qhow[open] summary .ic{transform:rotate(180deg)}
+.g-qhow ul{margin:0 0 12px;padding-left:18px;font-size:14px;line-height:1.5;color:var(--ink2-ink,var(--ink2))}
+.g-qa{padding:10px 16px!important}
+.g-qa .g-qrow>span{color:var(--ink)}
+.g-qa .g-qout2{color:var(--red-ink,#d70015)!important;font-weight:600}
+.g-qab{height:8px;border-radius:999px;background:rgba(120,120,128,.2);box-shadow:inset 0 0 0 .5px rgba(120,120,128,.35);margin:6px 0 4px;overflow:hidden}
+.g-qab i{display:block;height:100%;border-radius:999px;background:var(--accent-ink,var(--accent))}
+.g-qa small{display:block;color:var(--ink2-ink,var(--ink2));font-size:13px}
+/* ui.middle-ellipsis：长邮箱保留开头和 @ 后，中间省略，点一下看全 */
+#gQ .me{display:inline-flex;min-width:0;max-width:70%;font-size:16px;font-weight:500;cursor:pointer}
+#gQ .me-h{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:1em}
+#gQ .me-t{flex:none;white-space:nowrap}
+#gQ .me.open{max-width:none;flex-wrap:wrap}
+#gQ .me.open .me-h{overflow:visible;white-space:normal}

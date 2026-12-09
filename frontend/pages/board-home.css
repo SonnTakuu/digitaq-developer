@@ -1,0 +1,1074 @@
+/*@@seg:a*/
+/* 首页自己的几条边线，全部从底座的 --dq-inset-* 推出（页面不读 --sr/--sl/--st/--sb/--tabb/--top）。
+   cbT0＝顶行上沿（inset-top 去掉顶行高和间距，同 layout.css 的 Toolbar）；cbB0＝底部条的基线（标签栏在底时＝inset-bottom 去掉标签栏 70；竖轴/顶栏时标签栏不在底，去 10）；
+   cbSl/cbSr＝左右内容区边（inset 去掉 16 的呼吸）。 */
+html{--cbT0:calc(var(--dq-inset-top) - var(--ctl,44px) - 8px);--cbB0:calc(var(--dq-inset-bottom) - 70px);--cbSl:calc(var(--dq-inset-leading) - 16px);--cbSr:calc(var(--dq-inset-trailing) - 16px)}
+html.topbar,html.tabtop,html.rail{--cbB0:calc(var(--dq-inset-bottom) - 10px)}
+/* ===== b90：协作系统原型（聊天「项目」里；规则见 public collaboration demo）。五个分区：待处理 / 工单 / 可预览 / 消息 / 对话。
+   排法：cbfull＝一次一屏（窄、中、放不下的宽屏；分区条在页头下面一行，够宽时并进页头同一行 cbrow1）；cbside＝协作面板＋对话并排；
+   cbwide＝列表＋详情＋对话三栏。cbswap＝打开详情时分区条让位给详情的返回行。cblow＝上方栏挡住时整体下移一行（同 imfit）。 ===== */
+#chat.cbc{--cblo:0px;--cbr1:calc(var(--cbT0) + var(--cblo));--cbr2:calc(var(--cbT0) + var(--ctl) + 8px + var(--cblo));--cbbb:calc(var(--cbB0) + 24px);--cbw:0px;--cbdw:0px;
+ --cbo:#ff9500;--cbb:var(--accent);--cbg:#30a46c;--cbi:#5e5ce6;--cbq:rgba(120,120,128,.55);--cbcard:rgba(120,120,128,.1)}
+#chat.cbc.cblow{--cblo:calc(var(--ctl) + 10px)}
+html:not(.topbar):not(.rail) .mw.cbc{--cbbb:calc(var(--cbB0) + 84px)}
+html.rail #chat.cbc{--cbbb:calc(var(--dq-inset-bottom) + 4px)}
+/* 分区条 */
+.cbseg{display:flex;gap:1px;padding:3px;height:var(--ctl);box-sizing:border-box;max-width:100%;overflow-x:auto;scrollbar-width:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.cbseg::-webkit-scrollbar{display:none}
+.cbseg button{position:relative;display:inline-flex;align-items:center;gap:5px;flex:none;height:100%;padding:0 11px;border-radius:999px;font-size:14.5px;font-weight:600;color:var(--ink2);white-space:nowrap}
+.cbseg button[aria-selected=true]{background:var(--page);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.14)}
+.cbseg button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.cbn{min-width:18px;height:18px;padding:0 5px;box-sizing:border-box;border-radius:9px;background:var(--kit-count-bg);color:var(--kit-count-ink);font:600 11.5px/18px -apple-system,system-ui,sans-serif;font-style:normal;text-align:center}
+.cbud{width:7px;height:7px;border-radius:50%;background:var(--accent);margin-left:-1px;align-self:flex-start;margin-top:9px}
+/* 面板 */
+/* 窄屏打开详情：详情是下一级页面，页头（返回列表、项目名）让位，只留详情自己的返回键 */
+.cbid{font:500 12.5px/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink2);letter-spacing:.02em}
+@keyframes cbin{from{transform:translateX(28px);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.cbseg button,.cbb,.cbopt,.cboptck{transition:none}}
+/* 总览 */
+/* 分组 */
+.cbg{padding:0 0 4px}
+.cbg h3,.cbfold{display:flex;align-items:center;gap:8px;margin:18px 20px 8px;font-size:15.5px;font-weight:700;text-align:left}
+.cbg h3 small{margin-left:auto;font-size:12.5px;font-weight:400;color:var(--ink2);text-align:right}
+.cbgn{min-width:20px;height:20px;padding:0 6px;box-sizing:border-box;border-radius:10px;background:rgba(120,120,128,.16);font:600 12px/20px -apple-system,system-ui,sans-serif;font-style:normal;text-align:center;color:var(--ink);flex:none}
+.cbgn.k-decide{background:var(--cbi);color:#fff}.cbgn.k-trial{background:var(--cbb);color:#fff;color:contrast-color(var(--cbb))}.cbgn.k-unblock{background:var(--kit-count-bg);color:var(--kit-count-ink)}
+.cbgn.s-wait{background:var(--kit-count-bg);color:var(--kit-count-ink)}.cbgn.s-run{background:var(--cbb);color:contrast-color(var(--cbb))}
+.cbgn:is(.s-done,.k-release){background:var(--cbg);color:#000}
+.cbfold{width:calc(100% - 40px);padding:0;color:inherit}
+.cbfold .ic{width:16px;height:16px;margin-left:auto;opacity:.5;transition:transform .2s}
+.cbfold[aria-expanded=true] .ic{transform:rotate(180deg)}
+.cbchip.k-decide{background:rgba(94,92,230,.16);color:var(--cbi)}.cbchip.k-trial{background:rgba(10,132,255,.15);color:var(--cbb)}.cbchip.k-unblock{background:rgba(255,149,0,.18);color:#c25e00}.cbchip.k-release{background:rgba(48,164,108,.17);color:#1f8a55}
+.cbchip.s-wait{background:rgba(255,149,0,.18);color:#c25e00}.cbchip.s-run{background:rgba(10,132,255,.15);color:var(--cbb)}.cbchip.s-done{background:rgba(48,164,108,.17);color:#1f8a55}
+.cbchip.rec{height:20px;border-radius:999px;background:var(--kit-asked-bg);color:var(--kit-asked-ink);font-size:12px}
+/* Developer is a single-PM board: the conversation identity capsule (and the details sheet behind it) is not shown. */
+.imc.cbc #imhd{display:none}
+@media (prefers-color-scheme:dark){html:not(.th-l) .cbchip.k-unblock,html:not(.th-l) .cbchip.s-wait{color:#ffb340}html:not(.th-l) .cbchip.k-release,html:not(.th-l) .cbchip.s-done{color:#4cd08a}html:not(.th-l) .cbchip.k-decide{color:#9d9bff}}
+html.th-d .cbchip.k-unblock,html.th-d .cbchip.s-wait{color:#ffb340}html.th-d .cbchip.k-release,html.th-d .cbchip.s-done{color:#4cd08a}html.th-d .cbchip.k-decide{color:#9d9bff}
+.cbw{font-size:12.5px;color:var(--ink2);white-space:nowrap}
+/* 「待处理」里的一张卡（一行） */
+.cbc1{position:relative;margin:0 12px 8px;padding:12px 34px 12px 14px;border-radius:18px;background:var(--cbcard);cursor:pointer;line-height:1.4;overflow-wrap:anywhere}
+.cbc1:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.cbc1.on{background:rgba(10,132,255,.14);box-shadow:inset 0 0 0 1.5px var(--accent)}
+.cbc1>.ic{position:absolute;right:11px;top:50%;width:16px;height:16px;margin-top:-8px;opacity:.35}
+.cbc1{box-shadow:inset 3px 0 0 var(--cbq)}
+.cbc1.g-decide{box-shadow:inset 3px 0 0 var(--cbi)}.cbc1.g-trial{box-shadow:inset 3px 0 0 var(--cbb)}.cbc1.g-unblock{box-shadow:inset 3px 0 0 var(--cbo)}.cbc1.g-release{box-shadow:inset 3px 0 0 var(--cbg)}
+.cbc1.ans{box-shadow:none;opacity:.85}
+.cbc1h{display:flex;align-items:center;gap:8px;margin-bottom:5px}
+.cbc1h .cbw{margin-left:auto}
+.cbc1t{display:block;font-size:16px;font-weight:600;text-wrap:pretty}
+.cbticket-sub{display:block;margin-top:2px;font-size:13px;color:var(--ink2);overflow-wrap:anywhere}
+.cbwv>.cb-action-title{margin:0 20px 4px}
+.cbwv>.cbticket-sub{margin:0 20px 8px}
+.cbc1a{margin-top:3px;font-size:14px}
+.cbc1a span{display:block;font-size:13px;color:var(--ink2)}
+.cbempty{display:flex;flex-direction:column;align-items:center;gap:6px;margin:44px 28px;text-align:center;color:var(--ink2)}
+.cbempty .ic{width:34px;height:34px;opacity:.45}
+.cbempty b{font-size:16.5px;color:var(--ink)}
+.cbempty span{font-size:14px;line-height:1.45}
+.cbempty.big{margin-top:30vh}
+/* 工单行 */
+
+
+.cbch{display:inline-flex;gap:3px;flex:none}
+.cbch i{font:600 10.5px/18px -apple-system,system-ui,sans-serif;font-style:normal;padding:0 5px;color:var(--ink2);background:rgba(120,120,128,.12);opacity:.55}
+.cbch i.on{background:var(--cbg);color:#fff;opacity:1}
+.cbch i.half{box-shadow:inset 0 0 0 1px var(--cbg);color:var(--cbg);background:none;opacity:1}
+.cbch.big{display:flex;gap:6px;margin:0 0 8px}
+.cbch.big i{font-size:13px;line-height:26px;padding:0 10px;border-radius:8px}
+/* 可以看了 */
+.cbnote{margin:4px 20px 2px;font-size:13.5px;line-height:1.45;color:var(--ink2)}
+.cbnew{flex:none;width:8px;height:8px;margin-top:7px;border-radius:50%;background:var(--accent)}
+.cbv1a{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}
+.cbgo{display:inline-flex;align-items:center;gap:5px;height:36px;padding:0 15px;border-radius:18px;background:var(--accent);color:#fff;font-size:14.5px;font-weight:600;text-decoration:none}
+.cbgo .ic{width:15px;height:15px}
+.cbgo.big{height:44px;border-radius:22px;padding:0 20px;font-size:16px;margin:10px 0 0}
+.cbpath{display:flex;align-items:flex-start;gap:6px;margin-top:6px;font-size:14px;line-height:1.45;color:var(--ink2)}
+.cbpath .ic{width:15px;height:15px;flex:none;margin-top:3px}
+.cbpath i{font-style:normal;margin:0 5px;opacity:.6}
+.cbpath span{color:var(--ink)}
+.cpc.cps{display:inline-block;max-width:100%}   /* T-083: a short ID stays on one line when it fits; one too wide for the bubble wraps inside its capsule instead of running past the bubble */.cpc{cursor:pointer;-webkit-user-select:text;user-select:text;-webkit-tap-highlight-color:transparent;font:13.5px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;background:rgba(120,120,128,.16);padding:1px 8px;border-radius:999px;overflow-wrap:anywhere;-webkit-box-decoration-break:clone;box-decoration-break:clone;transition:background .15s,color .15s}
+.cpc:active{background:rgba(120,120,128,.32)}.cpc.ok{background:var(--accent);color:#fff}.cpc:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.cbs a:not(.cbgo),.cbst a,.cbmd a{color:var(--accent);word-break:break-word}
+.mdcp{position:absolute;top:0;right:0;width:44px;height:36px;display:grid;place-items:center;border-radius:50%;color:var(--ink2);-webkit-tap-highlight-color:transparent}.mdcp .ic{width:15px;height:15px}.mdcp.ok{color:var(--accent)}.mdcode:has(.mdcp) .mdlang{right:46px;top:13px}.md .mdcode:has(.mdcp) pre{padding-top:36px}
+.cbp1{margin:0;font-size:var(--body);line-height:1.5}
+/* 卡片四段、步骤、消息正文、链接一律可断行（长网址不横向溢出） */
+#cbW,.cbwv,.cbs,.cbc1,.cbk1p,.cbtm,.cbmd,.cbst li,.cbtodo,.cbifn,.cbq,.cbnow,.cbdt,.cbc1a{overflow-wrap:anywhere}
+.cbst li span,.cbst li em{min-width:0}
+.cbst{margin:10px 0 0;padding:0 0 0 0;list-style:none;counter-reset:cbst}
+.cbst li{position:relative;counter-increment:cbst;padding:0 0 10px 30px;font-size:15px;line-height:1.45}
+.cbst li:before{content:counter(cbst);position:absolute;left:0;top:1px;width:21px;height:21px;border-radius:50%;background:rgba(120,120,128,.18);font:600 12px/21px -apple-system,system-ui,sans-serif;text-align:center}
+.cbst li span{display:block}
+.cbst li em{display:block;margin-top:2px;font-style:normal;font-size:14px;color:var(--ink2)}
+.cbst li:last-child{padding-bottom:0}
+.cbst.cb-release-log{margin-bottom:10px}
+.cbst li.cbckl{padding-left:44px;min-height:44px}.cbst li.cbckl:before{content:none}
+.cbck{position:relative;display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:0;background:none;border:0;color:var(--ink);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.cbck i{box-sizing:border-box;display:flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;border:2px solid rgba(120,120,128,.5);font:600 12px/1 -apple-system,system-ui,sans-serif;font-style:normal;transition:background .15s,border-color .15s}
+.cbckr .cbck i{border-radius:7px}
+.cbck[aria-checked=true] i{background:var(--accent);border-color:var(--accent);font-size:0}
+.cbck[aria-checked=true] i:after{content:"";width:5px;height:10px;margin-top:-2px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
+.cbck:disabled{cursor:default;opacity:.55}.cbck:focus-visible{outline:2px solid var(--accent);outline-offset:-4px;border-radius:12px}
+.cbst li.cbckl .cbck{position:absolute;left:-10px;top:-11px}
+.cbckr{display:flex;align-items:flex-start;gap:0;min-height:44px}.cbckr .cbck{flex:none;margin:0 0 0 -10px}.cbckr>span{padding-top:10px;min-width:0}
+.cbckall{margin:12px 0 0;padding:9px 12px;border-radius:12px;background:var(--sel);font-size:14px;color:var(--ink)}
+/* 消息 */
+.cbchip.km{background:rgba(120,120,128,.16);color:var(--ink2)}
+/* 详情：卡（固定四段）与工单 */
+.cbdk{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:2px 20px 0}
+.cbdk .cbw{margin-left:auto}
+.cbdt{margin:8px 20px 12px;font-size:21px;line-height:1.3;font-weight:700;text-wrap:pretty}
+.cbs{--cbs-pad-inline:14px;margin:0 12px 10px;padding:13px var(--cbs-pad-inline) 14px;border-radius:var(--r-card);background:var(--cbcard)}
+.cbs h4{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:13.5px;font-weight:700;color:var(--ink2);letter-spacing:.01em}
+.cbs h4 i{flex:none;width:20px;height:20px;border-radius:50%;background:var(--ink);color:var(--page);font:700 12px/20px -apple-system,system-ui,sans-serif;font-style:normal;text-align:center}
+.cbs h5{margin:10px 0 2px;font-size:13.5px;font-weight:600;color:var(--ink2)}
+.cbs h5:first-of-type{margin-top:0}
+.cbtodo{margin:0;font-size:17.5px;line-height:1.4;font-weight:600}
+.cbifn{margin:6px 0 0;font-size:14px;line-height:1.45;color:#c25e00}
+@media (prefers-color-scheme:dark){html:not(.th-l) .cbifn{color:#ffb340}}html.th-d .cbifn{color:#ffb340}
+.cbaddr{margin:8px 0 0;font-size:12.5px;line-height:1.4;color:var(--ink2)}
+.cbrep{margin-top:10px;padding-top:10px;box-shadow:inset 0 .5px 0 var(--imsep);font-size:15px;line-height:1.5}
+.cbrep p{margin:0 0 8px}.cbrep p:last-child{margin-bottom:0}
+.cbbtns{display:flex;gap:8px;margin-top:4px}
+.cbb{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:46px;padding:6px 16px;border-radius:23px;background:rgba(120,120,128,.16);font-size:16px;font-weight:600;color:var(--ink);flex:1 1 0;min-width:0;text-align:center;line-height:1.2}
+.cbb.pri{background:var(--accent);color:#fff;flex:1.4 1 0}
+.cbbtns>.cbb:not(.pri){flex:0 1 auto;min-width:41%;white-space:nowrap}   /* a long label widens its button instead of wrapping; short ones keep the old 1 : 1.4 split */
+.cbbtns:has(>.rt)>.cbb:not(.pri){min-width:0;padding-inline:16px}.cbbtns:has(>.rt)>.cbb.on{font-weight:700}   /* T-275: plan card has three buttons (要修改 / 再想想 / 通过): the two quiet ones size to their labels so 通过 keeps its label */
+.cbb:disabled{opacity:.4}
+.cbb:focus-visible,.cbopt:focus-visible,.cbaw button:focus-visible,.cbfa:focus-visible,.cbcall:focus-visible,.cbgo:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.cbb .ic{width:17px;height:17px;flex:none}
+.cbb span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* T-285 做法 A（ui.card.choice）：每个选项一整张圆角卡，说明写在卡里，整张可点；选中整张淡染主题色（深色 12%：卡里「PM 推荐」小签的字照 AA 不低于 4.5:1）、2px 主题色边、右侧出勾（.cboptck，24 正圆：不比卡片圆角更圆）。
+   圆角仍与外面「怎么回」分节同心（外层 --r-card 减分节内边距、不小于 12；形状法则 0.2，t_1dc03d68 修过 27.5 套 22 的不同心） */
+.cbopts{display:flex;flex-direction:column;gap:10px;margin-bottom:12px}
+.cbopt{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:12px 14px 12px 18px;border-radius:max(12px,calc(var(--r-card) - var(--cbs-pad-inline)));background:rgba(var(--glass-theme-base,255,255,255),.62);text-align:left;box-shadow:inset 0 0 0 1px rgba(120,120,128,.28);box-sizing:border-box;transition:background .18s,box-shadow .18s}
+.cbopt[aria-checked=true]{background:color-mix(in srgb,var(--accent) 16%,rgba(var(--glass-theme-base,255,255,255),.62));box-shadow:inset 0 0 0 2px var(--accent)}
+@media (prefers-color-scheme:dark){html:not(.th-l) .cbopt[aria-checked=true]{background:color-mix(in srgb,var(--accent) 12%,rgba(var(--glass-theme-base,255,255,255),.62))}}html.th-d .cbopt[aria-checked=true]{background:color-mix(in srgb,var(--accent) 12%,rgba(var(--glass-theme-base,255,255,255),.62))}
+.cbopt>span:not(.cbchip){flex:1;min-width:0}
+.cbopt b{display:block;font-size:14px;font-weight:600;word-break:keep-all;overflow-wrap:break-word}
+.cbopt small{display:block;font-size:13.5px;color:var(--ink2);line-height:1.35}
+.cboptck{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:#fff;opacity:0;transform:scale(.6);transition:opacity .18s,transform .22s cubic-bezier(.2,1.3,.4,1)}
+.cboptck .ic{width:14px;height:14px}
+.cbopt[aria-checked=true] .cboptck{opacity:1;transform:none}
+.cbmul{list-style:none;margin:0 0 12px;padding:0;counter-reset:cbm}
+.cbmul li{counter-increment:cbm;padding:10px 0;box-shadow:inset 0 -.5px 0 var(--imsep);font-size:15.5px;line-height:1.4}
+.cbmul li:first-child{padding-top:0}
+.cbmul li>span:before{content:counter(cbm) ". ";font-weight:700}
+.cbmr{display:flex;align-items:center;gap:10px;margin-top:8px}
+.cbmr small{flex:1;font-size:13px;color:var(--cbi)}
+@media (prefers-color-scheme:dark){html:not(.th-l) .cbmr small{color:#9d9bff}}html.th-d .cbmr small{color:#9d9bff}
+.cbaw{display:flex;gap:10px}   /* 是／否：两枚标准文字胶囊（T-148 #3），选中的那枚同单个圆钮的按下（.pjbtn）；两枚都没选 = 还没答 */
+.cbaw .cap[aria-checked=true]{background:var(--accent)!important;color:#fff}
+.cbup{display:flex;flex-direction:column;gap:8px;margin:4px 0}
+.cbupl,.cbups,.cbupt{margin:0;font-size:14px;line-height:1.4}.cbups{color:var(--cbg,#b26a00)}.cbupt{opacity:.7}
+.cbupf{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.cbupf li{display:flex;align-items:center;gap:8px;min-height:40px;padding:6px 12px;border-radius:max(12px,calc(var(--r-card) - var(--cbs-pad-inline,14px)));background:var(--page);box-shadow:inset 0 0 0 1px rgba(120,120,128,.25);font-size:15px}
+.cbupf li>span,.cbupf li>a{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cbupf small{flex:none;opacity:.6}
+.cbupf li button{flex:none;width:28px;height:28px;border-radius:14px;font-size:20px;line-height:1;color:inherit}
+.cbupf.done{margin:0 12px 10px}
+.cbupin{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none}.cbb:has(.cbupin){position:relative;cursor:pointer}
+.cbdone{display:flex;align-items:flex-start;gap:10px;margin:0 12px 10px;padding:12px 14px;border-radius:18px;background:rgba(48,164,108,.15)}
+.cbdone.fix{background:rgba(255,149,0,.14)}
+.cbdone>.ic{flex:none;width:20px;height:20px;margin-top:1px;color:var(--cbg)}
+.cbdone.fix>.ic{color:var(--cbo)}
+.cbdone b{display:block;font-size:16px;font-weight:600;line-height:1.35}
+.cbdone span{display:block;margin-top:2px;font-size:13.5px;color:var(--ink2);line-height:1.4}
+.cbmore{background:none;box-shadow:inset 0 0 0 1px rgba(120,120,128,.22)}
+@media (prefers-color-scheme:dark){html:not(.th-l) .cbseg button[aria-selected=true]{background:rgba(120,120,128,.42)}}
+html.th-d .cbseg button[aria-selected=true]{background:rgba(120,120,128,.42)}
+/* 工单详情 */
+/*{{FD:feed-digest.css#d01}}*/
+#cbPageBtn{position:relative}
+/* Keep the status summary from showing through the single-column board switcher over text. */
+html:not(.dqcb) #chat.cbone #cbPageBtn:not(.on-dark,.on-photo){--glass-min-fill:calc(var(--glass-k,0) * .86)}
+#cbPageBtn[data-n]::after{pointer-events:none}
+#chm button.fdnmr{grid-template-columns:18px 20px minmax(0,1fr) auto}#chm .fdnmr .pjn{margin:0 0 0 4px}
+
+/*{{FD:feed-digest.css#d02}}*/
+/* the sheet: header (title + time range and count), the digest scrolls, the main button stays at the bottom */
+.t196sh{max-height:min(88%,760px)}
+/*{{LEGACY:c1}}*/
+.t196sh>header{height:auto;min-height:56px;padding-top:14px;padding-bottom:6px}
+.t196hd{display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-width:0}
+.rvnm.t196hd{align-items:flex-start}   /* .rvnm comes later and centres its items; the title sits on the range line's left edge */
+.t196hd>small{font-size:calc(13px*var(--fz,1));font-weight:400;color:var(--ink2)}
+.t196b{flex:1 1 auto;min-height:120px;padding-bottom:0}
+.t196fn .t196meta{white-space:nowrap}
+.t196ld{padding:40px 0 32px}
+.t196fail{margin:28px 8px}
+.dgx>.t196fail{margin:0 0 2px}   /* failed wording above the plain grouped list */
+.dgx>.t196wd{min-height:44px;padding:4px;justify-content:flex-start;font-size:calc(14px*var(--fz,1))}
+.t196fail .ic{color:var(--orange-ink);opacity:1}
+.t196fail .cbb{flex:none;margin-top:10px;min-width:160px}
+.t196f{flex:none;display:flex;flex-direction:column;gap:8px;padding:10px 20px 0;box-shadow:inset 0 .5px 0 rgba(120,120,128,.25)}
+.t196fn{margin:0;font-size:calc(13px*var(--fz,1));line-height:1.4;color:var(--ink2);text-align:center}
+.t196fn:empty{display:none}
+.t196f .cbb{flex:none;width:100%}
+.t196f .cbb:disabled{opacity:.4}
+@media (min-width:700px){.t196f .cbb{width:auto;min-width:240px;align-self:center}}
+/* Duo (and any screen with a system column on the right): the sheet stops at the column with a clean edge, no soft shadow spilling into it */
+html.rail .sheetwrap>.t196sh{box-shadow:inset 0 0 0 .5px rgba(120,120,128,.3)}
+/*{{LEGACY:c2}}*/   /* the button sits right above the home indicator, as the board's own reply bar does */
+/* Duo: the base pulls every sheet header 84pt to the right (negative margin + transparent border, so a full-width sheet's header colour reaches under
+   the column). With the sheet already stopping at the column that header sticks out, the sheet scrolls sideways by 84pt and the page's scroll-fade
+   (data-sf="r") fades the sheet's right 24pt away — a blurred right edge. Keep the header inside this sheet. */
+@media (max-width:699.98px){html.rail .sheetwrap>.sheet.t196sh>header{margin-left:0;margin-right:0;border-left:0;border-right:0}}
+/* v3: short wide screens (Duo inner 669 high, laptops in a small window): the sheet takes the height it needs so the progress rows show */
+@media (min-width:700px) and (max-height:760px){.t196sh{max-height:calc(100% - 20px)}}
+.t196f{padding-top:8px}
+/*{{FD:feed-digest.css#d03}}*/
+.cbact{margin-top:10px;padding-top:4px;border-top:1px solid rgba(120,120,128,.18);font-size:12.5px;line-height:1.4;color:var(--ink2)}
+.cbact-h{display:flex;align-items:center;gap:8px;width:100%;min-height:36px;padding:0;font-size:12.5px;font-weight:600;color:var(--ink2);text-align:left}
+button.cbact-h{min-height:44px}
+.cbact-h small{margin-left:auto;font-size:12.5px;font-weight:400}
+.cbact-h .ic{flex:none;width:15px;height:15px;opacity:.5;transition:transform .2s}
+.cbact-h[aria-expanded=true] .ic{transform:rotate(180deg)}
+.cbact-h:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.cbact ol{list-style:none;margin:0;padding:0}
+.cbfe-a{display:flex;align-items:baseline;gap:8px;padding:3px 0}
+.cbfe-a time{flex:none;white-space:nowrap;opacity:.8}
+.cbfe-a b{font-weight:600;color:var(--ink)}
+.cbfe-a em{font-style:normal;opacity:.8}
+.cbact ol.cl .cbfe-x{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cbfe-x{flex:1 1 auto;min-width:0;overflow-wrap:anywhere;white-space:pre-line}
+@keyframes cbfin{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.cbfe-in{animation:cbfin .45s ease-out}
+@media (prefers-reduced-motion:reduce){.cbfe-in{animation:none}.cbfe-c,.cbact-h .ic{transition:none}}
+.cbnow{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0 12px 10px;padding:13px 14px;border-radius:18px;background:var(--cbcard)}
+.cbnow>div{display:contents}
+.cbnow small{font-size:13.5px;color:var(--ink2);padding-top:1px;white-space:nowrap}
+.cbnow b{font-size:15.5px;font-weight:600;line-height:1.35}
+.cbnow .cbp1{grid-column:1/-1;font-size:14px;color:var(--ink2)}
+.cbcall{display:flex;align-items:center;gap:10px;width:calc(100% - 24px);margin:0 12px 10px;padding:12px 12px 12px 16px;border-radius:18px;background:rgba(255,149,0,.14);box-shadow:inset 3px 0 0 var(--cbo);text-align:left;box-sizing:border-box}
+.cbcall span{flex:1;min-width:0}
+.cbcall b{display:block;font-size:15.5px;font-weight:600}
+.cbcall small{display:block;margin-top:2px;font-size:14px;color:var(--ink2);line-height:1.35}
+.cbcall .ic{width:16px;height:16px;opacity:.45;flex:none}
+.cbq{margin:0 0 8px;padding:2px 0 2px 12px;box-shadow:inset 3px 0 0 rgba(120,120,128,.35);font-size:15.5px;line-height:1.5}
+.cbq:last-child{margin-bottom:0}
+.cbq small{display:block;font-size:12.5px;color:var(--ink2)}
+.cbadd{display:flex;align-items:flex-start;gap:8px;margin:8px 0 0;font-size:15px;line-height:1.45}
+.cbleft{margin:0 0 12px;font-size:14.5px;line-height:1.45}
+.cbflow{list-style:none;margin:0;padding:0}
+.cbflow li{position:relative;display:flex;gap:12px;padding:0 0 14px}
+.cbflow li:last-child{padding-bottom:0}
+.cbflow li:not(:last-child):before{content:"";position:absolute;left:9.5px;top:22px;bottom:-2px;width:1.5px;background:rgba(120,120,128,.3)}
+.cbflow li.done:not(:last-child):before{background:var(--cbg)}
+.cbfd{flex:none;display:grid;place-items:center;width:20px;height:20px;margin-top:1px;border-radius:50%;box-shadow:inset 0 0 0 1.5px rgba(120,120,128,.45);box-sizing:border-box}
+.cbflow .done .cbfd{background:var(--cbg);box-shadow:none;color:#fff}
+.cbfd .ic{width:12px;height:12px;stroke-width:3}
+.cbflow .cur .cbfd{box-shadow:inset 0 0 0 6px var(--cbb)}
+.cbflow .cur.blk .cbfd,.cbflow.g-wait .cur .cbfd{box-shadow:inset 0 0 0 6px var(--cbo)}
+.cbfb{flex:1;min-width:0}
+.cbfn{display:flex;align-items:baseline;gap:8px}
+.cbfn b{font-size:15.5px;font-weight:600}
+.cbfn small{font-size:12.5px;color:var(--ink2)}
+.cbflow .todo .cbfn b{font-weight:400;color:var(--ink2)}
+.cbflow .todo .cbfn small{opacity:.7}
+.cbfc{margin-top:2px;font-size:13.5px;font-weight:600;color:var(--cbb)}
+.cbflow .cur.blk .cbfc,.cbflow.g-wait .cur .cbfc{color:#c25e00}
+@media (prefers-color-scheme:dark){html:not(.th-l) .cbflow .cur.blk .cbfc,html:not(.th-l) .cbflow.g-wait .cur .cbfc{color:#ffb340}}html.th-d .cbflow .cur.blk .cbfc,html.th-d .cbflow.g-wait .cur .cbfc{color:#ffb340}
+.cbfa{display:inline-flex;align-items:center;gap:3px;margin-top:5px;min-height:30px;padding:2px 10px;border-radius:999px;background:rgba(120,120,128,.14);font-size:13.5px;font-weight:600;color:var(--ink);text-align:left;line-height:1.3}
+.cbfa .ic{width:13px;height:13px;opacity:.5;flex:none}
+.cbfa[aria-expanded=true] .ic{transform:rotate(180deg)}
+.cbfm{margin:6px 0 0;font-size:14px;line-height:1.45;color:var(--ink2)}
+.cbskip{margin:12px 0 0;font-size:13px;line-height:1.45;color:var(--ink2)}
+.cbtm{margin-bottom:10px}.cbtm:last-child{margin-bottom:0}
+.cbtm .cbw{margin-left:8px}
+.cbtm p{margin:4px 0 0;font-size:14.5px;line-height:1.45}
+/* 对话里的卡引用（PM 的消息里的 /~cb/<卡> 链接画成一张小卡） */
+#imms a[href^="/~cb/"]{display:flex;align-items:center;margin-top:6px;padding:9px 12px;border-radius:12px;background:var(--page);box-shadow:inset 3px 0 0 var(--cbi,#5e5ce6);color:inherit;font-weight:600;text-decoration:none}
+#imms a[href^="/~cb/"]:after{content:"\203A";margin-left:auto;padding-left:10px;opacity:.45}
+.imb a.imref,.imref{display:inline;padding:.12em .5em;margin:0 .1em;border-radius:.8em;-webkit-box-decoration-break:clone;box-decoration-break:clone;text-decoration:none;white-space:nowrap;background:rgba(120,120,128,.16);box-shadow:inset 0 0 0 .5px rgba(120,120,128,.28);color:var(--cbi,var(--accent));font:600 .85em ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.02em;cursor:pointer;-webkit-tap-highlight-color:transparent;-webkit-user-select:text;user-select:text}
+.imrow.me .imb a.imref,.imrow.me .imref{color:#fff;background:rgba(255,255,255,.22);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.4)}
+.imref:active{opacity:.6}
+/*{{LEGACY:c3}}*/
+.imls.srch>.cbent,html:not(.chdr) .mm .cbent{display:none}
+.cbent1{display:flex;align-items:center;gap:11px;width:100%;min-height:54px;padding:8px 10px 8px 14px;border-radius:16px;background:rgba(255,149,0,.14);box-shadow:inset 3px 0 0 #ff9500;text-align:left;box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.cbent1.on{box-shadow:inset 3px 0 0 #ff9500,inset 0 0 0 1.5px rgba(255,149,0,.55)}
+.cbent1:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.cbent1 .cbn{flex:none;min-width:24px;height:24px;border-radius:12px;font-size:13px;line-height:24px}
+.cbent1 span{flex:1;min-width:0}
+.cbent1 b{display:block;font-size:15.5px;font-weight:600;line-height:1.3}
+.cbent1 small{display:block;font-size:13px;color:var(--ink2);line-height:1.3}
+.cbent1>.ic{flex:none;width:16px;height:16px;opacity:.4}
+.cbdemo{margin:16px 20px 0;font-size:12.5px;line-height:1.45;color:var(--ink2)}
+.cbchip.smp{margin-bottom:8px;background:rgba(120,120,128,.16);color:var(--ink2)}
+/* ===== b90 看板（工单页的默认视图）：三列 进行中（含排队）/ 待处理 / 已结单（灵感列另计）；每张工单一条六段进度条。
+   k4＝四列并排；k3＝三列并排＋已结单收窄；ks＝横向滑动带吸附（手机）。宽屏上看板占满项目主区域（cbkbw：对话让位）。 ===== */
+.cbk1:focus-visible,.cbkf:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.cbk{flex:1;min-height:0;display:flex;gap:10px;padding:0 12px;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:none}
+.cbk::-webkit-scrollbar{display:none}
+.cbk.ks{scroll-snap-type:x mandatory;scroll-padding:0 12px}
+.cbkc{display:flex;flex-direction:column;min-width:0;border-radius:18px 18px 0 0;background:var(--cbcard);flex:1 1 0}
+.cbk:not(.one)>.cbkc{border-radius:var(--r-card) var(--r-card) 0 0}
+.cbk.ks .cbkc{flex:0 0 min(300px,80%);scroll-snap-align:start}
+.cbkc h3{flex:none;display:flex;align-items:center;gap:7px;margin:0;padding:0 0 5px;font-size:14.5px;font-weight:700}
+.cbkc h3 .cbgn{margin-left:auto}
+.cbkc.s-queue{box-shadow:inset 0 3px 0 var(--cbq)}.cbkc.s-run{box-shadow:inset 0 3px 0 var(--cbb)}.cbkc.s-wait{box-shadow:inset 0 3px 0 var(--cbo)}.cbkc.s-done{box-shadow:inset 0 3px 0 var(--cbg)}
+.cbkcs{flex:1;min-height:0;overflow-y:auto;overscroll-behavior-y:contain;touch-action:pan-x pan-y;padding:0 8px var(--cbbb)}
+.cbke{margin:6px 8px;font-size:13px;color:var(--ink)}
+.cbwait-list .cbempty span{color:var(--ink)}
+.cbk .cbkc.fold{flex:0 0 56px;background:var(--cbcard)}
+.cbk:not(.one) .cbkc{transition:flex-grow .28s ease,flex-basis .28s ease}
+@media (prefers-reduced-motion:reduce){.cbk:not(.one) .cbkc{transition:none}}
+.cbkh{display:flex;align-items:center;gap:7px;width:100%;min-width:0;box-sizing:border-box;font-size:inherit;text-align:left}
+.cbkh:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.cbkh>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cbkf{display:flex;flex-direction:column;align-items:center;gap:10px;width:100%;height:auto;min-height:88px;padding:14px 0;box-sizing:border-box;font-size:13.5px;font-weight:700;color:var(--ink2);border-radius:999px}
+.cbk1{position:relative;margin:0 0 8px;padding:10px 12px 11px;border-radius:18px;background:var(--page);box-shadow:0 1px 2px rgba(0,0,0,.08);cursor:pointer;line-height:1.35;overflow-wrap:anywhere}
+.cbk .cbk1.cbidea{border-radius:max(12px,calc(var(--r-card) - 8px))}
+.cbk1.on{box-shadow:inset 0 0 0 1.5px var(--accent)}
+.cbk1h{display:flex;flex-wrap:wrap;align-items:center;min-height:14px;margin-bottom:3px}
+.cbk1h .cbid{font-size:11px}
+.cbkd{margin-left:auto;width:9px;height:9px;border-radius:50%;background:var(--cbo)}
+.cbk1>b{display:block;font-size:var(--chat-body);font-weight:600}
+.cbk1m{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top:7px}
+.cbk1m .cbchip{height:20px;font-size:12px;padding:0 7px}
+.cbmodel.sxbd{display:inline-flex;align-items:center;gap:4px;border-radius:999px}
+.cbmodel .ic{width:12px;height:12px;flex:none;stroke-width:2}
+.cbsg{display:flex;gap:3px;margin-top:9px}
+.cbsg i{flex:1;height:6px;border-radius:3px;background:rgba(120,120,128,.2)}
+.cbsg i.done{background:var(--cbg)}
+.cbsg i.cur{background:linear-gradient(90deg,var(--cbb) 50%,rgba(10,132,255,.28) 50%)}
+.cbsg.g-wait i.cur{background:linear-gradient(90deg,var(--cbo) 50%,rgba(255,149,0,.3) 50%)}
+.cbsg i.skip{background:none;box-shadow:inset 0 0 0 1px rgba(120,120,128,.28)}
+.cbk1n{margin-top:6px;display:flex;align-items:baseline;gap:6px;font-size:var(--card-body);line-height:1.4;color:var(--ink)}
+.cbk1n.k-blocked{color:var(--cbo)}.cbk1n.k-todo{color:var(--ink2)}
+/*{{KIT_STATUS_DOT_CSS}}*/
+/* T-151: state badge next to the ticket number (breathing dot only while really doing) */
+.cbrs{flex:1 1 auto;min-width:0;margin-left:8px;display:flex;align-items:center;gap:6px;font-size:var(--card-body);line-height:1.3;color:var(--ink2);white-space:nowrap}
+.cbrs>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.cbrs.k-doing{color:var(--ink)}
+.cbwtr>.cbrs{flex:0 1 auto;max-width:45%;height:27.3px;margin:0;font-size:13px}   /* 产品决定: the state capsule leads the title's row, centred on the title's first line */
+.cbk1n.k-stale,.cbk1n.k-pause{color:var(--ink2)}
+
+.cbjb{margin-left:6px;padding:1px 6px;border-radius:99px;font-size:10.5px;line-height:1.3;color:#fff;background:var(--accent)}
+.cbst.cbov,.cbst.cbsn{margin-top:2px}.cbst.cbsn{color:var(--ink)}
+.cflnn{flex-basis:100%}
+.cbk1w{margin-top:7px;font-size:12.5px;line-height:1.4;color:var(--ink2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+/* 按阶段：列是进度条的段，卡自己用左边一条颜色说明状态 */
+.cbkc.s-stage{box-shadow:inset 0 3px 0 var(--cbi)}
+
+.cbk.stage .cbk1.g-wait{box-shadow:inset 3px 0 0 var(--cbo),0 1px 2px rgba(0,0,0,.08)}
+.cbk.stage .cbk1.g-run{box-shadow:inset 3px 0 0 var(--cbb),0 1px 2px rgba(0,0,0,.08)}
+.cbk.stage.k4 .cbkc{min-width:0}
+@media (prefers-color-scheme:dark){html:not(.th-l) .cbk1{background:rgba(120,120,128,.22);box-shadow:none}}html.th-d .cbk1{background:rgba(120,120,128,.22);box-shadow:none}
+/* 宽屏：看板占满项目主区域，对话让位；详情是盖在看板上的下一级 */
+/* ===== b90 v2（产品决定 的动线）：项目只有一块看板；点卡弹出悬浮窗口；底部常驻对 PM 说话的输入条。
+   看板面板 .cbB 垫在对话层下面（#chat 自成层叠上下文），对话层平时只露出页头和输入条；cbchat＝完整对话盖住看板，cbsplit＝够宽时对话在右边并排。 ===== */
+#chat.cbc{isolation:isolate;--cbth:0px;--cbfh:0px;--cbL:0px;--cbbb:calc(var(--cbB0) + var(--inh) + 24px)}
+#chat.cbc.mw{--cbL:var(--imlw)}#chat.cbc.mm{--cbL:var(--imrw)}
+.cbB{position:absolute;z-index:-1;top:0;bottom:0;right:0;left:var(--cbL);box-sizing:border-box;padding-top:calc(var(--cbr2) + var(--cbth) + 8px);display:flex;flex-direction:column;background:var(--page);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.mw .cbB{box-shadow:inset .5px 0 0 var(--imsep)}
+.cbT{position:absolute;top:var(--cbr2);left:calc(var(--cbL) + var(--cbSl) + 12px);right:calc(var(--cbSr) + 12px);display:flex;flex-direction:column;gap:8px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.mw .cbT{left:calc(var(--cbL) + 12px)}
+#chat.cbc:not(.cbchat):not(.cbsplit) .imt{background:none;pointer-events:none}
+#chat.cbc:not(.cbchat):not(.cbsplit) .imt>*{visibility:hidden}
+#chat.cbc:not(.cbchat):not(.cbsplit) .imt>.imth,#chat.cbc:not(.cbchat):not(.cbsplit) .imt>.imin{visibility:visible;pointer-events:auto}
+#chat.cbc.mw:not(.cbchat,.cbsplit) .imin{left:max(12px,calc((100% - 720px)/2));right:max(calc(var(--cbSr) + 12px),calc((100% - 720px)/2))}
+html.rail #chat.cbc.mw:not(.cbchat,.cbsplit) .imin{right:calc(var(--cbSr) + 79px)}
+html:not(.chth) .mn .cbB,html:not(.chth) .mn .cbT,html:not(.chth) .mn .cbF,html:not(.chth) .mn .cbC,html:not(.chth) .mn .cbS,html:not(.chth) .mn .cbW{display:none!important}
+.cbB.in,.cbT.in,.cbC.in{animation:pgin .3s cubic-bezier(.3,.9,.3,1)}
+#chat.cbchat .cbB,#chat.cbchat .cbT,#chat.cbchat .cbF{display:none}
+#chat.cbsplit .imt{left:auto;width:var(--cbsw);box-shadow:inset .5px 0 0 var(--imsep)}
+#chat.cbsplit .cbB{right:var(--cbsw)}#chat.cbsplit .cbT{right:calc(var(--cbsw) + 12px)}#chat.cbsplit .cbF{right:calc(var(--cbsw) + 12px)}
+/* T-098: drag the board | chat divider (desktop split). Width kept per device (localStorage nweb-cbsw). */
+.cbSz{display:none}
+#chat.cbsplit .cbSz{display:block;position:absolute;z-index:16;top:0;bottom:0;right:var(--cbsw);width:12px;cursor:col-resize;touch-action:none;outline:none}
+.cbSz::after{content:"";position:absolute;top:0;bottom:0;left:9px;width:2px;border-radius:1px;background:var(--accent);opacity:0;transition:opacity .15s}
+.cbSz:hover::after,.cbSz:focus-visible::after,.cbSz.on::after{opacity:.6}
+html.cbszing,html.cbszing *{cursor:col-resize !important;-webkit-user-select:none !important;user-select:none !important}
+/* 手机：顶上的分段就是四列 */
+.cbcs{width:100%;box-sizing:border-box}
+.cbcs button{flex:1 1 0;justify-content:center;padding:0 2px;font-size:13.5px;min-width:0}
+.cbtab-text{display:flex;align-items:baseline;gap:4px;line-height:17px}
+.cbcs .cbn{background:rgba(120,120,128,.26);color:var(--ink);font-size:11px;min-width:17px;height:17px;line-height:17px;padding:0 4px}
+.cbcs .cbn.s-wait{background:var(--kit-count-bg);color:var(--kit-count-ink)}
+.cbcs .cbn,:where(#cbk) .cbgn,.cb-project-sidebar [data-cbproject] .pjn{display:inline-flex;align-items:center;justify-content:center}
+html:not(.dqcb) .cbcs #cbt-wait .cbtab-text{position:relative;margin-right:30px}
+html:not(.dqcb) .cbcs #cbt-wait .cbn{position:absolute;top:-8px;left:calc(100% + 2px)}
+/*{{BPQ:brief.css#b1}}*/
+
+.cbcs .cbud{position:absolute;top:5px;right:4px;margin:0}
+.cbcs .cbnew{position:absolute;top:3px;left:calc(50% - 4px);margin:0}
+/* T-150 board notice: floats under the top controls (with the native top bar: on the rings' row, ending before them); the first row of every column makes room for it */
+#cbNotice{position:fixed;top:calc(var(--cbT0) - 4px);margin:0;z-index:6;height:34px;box-sizing:border-box;display:flex;align-items:center;padding:0 16px;background:var(--page);pointer-events:none}
+#cbNotice[hidden]{display:none}
+#cbNotice>span{min-width:0;max-width:100%;height:26px;box-sizing:border-box;display:block;line-height:26px;padding:0 12px;font-size:12.5px;font-weight:600;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html.cbnoted #chat:not(.cbchat):not(.cbdet) .cbB:has(>.cbk:not(.one)){padding-top:calc(var(--cbr2) + var(--cbth) + 8px + var(--cbnh,26px) + 12px)}
+html.cbnoted #chat:not(.cbchat):not(.cbdet) .cbk.one .cbkcs>:first-child{margin-top:calc(var(--cbnh,26px) + 12px)}
+/*{{BPQ:quota.css#q1}}*/
+/* T-139: the fixed rings live in #imth (z 6) and #cbT (the status lines, z 6) comes later in the DOM, so on wide boards its full-width lines caught every tap on the rings; lift the header layer one step above #cbT (its own box is empty here, only the rings are in it) */
+html.natchrome[data-nc~=project] #chat.cbc:not(.cbchat) #imth{z-index:7}
+/* 通道筛选 */
+.cbF1 button:focus-visible,#cbwx:focus-visible,#cbcb:focus-visible,.cbsay button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.cbfi{margin:0 4px;font-size:12px;line-height:1.4;color:var(--ink2)}
+.cbfi span{font:500 11.5px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace}
+/* 看板：one＝一次一列（手机），左右滑换列 */
+.cbk.one{gap:0;padding:0;scroll-snap-type:x mandatory}
+.cbk.one .cbkc{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;background:none;border-radius:0;box-shadow:none}
+.cbk.one .cbkc>h3{display:none}
+.cbk.one .cbkcs{padding:2px 0 var(--cbbb)}
+.cbk.one .cbk1{margin:0 12px 8px;background:var(--cbcard);box-shadow:none}
+.cbk.one .cbke{margin:20px 24px}
+.cbk:not(.one) .cbc1{margin:0 0 8px;background:var(--page)}
+.cbk:not(.one) .cbempty{margin:24px 8px}
+.cbgh{display:flex;align-items:center;gap:7px;margin:12px 20px 7px;font-size:14px;font-weight:700}
+.cbk:not(.one) .cbgh{margin:10px 6px 7px}
+.cbgh small{margin-left:auto;font-size:12px;font-weight:400;color:var(--ink2);text-align:right}
+.cbk:not(.one) .cbgh small{display:none}
+.cbkcs>.cbg:first-child>.cbgh{margin-top:4px}
+.cbk:not(.one) .cbfold{margin:14px 6px 8px;width:calc(100% - 12px)}
+.cbempty.top{margin-top:60px}
+.cbx{margin:-6px 12px 10px;padding:10px 12px 12px;border-radius:0 0 14px 14px;background:rgba(48,164,108,.12)}
+.cbk:not(.one) .cbx{margin:-6px 0 8px}
+.cbx .cbpath{margin-top:0}
+.cbx .cbv1a{margin-top:8px}
+.cbxl{display:flex;gap:8px;margin:0 0 6px;font-size:13px;line-height:1.4;color:var(--ink2)}.cbxl:last-child{margin-bottom:0}
+.cbxl .ic{flex:none;width:15px;height:15px;margin-top:2px}
+.cbxl b{display:block;color:var(--ink);font-weight:600}
+.cbk1h .cbnew{margin:0 6px 0 0;width:9px;height:9px}
+.cbk1p{display:flex;align-items:center;gap:7px;margin-top:9px;padding-top:9px;box-shadow:inset 0 .5px 0 var(--imsep);font-size:13px;color:var(--ink2);min-width:0}
+.cbk1p .cbchip{height:20px;font-size:11.5px;padding:0 6px}
+.cbk1p>span:not(.cbchip){flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cbk1p time{flex:none;font-size:12px}
+.cbpj .cbk1h{min-height:0;margin:0}
+.cbpj .cbk1h .cbnew{position:absolute;right:12px;top:14px;margin:0}
+.cbtm{position:relative}
+.cbtm>.cbnew{display:inline-block;margin:0 6px 1px 0;vertical-align:middle}
+.cbpn{margin:-6px 20px 12px}
+.cbfl2{margin-top:4px;font-size:13px;color:var(--ink2)}
+.cbs>.cbsg{margin:0 0 14px}
+/* 卡挪列之后亮一下 */
+.cbk1.hi,.cbc1.hi{animation:cbhi 1.25s ease-in-out 2}
+@keyframes cbhi{0%,100%{box-shadow:0 0 0 0 rgba(10,132,255,0)}40%{box-shadow:0 0 0 3px var(--accent)}}
+/* T-073 看板变动看得见：闪一下（液态玻璃＋主题色）、「刚变动」小点、移列用的飞行副本 */
+.cbk1.cbm-f::after,.cbc1.cbm-f::after{content:"";position:absolute;inset:-2px;border-radius:inherit;pointer-events:none;border:1.5px solid var(--accent);background:linear-gradient(135deg,rgba(255,255,255,.32),color-mix(in srgb,var(--accent) 14%,transparent) 60%,transparent);box-shadow:0 0 18px color-mix(in srgb,var(--accent) 45%,transparent);animation:cbmf 1.15s ease-out var(--cbm-d,0s) 1 both}
+@keyframes cbmf{0%{opacity:0;transform:scale(.985)}28%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.012)}}
+.cbmdot{position:absolute;left:-3px;top:-3px;z-index:2;width:11px;height:11px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px var(--page),0 0 9px color-mix(in srgb,var(--accent) 60%,transparent);pointer-events:none;transition:opacity .3s,transform .3s}
+.cbmdot.out{opacity:0;transform:scale(.4)}
+.cbm-gw{position:fixed;z-index:60;display:block;margin:0;padding:0;overflow:visible;pointer-events:none;will-change:transform}
+.cbm-gw>.cbkc{display:block;background:none;box-shadow:none;border-radius:0}
+.cbm-gw .cbkcs{padding:0;overflow:visible}
+.cbm-gw .cbk1,.cbm-gw .cbc1{margin:0;box-shadow:0 14px 34px rgba(0,0,0,.22)}
+@media (prefers-reduced-motion:reduce){.cbk1.cbm-f::after,.cbc1.cbm-f::after{animation:none;opacity:1;transition:opacity .8s}.cbk1.cbm-fo::after,.cbc1.cbm-fo::after{opacity:0}.cbmdot{transition:none}}
+/* 悬浮窗口：窄＝从下面升起的一张（上面露出一截看板）；宽＝居中的面板 */
+.cbS{position:absolute;inset:0;z-index:20;background:rgba(0,0,0,.3);opacity:0;pointer-events:none;transition:opacity .25s}
+#chat.cbdet .cbS{opacity:1;pointer-events:auto}
+/*{{LEGACY:c4}}*/
+.cbW .immd{-webkit-user-select:none;user-select:none}
+/* T-285：卡片窗口用素材库面板材质（ui.sheet：.86、18px 模糊；浅色 246,246,248，深色 40,40,44），不再是 --page 实底。
+   材质画在 ::before 上：backdrop-filter 写在 .cbW 自身会把它变成 fixed 子元素的定位基准。随窗口淡入（--cbwin-a）。 */
+.cbW::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;opacity:var(--cbwin-a);background:rgba(246,246,248,.86);-webkit-backdrop-filter:blur(18px) saturate(1.8);backdrop-filter:blur(18px) saturate(1.8)}
+@media (prefers-color-scheme:dark){html:not(.th-l) .cbW::before{background:rgba(40,40,44,.86)}}html.th-d .cbW::before{background:rgba(40,40,44,.86)}
+@media (min-width:700px){.cbW{border-radius:var(--r-sheet)}}
+/* 面板不再是纯白／纯黑实底，次要字在玻璃上照 AA（4.5:1）加深一档，沿用 #cbwv .cbs h4 已有的写法 */
+/* 玻璃上次要字提向墨色，非压暗，保留（t_27b10df5 PM 裁定） */
+#cbW{--ink2:color-mix(in srgb,var(--ink) 75%,transparent)}
+/* 0.84.0 上线比对：面板换成 .86 玻璃后底子比原来的 --page 暗一档，顶栏「执行中」状态胶囊和「进行中／已结单」标签的带色小字掉到 2.6–3.2:1。
+   只在浅色里加深一档、深色不变：蓝照看板列进行中字已有的写法（--thd，没设主题时 #005aa8），绿用 #146c43（都 ≥4.5:1） */
+@media (prefers-color-scheme:light){html:not(.th-d) :is(#cbW :is(.cbwtr,.cbwti) .k-doing .cbpuc.run>span,#cbW .cbdk .cbchip.s-run){color:var(--thd,#005aa8)}html:not(.th-d) #cbW .cbdk .cbchip.s-done{color:#146c43}}
+html.th-l :is(#cbW :is(.cbwtr,.cbwti) .k-doing .cbpuc.run>span,#cbW .cbdk .cbchip.s-run){color:var(--thd,#005aa8)}html.th-l #cbW .cbdk .cbchip.s-done{color:#146c43}
+#chat.cbdet .cbW{display:flex;animation:cbup .3s cubic-bezier(.3,.9,.3,1)}
+/* The window rises and fades in, all of it except its reply bar (产品决定: the bar is there with its material from the
+   first frame; fading with the window it showed, half clear, on top of the page's own bar: two bars at once). An ancestor's
+   opacity cannot be undone on a child, so the fade is a number the window animates and its other parts take as their
+   opacity; the window's own surface and shadow fade with it. The number lives on the window, not on its children: those
+   are redrawn while it is open and must not fade in again. */
+@property --cbwin-a{syntax:"<number>";inherits:true;initial-value:1}
+@keyframes cbup{from{transform:translateY(40px);--cbwin-a:0;background-color:transparent;box-shadow:none}}
+#cbW .cbwns>:is(.cbwh,.cbwv){opacity:var(--cbwin-a)}
+/* The sheet (narrow) rises by its top edge (cbupm, as in the Duo control-column mode), so the bar at its bottom stays where it is;
+   the page's own bar lies under the sheet and is not shown through it while it fades in. The centred panel (wide) still moves as one. */
+#chat.cbdet:where(:not(.cbwc)) .cbW{animation-name:cbupm}
+#chat.cbdet:not(.cbwc) #imin{visibility:hidden}
+#chat.cbwc .cbW{left:calc(50% - min(360px,46%));right:auto;width:min(720px,92%);top:max(24px,6%);bottom:max(24px,6%);border-radius:var(--r-sheet);box-shadow:0 14px 60px rgba(0,0,0,.3)}
+.cbwh{position:relative;flex:none;display:flex;align-items:center;gap:10px;min-height:44px;padding:12px 10px 4px 20px}
+/* 产品决定: the window's top bar (number + tags row, state capsule + title row) floats over the content as one single-layer glass bar
+   (no blur band; on text the sampler gives it the shared --glass-k material). The scroll area starts under the bar's
+   unscrolled height (--cbwh0), so the content never moves when the bar shrinks. The title shrinks with the scroll (cbTtl). */
+html.dqcb.prodnl #chat.cbdet #cbW .cbwh{border-radius:22px 22px 22px 0}
+
+.cbwg{position:absolute;top:7px;left:50%;width:38px;height:5px;margin-left:-19px;border-radius:3px;background:rgba(120,120,128,.4)}
+#chat.cbwc .cbwg{display:none}
+/* B9.1 窗口大标题＝NavigationStack：状态胶囊＋标题在滚动区最上面一行，往下滚出视野后，同一行的小标题（NavTitleInline）接到顶栏里（顶栏高度不变：标签行让位给它），不再自己量高缩字 */
+.cbwtr{display:flex;align-items:flex-start;gap:8px;min-width:0;margin:0 10px 0 20px}
+.cbwtr>.cbdt{flex:1;min-width:0;margin:0}
+.cbwti{display:none;flex:1 1 0;min-width:0;align-items:center;gap:8px;order:1}
+.cbwti>.cbrs{flex:0 1 auto;max-width:45%;height:27.3px;margin:0;font-size:13px}
+.cbwns.dq-title-inline .cbwti{display:flex}
+.cbwns.dq-title-inline .cbdkv{display:none}
+.cbwns.dq-title-inline [data-c=NavTitleInline]{flex:1;min-width:0}
+.cbwwait{margin:4px 20px 0}
+/* T-285：对话、关闭两颗圆形玻璃钮（ui.round-button）同为 --ctl 正圆、图标同为 20 */
+#cbwx{margin-left:auto;width:var(--ctl);height:var(--ctl);border-radius:50%;flex:none}
+#cbwx .ic,#cbTalk .ic{width:20px;height:20px}
+#cbTalk{flex:none;margin-left:auto;width:var(--ctl);height:var(--ctl);border-radius:50%}
+#cbTalk+#cbwx{margin-left:0}
+.cbwh .cbdk{flex:0 1 auto;min-width:0;flex-wrap:nowrap;overflow:hidden;margin:-3px;padding:3px}   /* T-135: tags on the number's line; 3px keeps the deep-link ring (.jbhi) inside the clip */
+.cbwh .cbdk>[hidden]{display:none}
+.cbwh .cbdk:has(>.cbdkn){padding-right:7px;margin-right:-7px}   /* 「+N」的 44 点按区左右各伸出 7px 透明边：右边留够 7px，标签行收紧时它排在最右也不被裁掉（0.84.0 比对：裁去 4px） */
+.cbwh .cbdkv>.cbdk:last-child>:first-child{display:block;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;line-height:22px;clip-path:inset(0)}   /* 最后一档「第一个＋+N」：窄到放不下时第一个标签收窄并省略，「+N」留在右边不被裁（同迁前 .cbdk.tight） */
+.cbwh .cbdkv>.cbdk:last-child>.cbpt:first-child{line-height:20px}.cbwh .cbdkv>.cbdk:last-child>.cbpt:first-child>i{display:inline-block;margin-right:5px}
+.cbwh .cbdkn{box-sizing:border-box;height:44px;min-width:44px;justify-content:center;margin:0 -7px;border:11px solid transparent;border-inline-width:7px;background-clip:padding-box;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}   /* looks like a 22px capsule, 44px to tap */
+.cbwh .cbid{padding:6px 10px;border-radius:999px;background:var(--cbcard)}
+.cbwv{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y pinch-zoom;padding:2px 0 18px;outline:none;overflow-wrap:anywhere}
+.cbsay{flex:none;display:flex;align-items:flex-end;gap:8px;padding:8px 12px var(--cb-composer-bottom);box-shadow:inset 0 .5px 0 var(--imsep)}
+/* T-064: the window's say row is the chat's input bar (glass "+" | glass capsule: text box + voice / send key) */
+.cbsay .cbsyx.imbox{--cbsy-inset:max(0px,calc((var(--cbsy-height,var(--ctl)) - var(--ctl))/2));flex:1;min-width:0;align-items:center;padding-inline:max(16px,var(--cbsy-inset)) var(--cbsy-inset)}
+.cbsay .cbsyx textarea{-webkit-user-select:text;user-select:text}   /* T-129: font size from .imbox textarea, same as the chat bar */
+/* 提示条（可撤回 / 下一张 / 看对话）和打开完整对话的按钮 */
+.cbF{position:absolute;z-index:15;left:calc(var(--cbL) + var(--cbSl) + 12px);right:calc(var(--cbSr) + 12px);bottom:calc(var(--cbB0) + var(--inh) + 10px);display:flex;justify-content:center;pointer-events:none}
+.cbF1{pointer-events:auto;display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;max-width:600px;padding:10px 10px 10px 16px;border-radius:18px;font-size:14px;line-height:1.35;box-shadow:0 6px 24px rgba(0,0,0,.18);-webkit-user-select:none;user-select:none}
+.cbF1>span{flex:1 1 200px;min-width:0}
+.toast.cbnt{top:auto;bottom:calc(var(--cbB0) + var(--inh) + 10px)}   /* same spot as the old bubble: below the board text and the top tabs (the card flies up to them) */
+.toast.cbnt{display:flex;align-items:center;gap:14px;padding:6px 8px 6px 18px}   /* 与 .toast.pssn 同值：那条在 B94 段内，Developer 构建会被删 */
+.toast.cbnt button{flex:none;height:32px;padding:0 14px;border-radius:16px;border:0;font-weight:700;color:var(--accent);background:rgba(120,120,128,.16)}
+@media (prefers-reduced-motion:reduce){.toast.cbnt{animation:none!important}}
+.cbFb{display:flex;align-items:center;gap:6px;margin-left:auto}
+.cbFb button{display:inline-flex;align-items:center;gap:5px;height:34px;padding:0 12px;border-radius:999px;background:rgba(120,120,128,.18);font-size:14px;font-weight:600;white-space:nowrap}
+.cbFb button.pri{background:var(--accent);color:#fff}
+.cbFb button.x{width:30px;padding:0;justify-content:center;background:none;color:var(--ink2)}
+.cbFb .ic{width:15px;height:15px}
+#chat>.cbC{position:absolute;z-index:7;top:var(--cbr1);right:calc(var(--cbSr) + 16px)}
+.im-composer-row{display:flex;align-items:flex-end;gap:8px}
+.im-composer-row>.imir{flex:1;min-width:0}
+.im-composer-row>.cbC{display:contents}
+.im-composer-row #cbcb{flex:none}
+#cbcb{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:var(--ctl)}
+#cbcb.cap{padding:0 14px;font-size:15px;font-weight:600}
+#cbcb .ic{width:20px;height:20px}
+#cbcb .cbud{position:absolute;top:8px;right:8px;margin:0}
+@media (prefers-reduced-motion:reduce){#chat.cbdet .cbW,.cbB.in,.cbT.in,.cbC.in{animation:none}.cbk1.hi,.cbc1.hi{animation:none;box-shadow:0 0 0 2px var(--accent)}.cbS,.cbW{transition:none}}
+html.chth #chat.mn.cbc .iml{opacity:0}
+/* 宽屏（≥1180）：看板打开时聊天列表让位，看板占满导航侧栏右边的全部宽度；页头左边多一个回聊天列表的按钮 */
+#chat.cbc.cbfw{--cbL:0px}
+#chat.cbfw .iml{visibility:hidden;pointer-events:none}
+#chat.cbfw .imt{left:0}
+#chat.cbfw.cbsplit .imt{left:auto}
+#chat.cbfw .cbB{box-shadow:none}
+/* 多项目与灵感（产品决定）：全部项目看板混排各项目的工单（卡上带项目标记）；最前面多一列「灵感」 */
+.cbpt{display:inline-flex;align-items:center;gap:5px;height:20px;padding:0 7px 0 6px;background:rgba(120,120,128,.12);font-size:12px;font-weight:600;color:var(--ink2);white-space:nowrap}
+.cbpt i,.cbpjb>i,.cbpd{flex:none;width:8px;height:8px;border-radius:50%}
+.cbc1>.cbpt{margin-top:5px}
+.cbpd{display:inline-block;width:10px;height:10px}
+.cbpjb .ic{width:14px;height:14px;opacity:.55}
+.cbfs{flex:none;width:1px;height:20px;align-self:center;background:var(--imsep);margin:0 2px}
+.cbcs button{flex:1 1 auto}
+.cbkc.s-idea{box-shadow:inset 0 3px 0 #f5b800}
+.cbgn.s-idea{background:#f5b800;color:#000}
+.cbk.ks .cbkc{flex:0 0 250px;scroll-snap-align:none}
+.cbchip.idea{background:rgba(245,184,0,.2);color:#8a6500}
+@media (prefers-color-scheme:dark){html:not(.th-l) .cbchip.idea{color:#ffd24d}}html.th-d .cbchip.idea{color:#ffd24d}
+.cbidea{box-shadow:inset 3px 0 0 #f5b800!important}
+.cbidea.parked{opacity:.6}
+.cbidea .cbk1w{margin-top:4px;font-size:13.5px}
+.cbidea .cbk1m .cbw{margin-left:auto}
+.cbin{margin:2px 6px 10px;line-height:1.45}
+.cbk.one .cbin{margin:2px 20px 12px}
+.cbdim{color:var(--ink2)}
+.cbic{display:flex;flex-direction:column;gap:6px}
+.cbic>p{margin:0;display:flex}
+.cbic>p span{max-width:86%;padding:8px 12px;border-radius:16px;font-size:15px;line-height:1.4;background:var(--page)}
+.cbic>p.me{justify-content:flex-end}
+.cbic>p.me span{background:var(--accent);color:#fff}
+.cbim .cbbtns{margin-top:12px}
+.cbi2 .cbb{min-height:40px;font-size:15px}
+#chat.cbfw .iml{opacity:0}
+/* ===== b91 (CF1): live data layer of the collaboration board — PM online pill, receipts, the object a chat line is about, "note an idea" ===== */
+.cfP{position:absolute;z-index:8;left:calc(var(--cbL,0px) + 16px);bottom:calc(var(--cbB0) + var(--inh,52px) + 6px);display:flex;align-items:center;gap:6px;max-width:calc(100% - 140px);padding:5px 11px;border-radius:999px;color:var(--ink2);font-size:12px;box-shadow:0 2px 10px rgba(0,0,0,.12);line-height:1.3;pointer-events:none;-webkit-user-select:none;user-select:none}
+.cfP i{flex:none;width:7px;height:7px;border-radius:50%;background:#30a46c}
+.cfP i.off{background:#8e8e93}
+.cfP span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#cbF:not(:empty)~.cfP,#chat:not(.cbc) .cfP,#chat.cbchat .cfP{display:none}   /* full thread: the bubbles carry the receipts; the pill would cover the last one */
+.cbrc{display:block;margin-top:3px;font-style:normal;font-size:12px;color:var(--ink2)}
+.cbic .cbrc{margin-top:2px;font-size:11.5px}
+.cbdone .cbrc{color:var(--ink2)}
+.cfref{display:inline-flex;align-items:center;gap:5px;max-width:100%;margin:4px 0 0;padding:4px 9px;border-radius:999px;background:var(--cbcard,rgba(120,120,128,.12));color:var(--ink);font-size:12.5px;line-height:1.3;text-align:left}
+.cfref .ic{flex:none;width:13px;height:13px}
+.cfref span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.imrow.me .cfref{align-self:flex-end}
+.cfrc,.pgfold>span{color:var(--ink)}
+/* 11-22：小控件的点按区补到 44 点（外观不变，只把可点范围向外扩） */
+:is(.pgfold,.pgrun,.cfref,.btgo,[data-pgcopy],.cbb,#baSendW,.eye):not(.glass){position:relative}
+:is(.pgfold,.pgrun,.cfref):not(.glass)::before{content:"";position:absolute;left:0;right:0;top:-10px;bottom:-10px}
+:is(.btgo,.cbb):not(.glass)::before{content:"";position:absolute;left:0;right:0;top:-6px;bottom:-6px}
+:is([data-pgcopy],.eye):not(.glass)::before{content:"";position:absolute;inset:-6px}
+.impl{position:relative}.impl::before{content:"";position:absolute;inset:-7px}
+#baSendW::before{content:"";position:absolute;inset:-4px}
+/* T-064: the recorder's keys (chat bar and window) also reach 44 points; ::before of .imstop is its red square, so ::after */
+:is(.imstop,#imrs,.imadd2){position:relative}
+:is(.imstop,#imrs)::after{content:"";position:absolute;inset:-4px}
+.imadd2::after{content:"";position:absolute;left:0;right:0;top:-7px;bottom:-7px}
+.sw::before{content:"";position:absolute;left:-4px;right:-4px;top:-7px;bottom:-7px}   /* 开关保持 iOS 标准 51×31 */
+/* T-088: keep the painted controls unchanged; reserve space where another action borders a hit area. */
+.imqt{position:relative;margin-top:16px;margin-bottom:16px}
+:is(.imqt,.cpc.cps,.pgfold,.cfref,[data-imrpx]){position:relative;z-index:1}
+.imrow:has(.cpc.cps){margin-bottom:12px}
+:is(.imqt,.cpc.cps,.pgfold,.cfref):not(.glass)::before{content:"";position:absolute;left:0;right:0;top:min(0px,calc((100% - 44px)/2));bottom:auto;height:max(100%,44px)}
+.imrp [data-imrpx]::before{content:"";position:absolute;inset:-7px}
+/* ===== PM activity in the PM chat (2026-11-22): progress sentences, "running" row, steps sheet, folded line ===== */
+@media (prefers-reduced-motion:reduce){.imb.ty i{animation:none;opacity:.55}}
+.pgrow .imcol{gap:6px}
+.pgrow .imb.pgp{font-size:13px;color:var(--ink);opacity:.86}
+.pgrun{display:flex;flex-direction:column;align-items:flex-start;gap:3px;margin:2px 0 0;padding:4px 2px;text-align:left;color:var(--ink2);font-size:12.5px;line-height:1.35}
+.pgrun>span{display:inline-flex;align-items:center;gap:7px}.pgrun .ic{width:16px;height:16px;flex:none}.pgrun .pgchev{width:14px;height:14px}
+.pgrun small{display:block;font-size:11.5px;color:color-mix(in srgb,var(--accent) 60%,var(--ink));padding-left:23px}
+.pgfold{display:inline-flex;align-items:center;gap:6px;margin:2px 0 0;padding:4px 10px;border-radius:999px;background:var(--cbcard,rgba(120,120,128,.12));color:var(--ink2);font-size:11.5px;line-height:1.3}
+.pgfold .ic{width:14px;height:14px;flex:none}
+.pgfail{font-size:12px;color:var(--ink2);padding:2px 4px}
+.pgsh .pgl{padding:4px 16px 8px}
+.pgsh header b{flex:1;min-width:0;overflow-wrap:anywhere}.pgsh header button{flex:none;white-space:nowrap}
+.pgst{position:relative;padding-left:0}
+.pgst+.pgst::before{content:"";position:absolute;left:13px;top:-10px;height:12px;border-left:1.5px solid var(--imsep)}
+.pgsr{display:flex;align-items:center;gap:12px;width:100%;padding:11px 0;text-align:left;color:var(--ink);font-size:16px;line-height:1.35}
+.pgsr .pgi{flex:none;width:28px;display:flex;justify-content:center;color:var(--ink2)}.pgsr .pgi .ic{width:20px;height:20px}
+.pgsr b{flex:1;min-width:0;font-weight:400;overflow-wrap:anywhere}.pgsr .pgch{flex:none;color:var(--ink2)}.pgsr .pgch .ic{width:16px;height:16px}
+.pgsr.err b{color:var(--imrd)}.pgsr .pgsp{flex:none;font-size:12px;color:var(--accent)}
+.pgd{margin:0 0 8px 40px}
+.pgdh{display:flex;align-items:center;justify-content:space-between;margin:8px 0 6px;font-size:13px;color:var(--ink2)}
+.pgdh button{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:50%;color:var(--ink2)}.pgdh .ic{width:17px;height:17px}
+.pgpre{margin:0;padding:12px 14px;border-radius:16px;background:rgba(120,120,128,.12);font:12.5px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;max-height:50vh;overflow:auto;user-select:text;-webkit-user-select:text;color:var(--ink)}
+.pgmore{margin:6px 0 0;font-size:13px;color:var(--accent)}
+.pgnone{font-size:13px;color:var(--ink2);padding:4px 0}
+.pgrun:focus-visible,.pgfold:focus-visible,.pgsr:focus-visible,.pgdh button:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:10px}
+.cfadd{display:flex;align-items:center;gap:8px;width:100%;box-sizing:border-box;margin:0 0 10px;padding:11px 14px;border-radius:18px;border:1px dashed rgba(120,120,128,.45);color:var(--accent);font-size:14.5px;font-weight:600;text-align:left}
+.cfadd .ic{width:16px;height:16px}
+.cfadd:focus-visible,.cfref:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* T-095 Supervisor: conversation entry (menu rows, left column), message buttons, push notes. Classes of the PM conversation are reused. */
+.svbt{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 0;width:100%}.svbt .cbb{flex:1 1 auto;min-width:0;max-width:100%;min-height:44px;padding:8px 14px;font-size:14px;line-height:1.25;white-space:normal;overflow-wrap:anywhere}
+.svbt .cbb.pri{flex:1 1 auto}.svbt .cbb.sel{background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent);box-shadow:inset 0 0 0 1.5px var(--accent)}.svbt .cbb.sel .ic{width:16px;height:16px;flex:none}.svbt .cbb.dim{opacity:.55}
+.svnote{display:inline-flex;align-items:center;gap:6px;max-width:100%;margin:8px 0 0;padding:4px 10px;border-radius:999px;background:var(--cbcard,rgba(120,120,128,.12));color:var(--ink2);font-size:11.5px;line-height:1.3}.svnote .ic{width:14px;height:14px;flex:none}
+.imrow .imcol.wd:has(.svbt){max-width:min(100%,520px)}
+.imb.svprog{background:transparent;box-shadow:none;padding-left:2px;padding-right:2px;font-size:13px;color:var(--ink2)}
+.svmenu .mi .imav{width:34px;height:34px;font-size:14px;padding:0}.svmenu .mi .imav .ic{width:18px;height:18px}.svmenu .mi .imav.ses.txt.n2{font-size:12px}.menu.svmenu,#chm.svmenu{min-width:272px}.svmenu button{grid-template-columns:18px 34px minmax(0,1fr) auto}.svmenu .mi{height:34px}.svmenu .pjn{position:static!important;margin-left:8px}.svmenu .svr{min-height:56px}
+#cbcb:has(.svn) .cbud{display:none}#cbcb .pjn.svn{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;padding:0 5px;font-size:11px;line-height:18px;border-radius:9px;margin:0}
+.svconv{margin:0 0 12px}.svconv .imr{display:block;width:100%;text-align:left}.svconv .imav{width:36px;height:36px;font-size:15px;padding:0}.svconv .imav .ic{width:19px;height:19px}.svconv .imav.ses.txt.n2{font-size:14px}.svconv .imtl{display:flex;align-items:center;justify-content:space-between;gap:6px}.svconv .imrc{display:flex;align-items:center;gap:10px}.svconv .impv{font-size:11.5px;letter-spacing:-.3px}
+#chat:not(.cb-project-sidebar) .svconv{display:none}
+#cbW[data-det="idea:+"] .cbwh .cbid{display:none}
+.cfwd{color:var(--ink2);font-style:italic}
+.cflane{display:flex;flex-wrap:wrap;gap:2px 10px}
+.cflane span{color:var(--ink2)}
+.cfasked{color:var(--ink)}
+/* CF2 (11-18): a reply takes effect at once; the weighty ones (Dev release, official release, close, dropping an idea) get one confirming step */
+.cbconf{margin-top:6px;padding:12px 14px;border-radius:18px;background:rgba(255,149,0,.13)}
+.cbconf>p{margin:0 0 10px;font-size:15px;line-height:1.45;color:var(--ink)}
+.cbconf .cbbtns{margin-top:0}
+/* voice in the window: empty "say something" row = hold to talk (the chat's own recorder, drawn here while the window owns it) */
+.cbsay .imsend.mic{touch-action:none}
+.cbrec{display:none;flex:none;align-items:center;gap:8px;padding:8px 12px 0}
+.cbrec.on{display:flex}
+.cbrec.on+.cbsay{display:none}
+.cbrec .imbox{flex:1;min-width:0;display:flex;min-height:44px;border-radius:22px}
+.cbrec .imbox.hold{padding-bottom:4px}
+.cbrec.on{padding-bottom:var(--cb-composer-bottom)}
+/*{{POP:popups.css#nb}}*/
+/* CF4 (11-18): the talk with the PM in a window; "PM replied to you" on the board */
+.cftalk .cbic>p{flex-direction:column;align-items:flex-start}
+.cftalk .cbic>p.me{align-items:flex-end}
+.cftalk .cfwho{font-size:12px;font-weight:600;color:var(--ink2);margin:0 0 2px 4px}
+.cftalk .cbrc{margin:2px 4px 0}
+.cbchip.pmr{background:rgba(10,132,255,.14);color:var(--accent);margin-left:6px}
+.cbk1h .cfpmd{flex:none}
+/*{{LEGACY:c5}}*/
+
+/*@@seg:b*/
+/* b95：c 画法的粘性渐变停靠在容器内边距以内（面板底部内边距＝安全区 + 16），减掉内边距才贴着容器的上 / 下边缘（见 work/b95-duofix-patch.py） */
+[data-sfm="c"]::before{top:calc(var(--sfot,0px) - var(--sfpt,0px))}
+[data-sfm="c"]::after{bottom:calc(var(--sfob,0px) - var(--sfpb,0px))}
+/*{{LEGACY:c6}}*/
+/*{{LEGACY:c7}}*/
+/*{{LEGACY:c8}}*/
+/*{{LEGACY:c9}}*/
+/*{{LEGACY:c10}}*/
+/*{{LEGACY:c11}}*/
+/*{{LEGACY:c12}}*/
+/*{{LEGACY:c13}}*/
+/*{{LEGACY:c14}}*/
+/*{{LEGACY:c15}}*/
+/*{{LEGACY:c16}}*/
+/*{{LEGACY:c17}}*/
+/*{{LEGACY:c18}}*/
+#chat.cbc .cbB{padding-left:var(--cbSl);padding-right:var(--cbSr)}
+/* T-083 (rule hscroll-edge, T-093): the one-column pager swipes sideways, so it runs under the system column to the screen edge;
+   each page keeps the column clear with its own padding (a page is the full width, so nothing rests under the column) */
+#chat.cbc .cbB .cbk.one{margin-left:calc(-1 * var(--cbSl));margin-right:calc(-1 * var(--cbSr))}
+#chat.cbc .cbB .cbk.one>.cbkc{box-sizing:border-box;padding-left:var(--cbSl);padding-right:var(--cbSr)}
+/*{{LEGACY:c19}}*/
+/*{{LEGACY:c20}}*/
+/*{{LEGACY:c21}}*/
+/*{{LEGACY:c22}}*/
+/* Duo (html.rail): the sheet already stops at the content area (padding-right 0 above), so its header must not reach --sr past the sheet's right edge:
+   that overhang made the sheet wider than its box, the scroll-fade marked it "can scroll right" and faded the right 24px of the whole sheet (产品决定 report) */
+@media (max-width:699.98px){html.rail .sheetwrap>.sheet>:is(header,.pmbar){margin-right:0;border-right-width:0}}
+/*{{LEGACY:c23}}*/
+/*{{KIT_VOICE_CSS}}*/
+/* board card / idea window: the recorder lies over the "say something" row instead of replacing it (the row's textarea keeps focus) */
+.cbrec.on+.cbsay{display:flex;opacity:0;pointer-events:none}
+/* T-129: the recorder is absolute, so left/right are measured from the window's padding box and ignore its side padding (Duo control column, safe areas); --cbpl / --cbpr mirror that padding so the recorder spans exactly the "say something" row it lies over */
+.cbrec.on{position:absolute;left:0;right:0;bottom:0;z-index:3}
+/* card images (11-18): the pictures a card carries, drawn under "what to look at"; the text of that section keeps its line breaks */
+.cbs .cbp1,.cbs .cbtodo,.cbs .cbifn{white-space:pre-line}
+/* T-099: whole pictures at their own proportions. Up to three per row, one shared row height (each figure grows by its aspect ratio --ar,
+   the row knows the sum --sar); a row never gets taller than --cbcap, a too tall picture is scaled down as a whole, never cropped. */
+.cbimgs{display:flex;flex-direction:column;gap:14px;margin-top:12px;--cbcap:min(52dvh,480px)}
+.cbimr{display:flex;gap:10px;align-items:flex-start;width:100%;max-width:calc(var(--cbcap) * var(--sar) + var(--gp));margin:0 auto}
+.cbfig{margin:0;flex:var(--ar) 1 0;min-width:0}
+.cbcompare .cbfig{flex-grow:1}
+.cbimb{display:block;width:100%;padding:0;border:0;background:var(--imsep);border-radius:max(12px,calc(var(--r-card) - var(--cbs-pad-inline)));overflow:hidden;cursor:zoom-in}
+.cbimb img{display:block;width:100%;height:auto;aspect-ratio:auto var(--ar)}
+.cbfig figcaption{margin-top:6px;font-size:13px;line-height:1.35;color:var(--ink2);text-align:center;overflow-wrap:anywhere}
+/*{{LEGACY:c24}}*/
+/*{{LEGACY:c25}}*/
+/*{{TW:ticket-viewer.css#v1}}*/
+body:has(>#cblb) #cbW{visibility:hidden}   /* T-156: one layer at a time, the card window (its close key, header and reply bar) is not shown under the viewer */
+html.natchrome.nclb :is(#cblb:not([data-dock]) .cblbx,#pv>.ptop>button.round[data-shut]){display:none}   /* the shell draws the viewer's close key in the Duo control column */
+/*{{LEGACY:c26}}*/
+/*{{LEGACY:c27}}*/   /* the frame reaches every edge; its keys and picture keep clear of the status bar, home indicator and control column */
+/*{{LEGACY:c28}}*/
+/*{{LEGACY:c29}}*/
+/*{{LEGACY:c30}}*/
+/*{{LEGACY:c31}}*/
+/* conversation lines in the card / idea window render markdown (11-18): <div class="cbl me|pm"><div class="cbtb immd cbmd">…</div></div>
+   (was <p><span>plain text</span></p>, which lost line breaks and lists). Same bubble look as before. */
+.cbic .cbl{margin:0;display:flex}
+.cbic .cbl.me{justify-content:flex-end}
+.cbic .cbl .cbtb{max-width:86%;min-width:0;box-sizing:border-box;font-size:15px;line-height:1.45;background:var(--page);overflow-wrap:anywhere}
+.cbic .cbl .cbtb:not(.dq-chat-group){padding:8px 12px;border-radius:16px}
+.cbic .cbl.me .cbtb{background:var(--accent);color:#fff}
+.cbic .cbl.me .cbtb a:not(.dq-chat-file){color:inherit;text-decoration:underline}
+.cbic .cbtb>:first-child{margin-top:0}
+.cbic .cbtb>:last-child{margin-bottom:0}
+.cbic .cbtb p{margin:0 0 6px}
+.cbic .cbtb ol,.cbic .cbtb ul{margin:4px 0 6px;padding-left:1.35em}
+.cbic .cbtb li{margin:2px 0}
+.cbic .cbtb li>p{margin:0}
+.cbic .cbtb h1,.cbic .cbtb h2,.cbic .cbtb h3,.cbic .cbtb h4{font-size:15px;font-weight:600;margin:8px 0 4px}
+.cbic .cbtb pre{max-width:100%;overflow-x:auto}
+.cftalk .cbic .cbl{flex-direction:column;align-items:flex-start}
+.cftalk .cbic .cbl.me{align-items:flex-end}
+.cftalk .cbl.cbchat{align-self:stretch;align-items:stretch}.cftalk .cbl.cbchat .imrow{width:100%}.cftalk .cbl.cbchat .imcol{max-width:min(90%,560px)}.cftalk .cbl.cbchat .cbrc{align-self:flex-start}.cftalk .cbl.cbchat.me .cbrc{align-self:flex-end}
+/* b102 (JB1, 2026-11-18): the ticket number as a card's stable name (kind + version; C number muted) + the board's bottom bar as a jump box (work/b102-jumpbox.js) */
+.jbsr{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.jbid{flex:none;display:inline-block;font:500 11px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.02em;color:var(--ink2);padding:3px 6px;background:var(--cbcard,rgba(120,120,128,.12));box-shadow:inset 0 0 0 .5px rgba(120,120,128,.28);vertical-align:1px}
+.cbc1h .jbid{margin-right:2px;padding:0;background:none;box-shadow:none;font-size:11px}   /* same look and place as the T number on the other columns' tiles (.cbk1h .cbid) */
+.cbc1h{flex-wrap:wrap;row-gap:4px}   /* the number chip + a long card name + "waited …" do not fit a 250px column: the time goes to its own line instead of sticking out */
+.jbv{flex:none;font-size:12px;font-weight:600;color:var(--ink2);white-space:nowrap}
+.jbcard{display:block;font-size:12px;font-weight:600;color:var(--ink2);margin-bottom:2px}
+.cfwd .jbcard{display:inline;margin:0 6px 0 0}
+.jbhist{margin-top:16px}
+.jbhist h5{margin:0 0 8px;font-size:13px;font-weight:600;color:var(--ink2)}
+.jbhl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.jbh1{padding:10px 12px;border-radius:12px;background:var(--cbcard,rgba(120,120,128,.08))}
+.jbh1.wd{opacity:.75}
+.jbh1t{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px}
+.jbh1t b{font-size:14px;font-weight:600}
+.jbhs{font-size:12.5px;color:var(--ink2)}
+.jbh1.pend .jbhs{color:var(--accent);font-weight:600}
+.jbh1t time{margin-left:auto;font-size:12px;color:var(--ink2)}
+.jbhd{margin:4px 0 2px;font-size:13.5px;line-height:1.45}
+.jbh1.jbhi{box-shadow:inset 0 0 0 2px var(--accent)!important}
+.jbref{font:500 .92em/1 ui-monospace,SFMono-Regular,Menlo,monospace;padding:1px 4px;background:rgba(120,120,128,.14);color:inherit;border:0;margin:0 1px}
+button.jbref{cursor:pointer;color:var(--accent);background:rgba(10,132,255,.1);min-height:0}
+/*{{POP:popups.css#jb}}*/
+
+/* Board touch targets, reading flow, and the existing Duo control column. */
+#cbwx,#cbQuickIdea,.cbFb button.x,.cbsay #baaddw{min-width:44px;min-height:44px}
+.cbFb button,.cfadd{min-height:44px}
+.cbcs{height:50px}
+.cbcs button{min-width:44px}
+.cbcs button[aria-selected=true]{background:var(--sel)}
+.cbcs .cbtab-icon{display:inline-flex;flex:none}
+.cbcs .cbtab-icon>.ic{width:18px;height:18px}
+.cbcs button:not([aria-selected=true]) .cbtab-name{display:none}
+.cbstatus{align-self:center;margin-left:auto;min-width:0;font-size:12px;color:var(--ink2);line-height:1.3}
+.cbwait-list .cbfold{min-height:44px}
+.cbwait-list .cbimpact{display:block;margin-top:4px;color:var(--ink2);font-size:12.5px}
+.cbpm-jump{margin:0 12px 10px;min-height:44px;color:var(--accent)}
+.cbsay>small{display:block;font-size:13px;font-weight:600;color:var(--ink2)}
+.cbsay:has(>small){flex-wrap:wrap;row-gap:4px}
+.cbsay>small{flex-basis:100%;padding:0 4px}
+/* T-129 follow-up (产品决定): in the ticket window the reply bar sat as a docked footer on the sheet's opaque ground, so its liquid glass had nothing under it and read as an opaque band.
+   It floats over the content; reserve its measured height plus the bottom safe area. One extra pixel keeps the last row clear when the scroll offset rounds down. */
+/*{{LEGACY:c32}}*/
+/* Keep the floating header and attachments clear: let a long draft scroll inside the capsule. */
+html.imkb #cbW .cbsay{--cb-reply-label:0px;--cb-reply-cap:clamp(var(--ctl),calc(var(--vvh) - 200px - var(--cb-reply-label) - var(--cb-composer-bottom)),132px)}
+html.imkb #cbW .cbsay:has(>small){--cb-reply-label:34px}
+html.imkb #cbW .cbsyx.imbox{--cbsy-inset:max(0px,calc((min(var(--cbsy-height,var(--ctl)),var(--cb-reply-cap)) - var(--ctl))/2))}
+html.imkb #cbW .cbsyx>textarea{max-height:var(--cb-reply-cap)}
+/* T-366（产品决定）：平时态不再垫 T-285 那层 .97 实色渐隐底——它盖住了玻璃身后的内容（糊不开），在工单分栏里又被截成右栏一块白、左缘一刀硬边。
+   平时态和录音态（.cbrec.on）一样只剩素材库玻璃胶囊，身后内容由玻璃自己糊开。浮动控件下不另垫模糊带（11-26 规则）。 */
+/* T-366 返工：留言条里带字的玻璃（小条、输入框；+ 键没有字，不动）身后有字时，读字用的填充提到和 .dqml 输入框一样的 .96（用玻璃自己的 --glass-text-fill 参数，不另垫渐隐层、不写死色）；身后没字（k=0）仍是清玻璃 */
+#cbW .cbsay>:is(small,.imbox).glass{--glass-text-fill:.96}
+/*{{LEGACY:c33}}*/
+/* The ticket dialog owns both columns; the project conversation behind it is not the ticket's thread. */
+/* T-274 computer windows (mouse / trackpad; iPad, phones and Duo keep the rule above): the dialog keeps 12px from the right edge and 12px from the project sidebar,
+   the card column stops at 760px and the thread (with its reply box) takes the rest. Up to 1024px wide this equals the rule above; from there the left edge
+   slides off the sidebar pixel by pixel (dialog 1000px), so resizing never jumps. */
+@media (hover:hover) and (pointer:fine){
+}
+.cbsay:has(>small){display:grid;grid-template-columns:auto minmax(0,1fr);align-items:end;row-gap:6px}
+.cbsay:has(>small):has(>:is(#baSendW,#cbsyb.go)){grid-template-columns:auto minmax(0,1fr) auto}
+.cbsay>:is(#baSendW,#cbsyb.go),#imir>:is(#baSendB,#imgo.go){width:var(--ctl);height:var(--ctl)}
+#imir:has(>#imgo.go) .vlhf{display:none}
+.cbsay>small{order:-1;grid-column:1/-1;justify-self:start;flex-basis:auto;display:inline-flex;align-items:center;min-height:28px;padding:0 12px;border-radius:999px}
+.cbtag button{display:inline-flex;align-items:center;gap:6px;min-height:28px;padding:2px 10px;border:0;border-radius:14px;background:rgba(255,149,0,.14);color:var(--cbo);font:inherit;cursor:pointer;position:relative}
+@media (prefers-color-scheme:light){html:not(.th-d) .cbtag button{color:#824b00}}
+html.th-l .cbtag button{color:#824b00}
+.cbtag button::before{content:"";position:absolute;left:0;right:0;top:-10px;bottom:-6px}   /* 44 px tap height without growing the row */
+.cbtag i{font-style:normal;font-size:16px;line-height:1}
+.cbbtns .cbb.on{box-shadow:inset 0 0 0 2px var(--cbo)}
+.cbq{display:block;white-space:pre-wrap}
+.cbconf .danger{color:var(--imrd)}
+.cbmr,.cbaw{width:100%}
+.cbaw .cap{flex:1}
+.cbopt-line{display:flex;gap:8px;align-items:stretch}
+.cbopt-line .cbopt{flex:1;min-width:0}
+.cbopt-thumb{width:54px;min-height:44px;flex:none;padding:0;border-radius:12px;overflow:hidden;background:var(--cbcard)}
+.cbopt-thumb img{display:block;width:100%;height:100%;max-height:64px;object-fit:cover}
+/* T-136: an item / option with its own picture: the picture on the left, tall at its own proportions (capped), the answer and the item's
+   own input bar to its right, never under it; the item in view in the viewer is ringed. Cards without pictures are unchanged. */
+.cbmul li.cbirow{display:grid;grid-template-columns:88px minmax(0,1fr);column-gap:12px}
+.cbmul li.cbirow,.cbmul li.cbinoimg{padding:10px 8px;margin:0 -8px;border-radius:16px;transition:box-shadow .2s}
+.cbib{min-width:0;display:flex;flex-direction:column}
+.cbib>span:before{content:counter(cbm) ". ";font-weight:700}
+.cbib>.cbmr{flex-wrap:wrap;gap:4px 10px;margin-bottom:8px}
+.cbib>.cbmr small,.cbipn .cbmr small{flex:1 0 100%}
+.cbib>.cbiio{margin-top:auto}
+.cbith{display:block;align-self:start;width:88px;padding:0;border:0;border-radius:12px;overflow:hidden;background:var(--page);box-shadow:inset 0 0 0 .5px var(--imsep);cursor:zoom-in}
+.cbith img{display:block;width:100%;height:auto;max-height:220px;object-fit:cover;object-position:top}
+@media (min-width:645px){.cbmul li.cbirow{grid-template-columns:104px minmax(0,1fr);column-gap:16px}.cbirow .cbith{width:104px}.cbith img{max-height:240px}}
+.cbiopt{display:flex;gap:10px;align-items:stretch;border-radius:14px;transition:box-shadow .2s}
+.cbiopt .cbopt{flex:1;min-width:0}
+.cbiopt .cbith{flex:none;width:72px}
+.cbmul li.cbicur,.cbiopt.cbicur{box-shadow:0 0 0 2px var(--accent)}
+.cbith:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.cbmul li.cbirow,.cbmul li.cbinoimg,.cbiopt{transition:none}}
+/* the item's input bar is the card's input bar (same box, same key, same recorder strip laid over it) */
+.cbiio{position:relative;min-width:0}
+.cbisay{display:flex;align-items:flex-end;gap:8px;min-width:0}
+.cbisay .cbsyx{flex:1;min-width:0}
+.cbisay textarea{font-size:16px;max-height:none;resize:none;-webkit-user-select:text;user-select:text}
+.cbisay .imsend.mic{touch-action:none}
+.cbivc button::before{content:"";position:absolute}
+.cbrec.cbirec{padding:0}
+.cbrec.cbirec.on{position:absolute;left:0;right:0;top:0;bottom:auto;padding:0;z-index:3}
+.cbrec.cbirec.on+.cbisay{opacity:0;pointer-events:none}
+.cbivc{display:inline-flex;align-items:center;gap:6px;margin:6px 6px 0 0;min-height:32px;padding:0 4px 0 10px;border-radius:16px;background:rgba(120,120,128,.16);font-size:calc(13.5px*var(--fz,1));color:var(--ink);font-variant-numeric:tabular-nums}
+.cbivc .ic{width:16px;height:16px}
+.cbivc button{position:relative;width:32px;height:32px;padding:0;border:0;background:none;font-size:18px;line-height:1;color:var(--ink2)}
+.cbivc button::before{inset:-6px}
+/* one submit button; the line above it says what goes back */
+.cbisum{margin:2px 0 8px;font-size:calc(13px*var(--fz,1));line-height:1.4;color:var(--ink2);text-align:center}
+.cbift .cbbtns{margin-top:0}
+.cbift .cbb{flex:1 1 auto;min-width:0}
+.cbift .cbb.cbiwait{color:var(--ink2)}
+/* the viewer of an item's picture: that item's answer under the picture */
+.cbipn{width:100%;max-width:560px;box-sizing:border-box;padding:10px 12px 12px;border-radius:18px;background:var(--cbcard);text-align:left}
+.cbipn .cbiq{margin:0 0 8px;font-size:calc(15.5px*var(--fz,1));font-weight:600;line-height:1.35;color:var(--ink)}
+.cbipn .cbmr{flex-wrap:wrap;gap:4px 10px;margin:0 0 8px}
+.cbipn .cbaw{width:100%}
+.cbipn .cbopt{min-height:48px}
+/*{{LEGACY:c34}}*/
+.cbdone .cbians{display:block;margin-top:6px}
+.cbdone .cbians em{display:block;margin-top:3px;font-style:normal;font-size:calc(13.5px*var(--fz,1));line-height:1.4;color:var(--ink)}
+.cbTicketAll,.cbarchive{margin:10px 12px;padding:0 0 4px}
+.cbTicketAll>summary,.cbarchive>summary,.cbmore-steps>summary{padding:12px 10px;min-height:44px;box-sizing:border-box;font-weight:600;color:var(--ink);cursor:pointer}
+.cbTicketAll>summary,.cbarchive>summary{background:var(--cbcard);border-radius:18px;margin-bottom:8px}
+.cbTicketAll>.cbs,.cbTicketAll>.cbnow{margin-left:0;margin-right:0}
+.cbphases{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));list-style:none;text-align:center;margin:5px 0 8px;padding:0;gap:4px;font-size:12px;color:var(--ink2)}
+.cbphases .cur{color:var(--accent);font-weight:700}
+.cbphases .skip{opacity:.55}
+.cbmore-steps>summary{width:fit-content}
+.cbTicketAll:not([open])>:not(summary){display:none}
+.cbk:not(.one)>.s-done .cbkcs{padding-inline:10px}
+.cbk:not(.one)>.s-done .cbk1{border-radius:max(12px,calc(var(--r-card) - 10px))}
+/* 玻璃上次要字提向墨色，非压暗，保留（t_27b10df5 PM 裁定） */
+#cbk .g-run :is(.cbpt,.cbk1w,.cbk1p,.cbmd,time){--ink2:color-mix(in srgb,var(--ink) 78%,transparent)}
+#cbk .g-run :is(.cbchip.ty,.cbchip.pmr,.btac),#cbwv :is(.cbphases .cur,.cbmr small,.cbifn){color:color-mix(in srgb,var(--ink) 90%,transparent)}
+#cbwv .cbch.big i:not(.on):not(.half){opacity:1;color:color-mix(in srgb,var(--ink) 62%,transparent);outline:1px solid rgba(120,120,128,.4);outline-offset:-1px}
+#cbreply .cbaw .cap[aria-checked=true],#cbreply .cbb.pri{background:color-mix(in srgb,var(--accent) 62%,black)!important;color:white}
+.cbwithdraw{display:flex;flex-direction:column;gap:6px;margin:8px 12px}
+.cbwithdraw-row{display:flex;flex:none;flex-direction:column;align-items:flex-start;text-align:start;padding-block:7px;gap:4px}
+.cbwithdraw-row span{font-weight:400;color:var(--ink2);white-space:normal;overflow-wrap:anywhere}
+.cbwithdraw-notice{margin:0 12px 10px;padding:10px 14px;background:var(--cbcard);border-radius:14px}
+.cbk .cfadd{width:calc(100% - 24px);margin:2px 12px 10px}
+#cbW[data-det="idea:+"] .cbwv>p{margin-inline:14px}
+/* T-275: 「待上传 N 条」 under 记一条灵感; the new-idea window's project capsules (ui.capsule), nothing picked by default */
+.idqpend{display:flex;align-items:center;gap:6px;margin:0 20px 8px;font-size:13px}.idqpend .ic{width:15px;height:15px;flex:none}
+#cbW[data-det="idea:+"] .idqlbl{margin:14px 14px 6px}
+#cbW[data-det="idea:+"] .idqpjs{display:flex;margin:0 14px}
+/* 0.83.0 比对：项目一排可按下的胶囊是自制切换条；改成设计规范 §5 的选项胶囊（segm）＋菜单，菜单行和胶囊里都带项目色点 */
+.idqpjs .segm>i,#chm[data-k=segm] .idqdot{width:9px;height:9px;border-radius:50%;flex:none}
+.cbk1p{align-items:start}
+.cbk1p>.cbmd{flex:1;min-width:0}
+.cbk1p>.cbmd,.cbidea .cbk1w .cbmd{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+/* T-071: the card's message preview is body text at the same size/colour as the "Now:" line (the shared .md p is 16px), max 2 lines; time small, right after the label */
+.cbk1p{font-size:var(--card-body);line-height:1.4}.cbk1p>.cbmd{-webkit-line-clamp:2}.cbk1p .cbmd p,.cbk1p .cbmd li{font-size:inherit;line-height:inherit}.cbk1p time{font-size:11px;align-self:flex-end}
+.cbk1p.old{color:color-mix(in srgb,var(--ink2) 62%,transparent)}.cbk1p.old>.cbmd{-webkit-line-clamp:1}.cbk1p.old time{opacity:.7}
+.cbk:not(.one) .cbk1p.old>.cbmd,.cbk:not(.one) .cbk1p.old time{color:var(--ink2)}
+.cbk:not(.one) .cbk1p.old time{opacity:1}
+.cbk:not(.one) .k-doing .cbpuc.run>span{color:var(--thd,#005aa8)}
+@media (prefers-color-scheme:dark){html:not(.th-l) .cbk:not(.one) .k-doing .cbpuc.run>span{color:var(--thl,#8fb4ff)}}
+html.th-d .cbk:not(.one) .k-doing .cbpuc.run>span{color:var(--thl,#8fb4ff)}
+.cbrp{color:var(--ink);font-weight:600}
+.cbk:not(.one) .cbk1p:has(>.cbmd){display:grid;grid-template-columns:auto minmax(0,1fr)}.cbk:not(.one) .cbk1p:has(>.cbmd)>time{justify-self:start}
+.cbk:not(.one) .cbk1p>.cbmd{grid-column:1/-1;grid-row:2}
+.cbk:not(.one) .cbk1p:has(>.cbmd)>.cbchip{justify-self:start}
+.cbmd>:first-child,.cbmd li>p{margin-top:0}
+.cbmd>:last-child,.cbmd li>p{margin-bottom:0}
+.cbmd ul,.cbmd ol{padding-inline-start:1.35em}
+.cbmd p{display:block;white-space:normal}
+.cbmd strong{display:inline}
+.cb-said{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 12px;border-radius:14px;background:var(--page);font-size:12.5px;color:var(--ink2)}
+.cb-said span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cb-said b{flex:none;font-weight:600}
+#cbQuickIdea .ic{width:20px;height:20px}
+/* Reserve the composer and any reply feedback at the end of the scroll, not at the viewport edge. */
+html #chat.cbc:not(.cbchat,.cbsplit){--cbbb:var(--cbfoot,calc(var(--cbB0) + var(--inh) + 24px))}
+html.prodnl #chat.cbc:not(.cbchat,.cbsplit):has(>.cbF>.cbF1){--cbbb:max(var(--cbfoot,0px),calc(var(--cbB0) + var(--inh) + 24px + var(--cbfh)))}
+html.prodnl #chat.cbc:not(.cbchat,.cbsplit,.cbdet):has(>.cfnb):not(:has(>.cbF>.cbF1)){--cbbb:max(var(--cbfoot,0px),calc(var(--cbB0) + var(--inh) + 22px + var(--cfnbh)))}
+.cbk.one .cbwait-list.dense .cbgh{margin-block:8px 4px}
+.cbfe-ids .cbfe-id,.cbwait-list.dense .g-trial .cbid.jbid{color:var(--ink)}
+.cbk.one .cbwait-list.dense .cbc1:not(.ans){display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 6px;padding-block:6px;margin-bottom:5px}
+.cbk.one .cbwait-list.dense .cbc1:not(.ans) .cbc1h{grid-column:1/-1}
+.cbk.one .cbwait-list.dense .cbc1:not(.ans)>.cbpt{margin:0;justify-self:end}
+@media (prefers-color-scheme:light){html:not(.th-d) .cbwait-list.dense .cbc1>.cbpt{color:rgba(60,60,67,.90)}}
+html.th-l .cbwait-list.dense .cbc1>.cbpt{color:rgba(60,60,67,.90)}
+.cbk.one .cbwait-list.dense .cbc1:not(.ans) .cbc1t{grid-column:1/-1}
+.cbk.one .cbwait-list.dense .cbc1:not(.ans) .cbimpact{grid-column:1/-1;margin-top:1px}
+html.dqcb #cbT .cbcs{position:fixed;z-index:7;right:calc(var(--cbx) - 25px);bottom:calc(var(--dq-inset-bottom) - 12px);width:50px;height:auto;max-height:calc(100dvh - var(--dq-nav-end) - var(--dq-inset-bottom) + 12px);display:flex;flex-direction:column;gap:1px;overflow-y:auto}
+html.dqcb #cbT .cbcs button{flex:0 0 44px;width:44px;padding:0;gap:0;flex-direction:column;align-items:center}
+html.dqcb #cbT .cbcs .cbnew{left:auto;right:4px}
+html.dqcb #cbT .cbtab-name{display:none}
+html:is(.dqcb,.natchrome.rail[data-nc~=tabs]) .cbk.one .cbkc>h3{display:flex}
+/* 11-26：单栏时栏标题要和下面的内容对齐，不能贴着屏幕左上角（Duo 外屏圆角会切到图标） */
+html:is(.dqcb,.natchrome.rail[data-nc~=tabs]) .cbk.one .cbkc>h3{padding:max(10px,env(safe-area-inset-top,0px)) 18px 2px 20px}
+/* 11-26：这一行右上角浮着模型余量圆环，数字徽标会被压住；右列的栏标签上已有同一个数字，这里不重复 */
+html:is(.dqcb,.natchrome.rail[data-nc~=tabs]) .cbk.one .cbkc>h3 .cbgn{display:none}
+html.dqcb #cbT .cbtab-icon{display:grid;place-items:center}
+html.dqcb #cbT .cbtab-icon>.ic{width:20px;height:20px}
+
+/* ---- b105（DF2，2026-11-18）Duo 外屏：返回 / 关闭进控件列；可点的缩略图不进控件列 ----
+   html.dqcb = 原生外壳给了右侧控件列、竖排标签栏开着、不是展开态（b105-duoback-patch.py 的 dqcbSync()）。其它形态没有这个类，下面的规则都不起作用。
+   --dqcw = 控件列宽（在 <html> 上算好再往下继承，下面 main 里把 --sr 置 0 也不影响它）；--cbx = 列的中轴到屏幕右缘的距离。 */
+html.dqcb{--dqcw:var(--cbSr);--cbx:calc(var(--cbSr) / 2);--dq-nav-top:calc(var(--colTop) + 8px);--dq-nav-end:calc(var(--dq-nav-top) + 50px + 8px)}
+/* T-408 缺陷（产品决定，Duo 内屏右侧留两成黑）：控件列开着时 main 已经让出一整列（right:var(--dqcw)，--sr 置 0），
+   但 --dq-inset-trailing／--cbSr 在 <html> 上按 --sr(84) 算好再往下继承，看板里各处又让了一次列宽（让两遍）。
+   在 main 里按它自己的 --sr(0) 重算一次：内容铺满到控件列，只留规范的 16 边距；--dqcw 仍在 <html> 上，不受影响。 */
+html.dqcb main{--dq-inset-trailing:calc(var(--sr,0px) + 16px);--cbSr:calc(var(--dq-inset-trailing) - 16px)}
+/* 同一缺陷：一栏模式里卡片自带 12 左右外边距，「自你上次看」胶囊没有，贴在内容左缘外 12；跟卡片同一左缘（g293 外壳里已有同样一条，这里补竖轴那一档） */
+.cbk.one .cbkcs>.cbReportStart{margin-left:12px}
+/* ① 返回 / 关闭：放在控件列下半部最上面，与竖排标签栏、看图操作条同宽（50）、同一中轴。
+   覆盖：各模块页头的「返回上一层」（文件夹 / 人物详情等，#upbtn）、整页叠层的页头（.ptop 的第一个圆按钮：看图、动态详情、个人主页、通知、剧集、刷图阅读器、手机相册分组、剧照……）、设置页头、聊天对话 / 协作看板页头、
+   项目详情页头、视频详情播放器（迷你窗、停靠、全屏旋转时不动）、剧照查看、帖子里的视频层、知识条放大、手机相册大图。
+   面板（.sheetwrap）里的关闭键按规范 R7-3 留在面板内容区里，不动。 */
+html.dqcb .ptop>button.round[data-shut]:first-child,html.dqcb .sxh>button[data-sxback],html.dqcb .sxh>button[data-sxclose],
+html.dqcb #upbtn,html.dqcb #imbk,html.dqcb #cbbk,html.dqcb #pjback,html.dqcb:not(.mini):not(.dock) #watch:not(.rot) .vtop>[data-w=back],
+html.dqcb .svt>button[data-shut]:first-child,html.dqcb .plsvpx,html.dqcb .kszx,html.dqcb .pslbt>[data-ps=lbx],
+html.dqcb #cblb:not([data-dock]) .cblbx,html.dqcb :is(#cbProjectsBack,#cbProjectsClose){
+ position:fixed;left:auto;right:calc(var(--cbx) - 25px);top:var(--dq-nav-top);width:50px;height:50px;margin:0;z-index:20}
+html.dqcb .sheetwrap .ptop>button.round[data-shut]:first-child{position:static;width:var(--ctl);height:var(--ctl)}
+/* 腾出来的左上角：标题 / 联系人胶囊顶到内容区左缘（.ptop、.imth 本来就从 16 开始排）；联系人胶囊的最大宽度让开控件列 */
+html.dqcb #chat .imth{max-width:calc(100% - 32px - var(--dqcw))}
+html.dqcb #chat.pjc .imth{max-width:calc(100% - 32px - 76px - var(--dqcw))}
+html.dqcb #chat.pjc.mn .imth{max-width:calc(100% - 32px - 150px - var(--dqcw))}
+/*{{LEGACY:c35}}*/
+html.dqcb .pv .pbar button{flex:0 0 50px}
+/* ③ 内容让开控件列：各模块的主滚动区（照片网格 / 时间线、文件夹、视频首页与片库海报、动态、搜索结果……都在 main 里）右缘止于内容区。
+   main 里的 --sr 置 0：里面原来自己让过一次控件列的（动态 .feed、空状态、文件夹、海报墙等）不再重复让。
+   控件列下面只剩页面底色（#app 的背景本来就铺满整屏），不放模糊的照片延续——规范 R2「背景铺满、可滚动的内容让开」，产品决定：照片不进右侧。 */
+html.dqcb main{right:var(--dqcw);--sr:0px}
+/* 返回键搬走后页头那一行不塌：仍按 44 高排（标题和右边的按钮与原来同一条中线）；看图页的「1 / 60」在内容区里居中（iOS「照片」看图把标题放正中） */
+html.dqcb .ptop{min-height:var(--ctl)}
+html.dqcb .pv .ptop:has(>#pvn:last-child)::after{content:"";flex:1}
+/* 不在 main 里、但同样是「带缩略图、可点」的整页内容：剧集页的正文与分集列表（.spb）、视频详情页播放器下面的正文（#wdet：章节、更多类似两行缩略图）。
+   视频详情原来按规范 J8 排满整宽（理由是右列里没有控件）；返回键进了右列以后这个前提没了，一起收进内容区。播放器画面本身仍铺满（规范 R12）。 */
+html.dqcb .spb{padding-right:calc(18px + var(--dqcw))}
+html.dqcb:not(.mini):not(.dock) #wdet{margin-right:var(--dqcw)}
+/* ---- b105b（DF2，2026-11-18 追补）Duo 外屏：模态遮罩盖满整屏（含控件列） ----
+   回归：b105 把主滚动区 main 的右缘收到内容区（html.dqcb main{right:--dqcw}）。画在 main 里面的模态层（协作看板的卡片 / 工单 / 灵感窗口及其遮罩，
+   项目面板的遮罩）跟着被裁到 0–382：遮罩停在内容区右缘，控件列成了一条没变暗的白条，列里的返回键看起来还能点、也确实点得到。
+   规范 R7-1「遮罩盖满整屏（含控件列），面板打开时列里的控件不可点」；R7-2「面板底板铺满整屏宽，内容排在内容区」。
+   改法（一条）：main 里的这几种遮罩 / 窗口改成相对视口定位（main、#chat 都没有 transform，position:fixed 就是整屏；fixed 也不受 main 的滚动裁切）。
+   层级不变：遮罩 z 20 仍在页头（含列里的返回键，z 6 的页头之内）与竖排标签栏（z 10）之上，仍在 #ov 的面板 / 对话框（z 30）之下。
+   窗口底板铺满整屏宽，内边距让开控件列，里面的字和按钮仍在内容区。其余模态层（面板、对话框、看图、设置、登录、看板看图）本来就在 main 外面，盖满整屏，不用动。
+   另：b105 原用的列宽变量名 --cbw 与协作看板自己的 --cbw（#chat.cbc{--cbw:0px}）撞名，看板里 b105 的列宽一直读成 0（联系人胶囊的最大宽度没扣列宽、窗口内边距让不开）。改名 --dqcw，只改 b105 段内。 */
+html.dqcb main .cbS,html.dqcb main .pjsh{position:fixed}
+html.dqcb main .cbW,html.dqcb main #chat .cbW{position:fixed;padding-right:var(--dqcw);--cbpr:var(--dqcw)}   /* #chat 一级：要压过看板自己的 #chat:not(.cbwc) .cbW{padding-right:--sr} */
+/* Developer (产品决定): on the Duo the right column may only show photos and video, so the card window stops at the content area instead of R7-2's full-width plate; the dimmed backdrop still covers the column. */
+html.rail.dqcb main #chat:not(.cbwc) .cbW{right:var(--dqcw,0px);padding-right:0;--cbpr:0px}
+/*{{LEGACY:c36}}*/
+/* ---- 11-21 Duo 外屏控件区（Apple HIG《Designing for iPhone Duo》Vertical controls：返回 / 关闭在竖轴最上，接着主要操作，分栏在下；只放图标）----
+   ① 真机右列为空的原因：WebKit 把 isolation:isolate 的 #chat 里的 position:fixed 元素裁在祖先 main（overflow:hidden）的 382 宽之内；
+      聊天页里 #chat 自己（overflow:hidden）也会裁。Chromium 都不裁，所以浏览器模拟里分栏在右列、Duo 上的 App 里看不见（模拟器 Developer App 实测）。
+      看板里 main 只装铺满的 #chat，#chat 里各滚动区自己裁切，控件列开着时这两层不裁。
+   ② 看板首页，状态栏下方自上而下：项目切换、通道筛选 | 灵感、聊天（组内 6、组间 10），分栏竖排在底部；圆钮 50（点按区 ≥44）。
+      设置放不下，按 HIG「放不下的按优先级进溢出菜单、默认先保分栏」收进项目菜单的最后一行。聊天页：切回看板的按钮当返回键排第一。
+   ③ 卡片 / 工单 / 灵感窗口：关闭键排第一；窗口和遮罩不变。菜单从控件列的按钮弹出，内容在左侧内容区（chmenu）。 */
+html.dqcb.prodnl main,html.dqcb.prodnl main>#chat.cbc{overflow:visible}
+html.dqcb.prodnl #chat.cbc :is(#cbProjectName,#cbPageBtn,#cbQuickIdea,#cbcb){position:fixed;left:auto;right:calc(var(--cbx) - 25px);bottom:auto;width:50px;height:50px;min-width:50px;max-width:none;padding:0;margin:0;border-radius:50%;justify-content:center;gap:0;z-index:8}
+html.dqcb.prodnl #chat.cbc #cbProjectName{top:var(--dq-nav-top)}
+html.dqcb.prodnl #chat.cbc #cbPageBtn{top:calc(var(--dq-nav-top) + 56px)}
+html.dqcb.prodnl #chat.cbc #cbQuickIdea{top:calc(var(--dq-nav-top) + 116px)}
+html.dqcb.prodnl #chat.cbc #cbcb{top:calc(var(--dq-nav-top) + 172px)}
+html.dqcb.prodnl #chat.cbc.cbchat #cbcb{top:var(--dq-nav-top)}
+html.dqcb.prodnl #chat.cbc.cbchat #cbProjectName{top:calc(var(--dq-nav-top) + 60px)}
+html.dqcb.prodnl #chat.cbc.cbchat #cbPageBtn{top:calc(var(--dq-nav-top) + 116px)}
+html.dqcb.prodnl #cbProjectName>:is(#cbProjectNameT,.cbchev),html.dqcb.prodnl #cbPageT,html.dqcb.prodnl #cbcb>span{display:none}
+.cbpji{display:none}html.dqcb.prodnl .cbpji{display:grid;place-items:center}
+html.dqcb.prodnl :is(#cbProjectName .cbpji,#cbPageBtn,#cbcb) .ic{width:20px;height:20px}
+html.dqcb.prodnl #cbProjectDot{position:absolute;right:11px;bottom:11px;width:9px;height:9px;box-shadow:0 0 0 2px var(--page)}
+html.dqcb.prodnl .prodset{display:none!important}
+html.dqcb.prodnl #chat.cbdet .cbW{overflow:visible}
+/* T-285（Owner 选做法 A；右列上方不放交互）：关闭键不再 fixed 进控件列，留在窗口顶栏右上，和对话键同一行、同为 --ctl 正圆（上面 #cbwx 原规则） */
+/* T-064（Owner 报 Duo 外屏开面板时关闭键先出现在面板右上角、再跳进控件列）：面板升起原来用 transform，带 transform 的祖先会把 fixed 的
+   关闭键框在面板里，动画结束才落回控件列。控件列模式下改用 margin-top 升起（不产生 transform），关闭键从第一帧起就在控件列，随面板一起淡入。 */
+html.dqcb.prodnl #chat.cbdet .cbW{animation-name:cbupm}
+@keyframes cbupm{from{margin-top:40px;--cbwin-a:0;background-color:transparent;box-shadow:none}}
+@media (prefers-reduced-motion:reduce){html.dqcb.prodnl #chat.cbdet .cbW{animation:none}}
+html.dqcb.prodnl #chat.cbdet :is(#cbProjectName,#cbPageBtn,#cbQuickIdea,#cbcb,#cbT .cbcs){visibility:hidden}   /* 窗口开着：控件列不放看板的键（窗口的关闭键在窗口顶栏里） */
+html.dqcb.prodnl #chat.cbc{--cbr2:calc(var(--cbT0) + var(--cblo))}   /* 顶行的胶囊都进了控件列：内容从顶边开始，不再空出一行 */
+html.dqcb.prodnl #chat.cbc:not(.cbsplit) .imin{right:12px}   /* 输入条右边原来给聊天键留的位置还给输入框 */
+/* T-093（产品决定，参照 iOS 26 App Store）：Duo 外屏看板横滑行（#cbk.one，一页一栏）伸到屏幕物理右缘，从右列玻璃按钮下面穿过，不再被收窄的 main 截在内容区右缘；每页右侧留出控件列宽，滑到哪一页卡片都在可操作区内。浮层本身不改，行边缘没有渐隐遮罩。 */
+html.dqcb.prodnl #chat.cbc .cbB .cbk.one{margin-right:calc(-1 * var(--dqcw))}
+html.dqcb.prodnl #chat.cbc .cbB .cbk.one>.cbkc{box-sizing:border-box;padding-right:var(--dqcw)}
+/*{{LEGACY:c37}}*/
+html.natchrome[data-nc~=project] #cbProjectName,html.natchrome[data-nc~=page] #cbPageBtn,html.natchrome[data-nc~=idea] #cbQuickIdea,
+html.natchrome:is([data-nc~=chat],[data-nc~=board]) #cbcb,html.natchrome[data-nc~=settings] #prodset,html.natchrome[data-nc~=tabs] #cbT .cbcs,
+html.natchrome[data-nc~=close] #cbwx,html.natchrome[data-nc~=pjclose] :is(#cbProjectsClose,#cbProjectsBack),
+html.natchrome[data-nc~=sxback] #sx .sxh>button:is([data-sxback],[data-sxclose]){display:none!important}
+html.natchrome[data-nc~=project] #chat.cbc{--cbr2:calc(var(--cbT0) + var(--cblo))}
+/*@@seg:c*/
+/* b108 (BT1, 2026-11-18, ticket T-044): unread on the server (tile dot, column dot), a ticket's asks checklist + result, where what he said went (work/b108-boardtrack.js) */
+.cbkc.btnew h3 .cbgn,.cbkc.btnew>.cbkf>.cbgn{position:relative}
+.cbkc.btnew h3 .cbgn::after,.cbkc.btnew>.cbkf>.cbgn::after{content:"";position:absolute;top:-3px;right:-5px;width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px var(--page)}
+.btac{background:rgba(120,120,128,.12);font-variant-numeric:tabular-nums}
+.btac.all{color:var(--cbg);background:color-mix(in srgb,var(--cbg) 14%,transparent)}
+.btres1{color:var(--ink);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.btres{display:flex;gap:10px;align-items:baseline;margin:0 12px 10px;padding:12px 14px;border-radius:18px;background:var(--cbcard);font-size:15px;line-height:1.45}
+.btres b{flex:none;font-size:13.5px;font-weight:700;color:var(--cbg)}
+@media (prefers-color-scheme:light){html:not(.th-d) .btres b{color:#146c43}}html.th-l .btres b{color:#146c43}   /* 0.84.0 比对：「结果」绿字在玻璃面板的灰底上 2.4:1，浅色加深到 ≥4.5:1 */
+.btask h4 small{margin-left:auto;font-size:12.5px;font-weight:500;color:var(--ink2)}
+.btal{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.bta1{display:flex;gap:10px;align-items:flex-start;padding:9px 0}
+.bta1+.bta1{border-top:.5px solid rgba(120,120,128,.25)}
+.btai{flex:none;display:grid;place-items:center;width:22px;height:22px;margin-top:1px;color:var(--ink2)}
+.btai .ic{width:20px;height:20px}
+.bta1.s-done .btai{color:var(--cbg)}
+.btab{min-width:0;flex:1}
+.btat{margin:0;font-size:15px;line-height:1.4;font-weight:600}
+.bta1.s-drop .btat{color:var(--ink2);font-weight:500}
+.btan{margin:3px 0 0;font-size:13.5px;line-height:1.45;color:var(--ink)}
+.btan.dim,.bta1.s-drop .btan{color:var(--ink2)}
+.btwent{display:flex;flex-wrap:wrap;align-items:center;gap:4px 2px;margin-top:4px;font-size:12.5px;color:var(--ink2);line-height:1.5}
+.imstat.btwent{justify-content:flex-end}
+.btwl{white-space:nowrap}
+.btsep{margin-right:2px}
+.btgo{font:600 12px/1 ui-monospace,SFMono-Regular,Menlo,monospace;padding:4px 7px;border-radius:7px;border:0;cursor:pointer;color:var(--accent);background:rgba(10,132,255,.1);min-height:32px;display:inline-flex;align-items:center}
+.btnote{overflow-wrap:anywhere}
+/* b111 (SB1): styled subtitles. The libass canvas sits right after <video> (JASSUB sizes and places it over the picture area);
+   it never takes touches, and the player controls stay above it. The subtitle button lights up while subtitles are on. */
+#vhost canvas.asbc{pointer-events:none}   /* stacking: comes after <video>, before .vtop / .vctl / menus, so it paints above the picture and below the controls */
+.vbar .vsb[aria-pressed="true"]{color:var(--accent)}
+.vbar .vsb[hidden]{display:none}

@@ -2,6 +2,8 @@ import { writeTx } from '../../../../server/db.mjs';
 
 // All methods are synchronous; callers can compose them in one SQLite transaction.
 export function createCollabStore({ db, now = Date.now }) {
+  // T-248: deleted or rewritten rows (vault drops, a masked chat message) leave no old bytes in the file.
+  db.exec('PRAGMA secure_delete = ON');
   let effects = null;
   const afterCommit = (fn) => {
     if (effects) effects.push(fn);
@@ -102,7 +104,7 @@ export function createCollabStore({ db, now = Date.now }) {
         now(),
         deliver,
       );
-      afterCommit(() => queueMicrotask(() => api.onEnqueue?.()));
+      afterCommit(() => queueMicrotask(() => api.onEnqueue?.(Number(row.lastInsertRowid), kind, ctx, payload)));
       return { seq: Number(row.lastInsertRowid), deliverAt: deliver };
     });
   }

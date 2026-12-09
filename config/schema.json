@@ -172,5 +172,29 @@
     "default": "off",
     "zh": "使用合成转写结果验证录音链路。",
     "en": "Use synthetic transcription for integration tests."
+  },
+  {
+    "name": "DEV_TYDD_LOGIN",
+    "default": "off",
+    "zh": "用 TYDD 登录（家庭中心 login-hub）总开关：on 且下面三项齐全才出现登录按钮；默认关。回调地址在 TYDD 那边登记为 <NWEB_PUBLIC_ORIGIN>/api/auth/sso/callback。",
+    "en": "Sign in with TYDD (family hub) master switch: the login button appears only when this is on and the three options below are set; off by default. Register <NWEB_PUBLIC_ORIGIN>/api/auth/sso/callback as the callback at TYDD."
+  },
+  {
+    "name": "DEV_TYDD_URL",
+    "default": "",
+    "zh": "TYDD 登录中心的地址（http(s)://…）。",
+    "en": "Base URL of the TYDD login hub (http(s)://…)."
+  },
+  {
+    "name": "DEV_TYDD_CLIENT_ID",
+    "default": "",
+    "zh": "在 TYDD 登记的客户端标识。",
+    "en": "Client ID registered at TYDD."
+  },
+  {
+    "name": "DEV_TYDD_CLIENT_SECRET",
+    "default": "",
+    "zh": "在 TYDD 登记的客户端密钥；只放部署配置，不进代码。",
+    "en": "Client secret registered at TYDD; keep it in deployment config only, never in code."
   }
 ]

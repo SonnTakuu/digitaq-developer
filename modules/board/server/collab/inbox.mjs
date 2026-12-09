@@ -1,9 +1,14 @@
+import { AppError } from '../../../../server/errors.mjs';
 import { badField, missing, iso } from './views.mjs';
 import { object, array, scanSecrets } from './validate.mjs';
+import { OWNER_KINDS, maskOwnerPayload } from './owner-text.mjs';
 
-export function createInbox({ store, config, hub }) {
+const CONVS = ['pm', 'supervisor', 'advisor', 'review'];
+// Items of the Supervisor conversation carry ctx.conv; everything else is the PM's (no --conv = pm only).
+const CONV_SQL = "COALESCE(json_extract(ctx,'$.conv'),'pm')=?";
+export function createInbox({ store, config, hub, activity, onSupervisorPoll }) {
   const { db, now } = store;
-  let listener = null;
+  const listeners = new Map();   // conv -> the one long poll waiting for that conversation
   let offlineTimer = null;
   const cfg = config.collab ?? {};
   const integer = (v, name, min, max, fallback) => {
@@ -11,8 +16,17 @@ export function createInbox({ store, config, hub }) {
     if (!/^\d+$/.test(String(v)) || !Number.isSafeInteger(Number(v)) || Number(v) < min || Number(v) > max) throw badField(name);
     return Number(v);
   };
-  const view = r => ({ seq: r.seq, kind: r.kind, state: r.state, attempts: r.attempts, at: iso(r.created_ms), deliverAt: iso(r.deliver_ms),
-    ctx: JSON.parse(r.ctx), ...JSON.parse(r.payload), takenAt: iso(r.taken_ms), takenBy: r.taken_by, leaseUntil: iso(r.lease_until_ms), doneAt: iso(r.done_ms), result: r.result ? JSON.parse(r.result) : null });
+  // T-371: items of a brand advisor conversation carry the current brand table in short (rows with something in them) and the rows
+  // he touched last (by 'owner'), so the advisor sees "what he just changed" without another read.
+  function brandTable(ctx) {
+    const a = ctx.adv ? store.getState(`adv:${ctx.adv}`) : null;
+    const doc = a?.kind === 'brand' ? store.getState(`brand:${a.ticket}`) : null;
+    if (!doc) return null;
+    const rows = doc.rows.filter(x => x.current || x.suggest || x.decision || x.decided).map(x => ({ key: x.key, label: x.label, current: x.current, suggest: x.suggest, decision: x.decision, decided: x.decided, by: x.by }));
+    return { ticket: a.ticket, rev: doc.rev, rows, changed: rows.filter(x => x.by === 'owner').map(x => x.key), pickedImages: doc.images.filter(i => i.pick !== null).map(i => ({ fileId: i.fileId, pick: i.pick })) };
+  }
+  const view = r => ({ ...(brandTable(JSON.parse(r.ctx)) ? { brandTable: brandTable(JSON.parse(r.ctx)) } : {}), seq: r.seq, kind: r.kind, state: r.state, attempts: r.attempts, at: iso(r.created_ms), deliverAt: iso(r.deliver_ms),
+    ctx: JSON.parse(r.ctx), ...(JSON.parse(r.ctx).conv ? { conv: JSON.parse(r.ctx).conv } : {}), ...JSON.parse(r.payload), takenAt: iso(r.taken_ms), takenBy: r.taken_by, leaseUntil: iso(r.lease_until_ms), doneAt: iso(r.done_ms), result: r.result ? JSON.parse(r.result) : null });
   function receipt(r, state) {
     const payload = JSON.parse(r.payload), ctx = JSON.parse(r.ctx);
     const ref = ['say', 'say_edit', 'say_recall'].includes(r.kind) ? { kind: 'line', msgUid: payload.say?.msgUid ?? (payload.of ? JSON.parse(db.prepare('SELECT payload FROM nweb_collab_inbox WHERE seq=?').get(payload.of)?.payload ?? '{}').say?.msgUid : null) } : { kind: ctx.kind, id: ctx.id };
@@ -37,19 +51,21 @@ export function createInbox({ store, config, hub }) {
     if (!['new', 'taken', 'done', 'all'].includes(state)) throw badField('state');
     const consumer = q.consumer ?? 'pm';
     if (!/^[A-Za-z0-9-]{1,32}$/.test(consumer)) throw badField('consumer');
-    return { state, consumer, wait: integer(q.wait, 'wait', 0, 50, 0), take: integer(q.take, 'take', 0, 1, 0),
+    const conv = q.conv ?? 'pm';
+    if (!CONVS.includes(conv)) throw badField('conv');
+    return { state, consumer, conv, wait: integer(q.wait, 'wait', 0, 50, 0), take: integer(q.take, 'take', 0, 1, 0),
       limit: integer(q.limit, 'limit', 1, 100, 20), lease: integer(q.lease, 'lease', 60, 3600, cfg.leaseSec ?? 600),
       after: integer(q.after, 'after', 0, Number.MAX_SAFE_INTEGER, 0), before: integer(q.before, 'before', 1, Number.MAX_SAFE_INTEGER, Number.MAX_SAFE_INTEGER) };
   }
   function available(o) {
     return store.tx(() => {
       expire();
-      const condition = o.state === 'all' ? '1' : 'state=?';
-      const args = o.state === 'all' ? [] : [o.state];
+      const condition = `${o.state === 'all' ? '1' : 'state=?'} AND ${CONV_SQL}`;
+      const args = [...(o.state === 'all' ? [] : [o.state]), o.conv];
       const rows = db.prepare(`SELECT * FROM nweb_collab_inbox WHERE ${condition} AND seq>? AND seq<? ORDER BY seq LIMIT ?`)
         .all(...args, o.after, o.before, o.limit);
       const total = db.prepare(`SELECT count(*) n FROM nweb_collab_inbox WHERE ${condition} AND seq>? AND seq<?`).get(...args, o.after, o.before).n;
-      if (o.take && o.state === 'new' && rows.length) store.setState('pmLastTakeAt', now());
+      if (o.take && o.state === 'new' && rows.length && o.conv === 'pm') store.setState('pmLastTakeAt', now());
       if (o.take && o.state === 'new') for (const row of rows) {
         db.prepare("UPDATE nweb_collab_inbox SET state='taken',taken_ms=?,taken_by=?,lease_until_ms=? WHERE seq=? AND state='new'").run(now(), o.consumer, now() + o.lease * 1000, row.seq);
         Object.assign(row, { state: 'taken', taken_ms: now(), taken_by: o.consumer, lease_until_ms: now() + o.lease * 1000 });
@@ -63,17 +79,19 @@ export function createInbox({ store, config, hub }) {
     store.setState('pmLastSeen', now());
     clearTimeout(offlineTimer);
     offlineTimer = setTimeout(() => {
-      if (listener) return;
-      hub?.publish([cfg.ownerId], 'collab.pm', { listening: false, lastSeenAt: iso(store.getState('pmLastSeen')), inboxPending: db.prepare("SELECT count(*) n FROM nweb_collab_inbox WHERE state='new'").get().n }, { durable: false });
+      if (listeners.has('pm')) return;
+      hub?.publish([cfg.ownerId], 'collab.pm', { listening: false, lastSeenAt: iso(store.getState('pmLastSeen')), inboxPending: db.prepare(`SELECT count(*) n FROM nweb_collab_inbox WHERE state='new' AND ${CONV_SQL}`).get('pm').n }, { durable: false });
     }, 90001);
     offlineTimer.unref?.();
-    const inboxPending = db.prepare("SELECT count(*) n FROM nweb_collab_inbox WHERE state='new'").get().n;
+    const inboxPending = db.prepare(`SELECT count(*) n FROM nweb_collab_inbox WHERE state='new' AND ${CONV_SQL}`).get('pm').n;
     hub?.publish([cfg.ownerId], 'collab.pm', { listening: true, lastSeenAt: iso(now()), inboxPending }, { durable: false });
   }
   async function poll(q = {}, signal) {
     const o = options(q);
-    if (o.wait && o.state === 'new' && listener) listener.finish({ items: [], pending: 0, nextDeliverAt: null, closed: 'superseded', supersededBy: { consumer: o.consumer, at: iso(now()) } });
-    online();
+    const prior = listeners.get(o.conv);
+    if (o.wait && o.state === 'new' && prior) prior.finish({ items: [], pending: 0, nextDeliverAt: null, closed: 'superseded', supersededBy: { consumer: o.consumer, at: iso(now()) } });
+    if (o.conv === 'pm') online();
+    if (o.conv === 'supervisor') onSupervisorPoll?.();
     const immediate = available(o);
     if (immediate.items.length || !o.wait || o.state !== 'new') return immediate;
     if (signal?.aborted) return { ...immediate, closed: 'aborted' };
@@ -84,7 +102,8 @@ export function createInbox({ store, config, hub }) {
       const finish = value => {
         clearTimeout(timer);
         signal?.removeEventListener('abort', abort);
-        if (listener?.finish === finish) listener = null;
+        if (listeners.get(o.conv)?.finish === finish) listeners.delete(o.conv);
+        if (o.conv === 'supervisor') onSupervisorPoll?.();
         resolve(value);
       };
       const check = () => {
@@ -95,13 +114,16 @@ export function createInbox({ store, config, hub }) {
         const due = Math.min(r.nextDeliverAt ? Date.parse(r.nextDeliverAt) : Infinity, lease ?? Infinity);
         timer = setTimeout(check, Math.min(Math.max(1, due - now()), Math.max(1, end - Date.now())));
       };
-      listener = { finish, check };
+      listeners.set(o.conv, { finish, check });
       signal?.addEventListener('abort', abort, { once: true });
       check();
     });
   }
-  const wake = () => { listener?.check(); };
-  store.onEnqueue = wake;
+  const wake = () => { for (const l of [...listeners.values()]) l.check(); };
+  store.onEnqueue = (seq, kind, ctx, payload) => {
+    if (kind === 'say' && (ctx?.conv ?? 'pm') === 'pm') activity?.startOnEnqueue({ seq, say: payload.say });
+    wake();
+  };
   function seqs(b) {
     object(b); scanSecrets(b);
     return [...new Set(array(b.seqs, 'seqs', 100).map(v => integer(v, 'seqs', 1, Number.MAX_SAFE_INTEGER)))];
@@ -137,12 +159,20 @@ export function createInbox({ store, config, hub }) {
       for (const id of ids) {
         const r = db.prepare('SELECT * FROM nweb_collab_inbox WHERE seq=?').get(id);
         if (!r) { result.unknown.push(id); continue; }
+        const ctx = JSON.parse(r.ctx);
+        if (ctx.conv === 'review' && ['pick','say'].includes(r.kind) && !store.getState(`review:answer:${ctx.replyId}`)) throw new AppError(409, 'review_reply_required', '请先回到原报告');
         if (r.state === 'done') { result.already.push(id); continue; }
         db.prepare("UPDATE nweb_collab_inbox SET state='done',done_ms=?,result=?,lease_until_ms=NULL WHERE seq=?").run(now(), clean ? JSON.stringify(clean) : null, id);
         result.acked.push(id);
         // Secret files uploaded on a card are deleted the moment the PM acks the reply (T-075).
         if (r.kind === 'card_reply') for (const name of store.onReplyAck?.(r) ?? []) (result.deleted ??= []).push({ seq: id, name });
+        // T-270: his words were kept as typed only until the PM handled them (stored a credential in the vault); mask them now.
+        if (OWNER_KINDS.includes(r.kind)) {
+          const payload = JSON.parse(db.prepare('SELECT payload FROM nweb_collab_inbox WHERE seq=?').get(id).payload);
+          db.prepare('UPDATE nweb_collab_inbox SET payload=? WHERE seq=?').run(JSON.stringify(maskOwnerPayload(payload)), id);
+        }
         receipt(r, 'handled');
+        store.afterCommit(() => activity?.clearInboxTyping(id));
       }
       return result;
     });
@@ -173,8 +203,9 @@ export function createInbox({ store, config, hub }) {
   }
   function stop() {
     clearTimeout(offlineTimer);
-    listener?.finish({ items: [], pending: 0, nextDeliverAt: null, closed: 'stopped' });
+    for (const l of [...listeners.values()]) l.finish({ items: [], pending: 0, nextDeliverAt: null, closed: 'stopped' });
     store.onEnqueue = null;
   }
-  return { poll, get, ack, joined, release, reopen, wake, stop, expire };
+  const listening = conv => listeners.has(conv);
+  return { poll, listening, get, ack, joined, release, reopen, wake, stop, expire };
 }

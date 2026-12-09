@@ -1,0 +1,328 @@
+/* T-156 原型设计器第一期：新版式三形态（宽 ≥1000：左栏素材库＋结构｜画面｜右栏检查器；中 600–999：画面｜右栏（属性｜对话｜素材）；窄 <600：顶栏一行＋模拟器按钮一行，属性／素材／对话从底部升起）。
+   档位只按 web/tier.js 的界线（JS 里取 dqTier()，这里只认 .tier-n/m/w）；界面件是素材库的：ui.inspector-rail（.dq-insp）、ui.structure-tree（.dq-tree）、ui.selection-frame（.dq-sel）、
+   ui.tier-compare-grid（.dq-tgrid）、ui.check-ring（.dq-ckr）、ui.device-frame（.dq-dev）、ui.segment、ui.round-button、ui.capsule、ui.capsule-group、ui.menu、ui.sheet；样式正本在 kit/web/designer-kit.css，这里只排版。 */
+html.dzapp #advPv,html.dzapp #advPvBtn{display:none!important}
+/* 设计器开着时宿主的页首（标题 #gHead、页首按钮 #gDqh「新建／搜索」）和左栏 #gSide 不显示：#dzApp 挂在对话栏里，z-index 只在对话栏那一层里比，
+   盖不过宿主 z 7–9 的固定层，电脑宽度下「没有改动／提交」会被「新建」压住（T-156 t_a2649ee7）。关掉设计器 html.dzapp 摘掉，宿主照旧 */
+html.dzapp :is(#gHead,#gDqh,#gSide){display:none!important}
+#dzApp.dz{position:fixed;inset:0;z-index:30;display:grid;gap:12px;padding:calc(env(safe-area-inset-top,0px) + 12px) calc(var(--dq-inset-trailing) - 4px) calc(env(safe-area-inset-bottom,0px) + 12px) 12px;box-sizing:border-box;
+  background:var(--page);color:var(--ink);overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#dzApp.tier-w{grid-template-columns:minmax(0,1fr) clamp(320px,26vw,400px);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"top rail" "main rail"}
+#dzApp.tier-w.lopen{grid-template-columns:272px minmax(0,1fr) clamp(320px,26vw,400px);grid-template-areas:"left top rail" "left main rail"}
+#dzApp.tier-m{grid-template-columns:minmax(0,1fr) clamp(280px,38vw,340px);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"top top" "main rail"}
+#dzApp.tier-n{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"top" "main";gap:8px;padding-left:8px;padding-right:calc(var(--dq-inset-trailing) - 8px);padding-bottom:calc(env(safe-area-inset-bottom,0px) + var(--inh,52px) + 20px)}
+#dzApp.tier-n:is(.rt-prop,.rt-pal,.rt-chat) .dz-simw{display:none}
+/* ---- 顶栏一行：头部＝返回、标题；中间＝操作｜编辑；尾部＝撤销 重做｜对照｜更多｜提交（主动作，唯一、在最右） ---- */
+.dz-top{grid-area:top;display:flex;align-items:center;gap:8px;min-width:0;min-height:44px}
+.dz-tl,.dz-tr{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:8px}
+.dz-tr{justify-content:flex-end}
+.dz-tm{flex:none}
+.dz-top .glass.round{flex:none;width:44px;height:44px;display:grid;place-items:center}
+.dz-top .glass.round svg{width:20px;height:20px}
+.dz-top .glass.round:disabled{opacity:.4}
+.dz-ttl{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:17px;font-weight:700;padding:0 4px}
+.dz-mode button{min-width:64px}
+/* 中、宽档：尾部按钮（多了「方案」）不许挤到中间的「操作｜编辑」上——尾部一栏至少放得下自己，不够时让头部的标题省略 */
+#dzApp:not(.tier-n) .dz-top{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(max-content,1fr)}
+.tier-n .dz-tl{flex:0 0 auto}
+.tier-n .dz-tm{flex:1 1 auto;display:flex;justify-content:center;min-width:0}
+.tier-n .dz-tr{flex:0 0 auto}
+.tier-n .dz-mode button{min-width:52px}
+/* 窄档：标题是顶栏的第二行，整行宽、过长省略（T-156） */
+.tier-n .dz-top{flex-wrap:wrap;row-gap:4px}
+.tier-n .dz-top>.dz-ttl{flex:1 0 100%}
+.dz-submit{flex:none;min-height:44px;padding:0 18px;display:inline-flex;align-items:center;gap:6px;font-size:16px;font-weight:600;background:var(--accent)!important;color:#fff!important}
+.dz-submit .dq-ckr-n{background:#fff;color:#d70015}
+/* ---- 画面：设备框居中、尽量放大；下方贴模拟器按钮排（这台设备自己的按钮，产品决定 要的；规范登记为例外） ---- */
+.dz-main{grid-area:main;position:relative;min-width:0;min-height:0;display:flex;flex-direction:column;border-radius:var(--r-card,22px);background:var(--sxbg,rgba(120,120,128,.08))}
+.dz-stage{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.dz-stage .dq-dev-box{flex:none}
+/* 窄档底部面板升起：画面连同选中框整体上移（--dz-lift 由 designer.js 的 fit 算），选中的那块露在面板上方 */
+.dz-stage .dq-dev-box,.dz-stage .dz-ov{transform:translateY(calc(var(--dz-lift,0px) * -1));transition:transform .22s cubic-bezier(.2,.8,.2,1)}
+@media (prefers-reduced-motion:reduce){.dz-stage .dq-dev-box,.dz-stage .dz-ov{transition:none}}
+.dz-ov{position:absolute;inset:0;pointer-events:none;z-index:7}
+.dz-cmpst{overflow:auto;padding:20px}
+.dz-cmpst .dq-tgrid{width:100%}
+.dz-cmpst .dz-frame{pointer-events:none}
+.dz-cmpst .dq-tcell-hit{cursor:zoom-in}
+/* ---- 方案页（T-156 第二期，plan.js）：画面区里一列，块是 ui.before-after、按钮 ui.dynamic-button、验收条目 ui.check-circle；只排位置，样子都是素材库的 ---- */
+.dz-planst{overflow:auto;align-items:flex-start;padding:16px}
+.dz-planv{width:100%;max-width:880px;margin:0 auto;display:flex;flex-direction:column;gap:14px;padding-bottom:16px}
+.dz-planv>.dz-h{margin:0 6px;font-size:15px;line-height:1.45;color:var(--ink2)}
+.dz-planitems,.dz-planfin{display:flex;flex-direction:column;gap:14px}
+.dz-planfin{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr))}
+.dz-planv .dq-ba .dz-h{margin:0;font-size:13px;color:var(--ink2)}
+.dz-planr{margin:0}
+.dz-planr.dz-tx input{text-align:left}
+.dz-planv .dq-insp-grp{display:flex;flex-direction:column}
+.dz-acc{justify-content:flex-start;padding:6px 0;--ck-x:0px}
+.dz-acc>span{font-size:15px;line-height:1.4}
+.dz-simw{flex:none;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px;padding:0 12px 12px;min-width:0}
+.dz-simw .dz-sim{grid-column:2}
+.dz-sim.pbar{position:relative;inset:auto;left:auto;right:auto;top:auto;bottom:auto;transform:none;margin:0;display:inline-flex;flex:none}
+.dz-sim button[hidden]{display:none}
+.dz-sim button{width:44px;height:44px;display:grid;place-items:center}
+.dz-sim button svg{width:20px;height:20px}
+.dz-size{min-width:0;overflow-wrap:anywhere;font-size:13px;line-height:1.25;color:var(--ink2);font-variant-numeric:tabular-nums}
+.tier-n .dz-size,.tier-m .dz-size{display:none}
+/* ---- 左栏（宽档）：上素材库、下结构 ---- */
+.dz-left{grid-area:left;--dq-insp-w:auto;width:auto;height:100%;display:flex;flex-direction:column;gap:6px;padding:12px 0}
+.dz-lsec{min-height:0;display:flex;flex-direction:column}
+.dz-left .dz-lsec.dz-pal{flex:1 1 55%}
+.dz-left .dz-lsec.dz-tree{flex:1 1 45%;overflow-y:auto;overscroll-behavior:contain;padding:0 8px;border-top:.5px solid rgba(120,120,128,.3)}
+.dz-lh{flex:none;white-space:nowrap;margin:8px 10px 6px;font-size:17px;font-weight:700;display:flex;align-items:baseline;gap:8px}
+.dz-lh small{font-size:13px;font-weight:400;color:var(--ink2);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dz-left .dz-palh{padding:0 10px 6px}
+.dz-pal{display:flex;flex-direction:column;min-height:0}
+.dz-pal .dz-pl{padding:0 10px 8px}
+/* ---- 右栏检查器（ui.inspector-rail）：顶上分段「属性｜对话」（中档多「素材」）；窄档是底部面板 ---- */
+.dz-rail{grid-area:rail;--dq-insp-w:auto;width:auto;height:100%}
+.dz-rail .dq-insp-hd{position:relative;min-height:44px}
+.dz-rail .dz-shx{position:absolute;right:12px;top:12px;width:44px;height:44px;display:grid;place-items:center}
+.dz-rail .dz-shx svg{width:20px;height:20px}
+.dz-rail .dq-insp-bd.dz-pal{padding:4px 0 12px;gap:0}
+.dz-chatslot{flex:1 1 auto;padding:0}
+.tier-n .dz-rail.dz-sheetr{background:var(--page)!important;position:fixed;z-index:32;left:0;right:calc(var(--dq-inset-trailing) - 16px);bottom:0;height:min(64%,560px);border-radius:var(--r-sheet,30px) var(--r-sheet,30px) 0 0;padding-bottom:env(safe-area-inset-bottom,0px);box-shadow:0 -6px 30px rgba(0,0,0,.18)}
+.tier-n .dz-rail.dz-sheetr .dq-insp-hd{padding-right:68px;padding-left:68px}
+/* 属性内容 */
+.dz-prop .dz-h{margin:6px 6px 0;font-size:15px;line-height:1.45;color:var(--ink2)}
+.dz-warns{display:flex;flex-direction:column;gap:6px}
+.dz-warns .dq-insp-warn svg{width:16px;height:16px;flex:none}
+.dz-prop .dq-insp-row{width:100%;box-sizing:border-box;border:0;background:none;color:inherit;font:inherit;font-size:16px;text-align:left;padding:0;flex-wrap:wrap}
+.dz-prop .dq-insp-row svg{width:18px;height:18px;flex:none;color:var(--ink2)}
+.dz-prop .dz-del,.dz-prop .dz-del svg{color:var(--red-ink)}
+.dz-tx input{flex:1 1 120px;min-width:0;height:36px;margin:4px 0;padding:0 14px;box-sizing:border-box;border:0;border-radius:999px;background:rgba(120,120,128,.12);font:inherit;font-size:16px;color:var(--ink);text-align:right;outline:none;-webkit-user-select:text;user-select:text}
+.dz-prop .dz-ch{max-width:100%;overflow-x:auto;scrollbar-width:none}
+.dz-prop .dz-ch::-webkit-scrollbar{display:none}
+.dz-prop .dz-ch button{min-width:44px;white-space:nowrap}
+.dz-prop .dz-ch.ic button{width:44px;padding:0;display:grid;place-items:center}
+.dz-prop .dz-ch.ic svg{width:18px;height:18px}
+.dz-icons{display:flex;flex-wrap:wrap;gap:6px;padding:10px}
+.dz-icons .glass.round{width:44px;height:44px;display:grid;place-items:center}
+.dz-icons .glass.round svg{width:19px;height:19px}
+.dz-icons [aria-pressed=true]{box-shadow:0 0 0 2px var(--accent-ink,var(--accent))}
+.dz-swiftb{align-self:center;min-height:44px;padding:0 16px}
+/* ---- 对话：主程序的对话栏（#imt）原样放进右栏「对话」那一格；窄档平时只露底部输入条 ---- */
+html.dzapp #chat #imt{visibility:hidden}
+html.dzapp #chat.dzchat #imt,html.dzapp #chat.dzbar #imt{visibility:visible;position:fixed!important;z-index:31;right:auto!important;bottom:auto!important;overflow:hidden;background:transparent}
+html.dzapp #chat.dzchat #imt{left:var(--dzcx)!important;top:var(--dzcy)!important;width:var(--dzcw)!important;height:var(--dzch)!important;border-radius:0 0 var(--r-sheet,30px) var(--r-sheet,30px)}
+html.dzapp #chat.dzbar #imt{left:0!important;width:calc(100% - var(--dq-inset-trailing) + 16px)!important;top:auto!important;bottom:0!important;height:calc(env(safe-area-inset-bottom,0px) + var(--inh,52px) + 24px)!important}
+html.dzapp #chat.dzbar #imt>:not(.imin){visibility:hidden}
+html.dzapp #chat :is(.imth,.cbT,.cbB,.cbF){visibility:hidden}
+html.dzapp #chat #prodset{display:none!important}
+/* ---- 画面上的编辑：改字输入框盖在那块上 ---- */
+.dz-type{position:absolute;z-index:9;box-sizing:border-box;padding:0 14px;border-radius:999px;border:2px solid var(--accent);background:var(--page);color:var(--ink);font:inherit;outline:none;box-shadow:0 6px 20px rgba(0,0,0,.18);-webkit-user-select:text;user-select:text}
+#dzApp.use .dz-stage .dz-frame [data-n]{cursor:default}
+#dzApp.editing .dz-stage .dz-frame [data-n]{cursor:pointer}
+.dz-frame [data-hid]{opacity:.35}
+.dz-status{flex:none}
+/* 设备外框（ui.device-frame）：外形、投影归 .dq-dev；.dz-frame 只留排版（容器查询、字号、竖排） */
+.dz-frame{container:dzf/inline-size;font-size:16px}
+/* 亮暗切换只作用在被设计的画面：把主题变量盖在设备框上，设计器自己的界面不跟着变 */
+.dz-frame[data-th=d],.dz-full[data-th=d]{color-scheme:dark;--fill:.14;--ink:#fff;--ink2:rgba(235,235,245,.6);--page:#000;--accent:#3b9bff;--sel:rgba(120,120,128,.36);--edge:rgba(255,255,255,.14);--shadow:0 2px 12px rgba(0,0,0,.5);--sxbg:#000;--sxcard:#1c1c1e;--sxside:#0f0f11;--sxsep:rgba(84,84,88,.65)}
+.dz-frame[data-th=l],.dz-full[data-th=l]{color-scheme:light;--fill:.16;--ink:#000;--ink2:rgba(60,60,67,.73);--page:#fff;--accent:#0a84ff;--sel:rgba(120,120,128,.16);--edge:rgba(255,255,255,.28);--shadow:0 2px 12px rgba(0,0,0,.14);--sxbg:#f2f2f7;--sxcard:#fff;--sxside:#f9f9fb;--sxsep:rgba(60,60,67,.2)}
+/* ---- 素材库各行 ---- */
+.dz-palh{flex:none;padding:8px}
+.dz-pal .sxq{margin:0}
+.dz-pal .dz-pl{flex:1;min-height:0;overflow-y:auto;padding:0 10px 16px;-webkit-overflow-scrolling:touch}
+.dz-pal h4{margin:12px 6px 6px;font-size:12.5px;font-weight:700;color:var(--ink2)}
+.dz-pal .grp{margin:0}
+.dz-pal .li{min-height:44px;padding:6px 10px;gap:8px;justify-content:flex-start;font-size:15px;cursor:grab;touch-action:pan-y}
+.dz-pal .li i{flex:none;width:22px;height:22px;display:grid;place-items:center;color:var(--ink2)}
+.dz-pal .li i svg{width:18px;height:18px}
+.dz-pal .li .sxt{flex:1;min-width:0}
+.dz-pal .li small{display:block;font-size:12px;line-height:1.25;color:var(--ink2);overflow-wrap:anywhere}
+/* ---- 树：容器只管排版 ---- */
+.dz-frame .dz-n{position:relative;box-sizing:border-box;min-width:0}
+.dz-page{flex:1;min-height:0;display:flex;flex-direction:column;position:relative}
+.dz-VStack{display:flex;flex-direction:column;justify-content:center;gap:var(--g,12px);align-items:var(--a,center)}
+.dz-HStack{display:flex;flex-direction:row;justify-content:center;gap:var(--g,12px);align-items:var(--a,center)}
+.dz-VStack[data-pad=m],.dz-HStack[data-pad=m]{padding:16px}
+/* 主轴对齐（data-j）：没写 = 旧文档的居中，不动。靠左/靠右/两端、靠上/靠下要撑满那条轴才看得出 */
+.dz-HStack[data-j=leading]{justify-content:flex-start}
+.dz-HStack[data-j=trailing]{justify-content:flex-end}
+.dz-HStack[data-j=spaceBetween]{justify-content:space-between}
+.dz-HStack[data-j=leading],.dz-HStack[data-j=trailing],.dz-HStack[data-j=spaceBetween]{align-self:stretch}
+.dz-VStack[data-j=top]{justify-content:flex-start}
+.dz-VStack[data-j=bottom]{justify-content:flex-end}
+.dz-VStack[data-j=top],.dz-VStack[data-j=bottom]{flex:1;align-self:stretch;min-height:0}
+.dz-ghost.no{background:rgba(255,59,48,.9);color:#fff}
+.dz-VStack:has(>.dz-Spacer),.dz-VStack:has(>.dz-ScrollView),.dz-VStack:has(>.dz-List){flex:1;align-self:stretch;min-height:0}
+.dz-HStack:has(>.dz-Spacer){align-self:stretch}
+.dz-VStack>.dz-HStack:has(>.dz-Spacer),.dz-VStack>.dz-List,.dz-VStack>.dz-Grid,.dz-VStack>.dz-ScrollView,.dz-VStack>.dz-wide{align-self:stretch}
+.dz-ZStack{display:grid;place-items:var(--a,center)}
+.dz-ZStack>.dz-n{grid-area:1/1}
+.dz-Spacer{flex:1 1 0;min-width:10px;min-height:10px;align-self:stretch}
+.dz-List{flex-shrink:0;align-self:stretch;border-radius:var(--r-card,22px);background:rgba(120,120,128,.12);overflow:hidden;margin:0 16px}
+.dz-List[data-style=plain]{margin:0;border-radius:0;background:none}
+.dz-List>.dz-n+.dz-n{box-shadow:inset 0 .5px 0 rgba(120,120,128,.3)}
+.dz-List>.dz-n>.grp{margin:0;border-radius:0;background:none}
+.dz-ScrollView{flex:1;min-height:0;align-self:stretch;overflow:auto;display:flex;flex-direction:column;gap:12px;padding:8px 0 16px;-webkit-overflow-scrolling:touch}
+.dz-ScrollView[data-axis=horizontal]{flex:none;flex-direction:row;padding:0 16px;align-items:center}
+.dz-ScrollView[data-axis=horizontal]>.dz-n{flex:none}
+.dz-Grid{display:grid;grid-template-columns:repeat(var(--c,3),minmax(0,1fr));gap:var(--g,12px);align-self:stretch;padding:0 16px}
+.dz-Grid[data-cols=auto]{grid-template-columns:repeat(auto-fill,minmax(108px,1fr))}
+.dz-NavigationStack{flex:1;min-height:0;display:flex;flex-direction:column;align-self:stretch}
+.dz-nvt{flex:none;padding:6px 20px 8px;pointer-events:none}
+.dz-nvt .title{position:static;color:inherit}
+.dz-nvt.inline{position:absolute;left:0;right:0;top:8px;text-align:center;font-weight:600;font-size:17px;line-height:44px;padding:0}
+/* 页面内容区一屏放不下就在里面滚（和真机一样）：检查把滚动区一屏以下的部分当作「可以滚到」，不报被裁；上下居中改用首尾 margin:auto，内容多了就从顶上排起 */
+.dz-nvc{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:flex-start;align-items:center;gap:12px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+.dz-nvc>.dz-n{max-width:100%}
+.dz-Toolbar{flex:none;display:flex;align-items:center;gap:10px;min-height:50px;padding:8px 16px 4px;align-self:stretch;z-index:2}
+.dz-Toolbar[data-place=bottom]{order:9;padding:4px 16px 12px}
+.dz-TabView{flex:1;min-height:0;display:flex;flex-direction:column;align-self:stretch}
+.dz-Tab,.dz-Detail,.dz-Sidebar{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:flex-start;align-items:center;gap:12px}
+.dz-Tab,.dz-Detail{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+.dz-nvc::-webkit-scrollbar,.dz-Tab::-webkit-scrollbar,.dz-Detail::-webkit-scrollbar{display:none}
+.dz-nvc>:first-child,.dz-Tab>:first-child,.dz-Detail>:first-child,.dz-Sidebar>:first-child{margin-top:auto}
+.dz-nvc>:last-child,.dz-Tab>:last-child,.dz-Detail>:last-child,.dz-Sidebar>:last-child{margin-bottom:auto}
+.dz-tabbar{flex:none;display:flex;justify-content:center;padding:6px 16px 14px;z-index:3}
+.dz-tabbar .tabs{position:relative}
+.dz-tabbar .tabs button{min-width:64px}
+.dz-NavigationSplitView{flex:1;min-height:0;display:flex;align-self:stretch}
+.dz-Sidebar{flex:none;width:min(300px,34%);justify-content:flex-start;align-items:stretch;padding:12px 0;background:rgba(120,120,128,.1);box-shadow:.5px 0 0 rgba(120,120,128,.3)}
+.dz-Detail{min-width:0}
+@container dzf (max-width:599.98px){.dz-Sidebar{display:none}.dz-Sidebar.show{display:flex;position:absolute;z-index:5;left:0;top:0;bottom:0;width:82%;background:var(--page);box-shadow:8px 0 40px rgba(0,0,0,.25)}}
+.dz-sheetlayer{position:absolute;inset:0;z-index:6;background:rgba(0,0,0,.24);display:flex;align-items:flex-end;justify-content:center}
+.dz-Sheet{position:relative!important;left:auto!important;top:auto!important;bottom:auto!important;transform:none!important;animation:none!important;width:100%;max-height:92%;height:50%;display:flex;flex-direction:column;padding:0 0 16px!important}
+.dz-Sheet[data-detent=large]{height:92%}
+.dz-Sheet>.dz-shc{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:12px;overflow:auto}
+@container dzf (min-width:600px){.dz-sheetlayer{align-items:center}.dz-Sheet{width:520px;border-radius:var(--r-sheet,30px)!important;height:auto;min-height:260px}}
+/* Duo 外屏：工具栏和标签栏竖排进右侧系统列（设计规范第 8 节 4） */
+.dz-frame[data-dev=duo] .dz-Toolbar{position:absolute;right:-84px;top:160px;width:84px;flex-direction:column;padding:8px 0;gap:6px;min-height:0}
+.dz-frame[data-dev=duo] .dz-Toolbar>.dz-Spacer{display:none}
+.dz-frame[data-dev=duo] .dz-tabbar{position:absolute;right:-67px;bottom:34px;padding:0}
+.dz-frame[data-dev=duo] .dz-tabbar .tabs{flex-direction:column;width:50px;padding:3px}
+.dz-frame[data-dev=duo] .dz-tabbar .tabs button{min-width:0;width:44px;height:44px;font-size:0;padding:0}
+.dz-frame[data-dev=duo] .dz-tabbar .tabs .pill{display:none}
+.dz-frame[data-dev=duo] .dz-page{overflow:visible}
+/* ---- 叶子：只把定位收回来，外观不动 ---- */
+.dz-leaf{display:flex;justify-content:center;max-width:100%}
+.dz-leaf.dz-wide{align-self:stretch;display:block}
+.dz-leaf>*{pointer-events:none}
+.dz-leaf>[data-kit-composer]{pointer-events:auto}
+.dz-leaf :is(.title,.top,.bar,.inbar,.selbar,.find){position:relative;inset:auto;transform:none;margin:0}
+.dz-leaf .inbar{width:auto;left:auto;bottom:auto;margin:0 16px}
+.dz-leaf .title{color:inherit}
+.dz-leaf .empty{padding:24px}
+.dz-leaf .offb{margin:0 16px}
+.dz-leaf .grid{gap:3px;margin:0 16px}
+.dz-leaf .grid i{display:block;aspect-ratio:1;border-radius:12px;background:linear-gradient(135deg,rgba(120,120,128,.3),rgba(120,120,128,.14))}
+.dz-leaf .sxq{margin:0 16px}
+.dz-leaf .cbseg{display:inline-flex}
+.dz-leaf .imb{max-width:80%}
+.dz-leaf .pbar{position:relative;display:inline-flex}
+.dz-List>.dz-leaf{display:block}
+.dz-Placeholder{display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;min-width:120px;padding:10px 14px;border-radius:var(--r-card,22px);border:1.5px dashed rgba(120,120,128,.7);color:var(--ink2);font-size:14px;line-height:1.35;text-align:center;background:rgba(120,120,128,.06)}
+.dz-Placeholder[data-size=l]{min-height:120px;align-self:stretch;margin:0 16px}
+.dz-Placeholder[data-size=s]{min-height:44px;min-width:44px}
+.dz-slot{align-self:stretch;flex:1;min-height:44px;min-width:60px;margin:6px;border-radius:12px;border:1.5px dashed rgba(120,120,128,.4);display:grid;place-items:center;color:var(--ink2);font-size:12.5px;pointer-events:none}
+/* ---- 编辑标记 ---- */
+.dz-frame [data-n]{cursor:default}
+.dz-frame [data-n].dz-on{z-index:1}
+/* 第一期把手只是示意、不能拖：不接点击，免得盖住被选中的块，玻璃取色把白把手当成背景、把块的字翻成深色 */
+#dzApp .dq-sel-h{pointer-events:none}
+/* 选中框只描块自己的边、不往外发光，免得压到紧挨着的标题、状态栏（产品决定 走查：选中不压画面内容） */
+#dzApp .dq-sel{box-shadow:none}
+/* 「下面还有」：栏里下面还有内容时底边 44px 淡出（data-more 由 designer.js 的 moreHint 按滚动位置标） */
+#dzApp [data-more]{-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 44px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 44px),transparent)}
+.dz-frame [data-n].drop{outline:2px dashed var(--accent);outline-offset:-2px;background:color-mix(in srgb,var(--accent) 8%,transparent)}
+.dz-frame [data-n].drag{opacity:.35}
+.dz-frame [data-n].flash{animation:dzflash 1.2s ease-out}
+@keyframes dzflash{0%{box-shadow:0 0 0 3px var(--accent),0 0 0 9px color-mix(in srgb,var(--accent) 28%,transparent)}100%{box-shadow:0 0 0 3px transparent}}
+.dz-note{position:absolute;right:-6px;top:-8px;z-index:3;min-width:20px;height:20px;border-radius:10px;background:#c9770a;color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center;pointer-events:none}
+.dz-ins{position:absolute;z-index:20;background:var(--accent);border-radius:2px;pointer-events:none}
+.dz-ghost{position:fixed;z-index:9999;pointer-events:none;padding:8px 14px;border-radius:999px;background:var(--accent);color:#fff;font-size:14px;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.25);transform:translate(-50%,-140%)}
+/* ---- 面板（改属性、批注、改动清单）用现成的 .glass.sheet ---- */
+.dzsh .grp{margin:0 16px 12px}
+/* T-156 G：新建原型面板里的产品分段——和列表同宽、三段平分 */
+.dzsh header+.grp{margin-top:10px}
+.dzsh .cbseg{width:calc(100% - 32px);margin:0 16px 12px}
+.dzsh .cbseg button{flex:1;justify-content:center}
+.dzsh .dz-h{margin:6px 22px 6px;font-size:13px;font-weight:600;color:var(--ink2)}
+.dzsh .li.sxin input{text-align:right}
+.dzsh .dz-ch{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;padding:6px 0}
+.dzsh .dz-ch button{min-height:44px;min-width:44px;padding:0 12px;border-radius:999px;background:rgba(120,120,128,.14);font-size:14px}
+.dzsh .dz-ch button[aria-checked=true]{background:var(--accent);color:#fff}
+.dzsh .dz-ch.ic button{width:44px;height:44px;padding:0;display:grid;place-items:center}
+.dzsh .dz-ch.ic svg{width:19px;height:19px}
+.dzsh .dz-ops{margin:0 16px 12px;padding:0 0 0 20px;font-size:15px;line-height:1.55}
+.dzsh .dz-ops li{margin:0 0 6px}
+.dzsh .dz-ops li.fail{color:#c9770a}
+.dzsh textarea{display:block;width:calc(100% - 32px);margin:0 16px 12px;min-height:76px;box-sizing:border-box;border:0;border-radius:var(--r-card,22px);padding:12px 16px;background:rgba(120,120,128,.12);font:inherit;font-size:16px;color:var(--ink);outline:0;resize:none}
+.dzsh .svbt{display:flex;gap:8px;margin:0 16px}
+.dzsh .svbt .cbb{flex:1}
+.dzmsg{white-space:pre-wrap}
+
+.dz-leaf .grid{grid-template-columns:repeat(3,1fr)}
+@container dzf (min-width:600px){.dz-leaf .grid{grid-template-columns:repeat(5,1fr)}}
+.dz-leaf .cap.txt{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.dz-leaf .cap.txt svg{width:18px;height:18px;flex:none}
+.dz-ScrollView>.dz-n{flex-shrink:0}
+.dz-ScrollView:not([data-axis=horizontal])>.dz-Placeholder,.dz-nvc>.dz-Placeholder{margin:0 16px}
+.dz-nvc>.dz-wide,.dz-nvc>.dz-List,.dz-nvc>.dz-Grid,.dz-nvc>.dz-HStack:has(>.dz-Spacer),.dz-Tab>.dz-wide,.dz-Detail>.dz-wide,.dz-shc>.dz-wide,.dz-shc>.dz-List,.dz-Sidebar>.dz-n{align-self:stretch}
+.dz-wide>.dz-note,.dz-List>.dz-n>.dz-note{right:8px;top:2px}
+.dz-frame[data-dev=duo] .dz-page{padding-top:14px}
+.dz-frame[data-dev=duo] .dz-Toolbar .cap.txt{max-width:76px;padding:0 8px;font-size:12px;overflow:hidden}
+.dz-frame[data-dev=duo] .dz-Toolbar .cap.txt:has(svg){width:50px;height:50px;padding:0;border-radius:50%;font-size:0;gap:0;justify-content:center}
+.dz-pal .li .sxt{display:flex;flex-direction:column;gap:1px;white-space:normal}
+.dz-pal .li .sxt b{font-weight:500;font-size:15px;line-height:1.2}
+.dz-pal .li .sxt b{overflow-wrap:anywhere}
+
+
+/* 形状法则（设计规范第 0 节）：控件一律胶囊，容器只用四档圆角变量；现有代码里的小圆角是偏差，这里不照抄 */
+.dz-pal .sxq,.dz-leaf .sxq{border-radius:999px;height:44px}
+.dz-pal .grp,.dzsh .grp,.dz-leaf .grp{border-radius:var(--r-card,22px)}
+.dz-leaf .offb{border-radius:var(--r-card,22px)}
+.dz-pal .li{border-radius:0}
+/* 设计器里没有专门画法的 Kit 组件：素材库活样例原样放进来，或「图标＋名字」块 */
+.dz-leaf .dz-kit{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;max-width:100%}
+.dz-kitchip{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;font-size:15px;color:var(--ink2)}
+.dz-kitchip svg{width:18px;height:18px;flex:none}
+
+.dzsh .dz-swift{margin:0 16px 16px;padding:0;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text;font-size:14px}
+.dzsh .svbt:has([data-dzswift]){margin-bottom:12px}
+
+/* ---- T-156 返工：检查放哪（属性永远在最前，警告只占一行摘要）、提交后顶部一句、手机满屏不画外框 ---- */
+.dq-insp-warn[data-dzrow=sum],.dq-insp-warn[data-dzrow=own]{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;box-sizing:border-box;padding:0 14px;border:0;border-radius:999px;background:rgba(255,59,48,.1);color:var(--red-ink,#d70015);font:inherit;font-size:15px;font-weight:600;text-align:left}
+.dq-insp-warn[data-dzrow=sum]{flex:none;width:calc(100% - 24px);margin:0 12px 4px}
+.dq-insp-warn[data-dzrow=own]{align-self:stretch;margin:-4px 0 0}
+.dq-insp-warn[data-dzrow=sum] svg,.dq-insp-warn[data-dzrow=own] svg{width:16px;height:16px;flex:none}
+.dz-h[data-dzrow=fail]{flex:none;margin:0 12px 6px;padding:10px 14px;border-radius:var(--r-card,22px);background:rgba(120,120,128,.12);color:var(--ink2);font-size:14px;line-height:1.4;overflow-wrap:anywhere}
+.dq-insp-ttl[data-dzrow=wlh]{display:flex;align-items:center;gap:10px;min-height:44px;font-size:16px}
+[data-dzrow=wlh] b{min-width:0;overflow-wrap:anywhere}
+[data-dzrow=wlh] .glass.round{flex:none;width:44px;height:44px;display:grid;place-items:center}
+[data-dzrow=wlh] svg{width:20px;height:20px}
+/* 一条警告三段话：哪里不对（含是哪一块）／怎么改／规范条款（小字）；长字折行，不撑出右栏 */
+.dq-insp-warn[data-dzrow=wr]{height:auto;align-items:flex-start;padding:10px 12px 10px 14px;border-radius:var(--r-card,22px);text-align:left}
+.dq-insp-warn[data-dzrow=wr]>span{display:flex;flex-direction:column;gap:3px;min-width:0;overflow-wrap:anywhere}
+.dq-insp-warn[data-dzrow=wr] b{font-size:15px;font-weight:600}
+.dq-insp-warn[data-dzrow=wr] em{font-style:normal;font-weight:400;font-size:14px;color:var(--ink)}
+.dq-insp-warn[data-dzrow=wr] small{font-size:12px;font-weight:500;opacity:.75}
+.dq-insp-warn[data-dzrow=wr]>svg{margin-top:4px}
+[data-dzrow=banner]{position:absolute;z-index:40;left:50%;top:calc(env(safe-area-inset-top,0px) + 64px);transform:translateX(-50%);max-width:calc(100% - 32px);box-sizing:border-box;padding:10px 18px;font-size:15px;font-weight:600;line-height:1.35;text-align:center;color:var(--ink);pointer-events:none;animation:dzbn .2s ease-out}
+@keyframes dzbn{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){[data-dzrow=banner]{animation:none}}
+/* 窄档设计手机：画面满屏，不画手机外框、状态条、投影 */
+.dz-main:has([data-bare]){overflow:hidden}
+.dz-stage[data-bare]{align-items:stretch;justify-content:stretch}
+[data-bare] .dq-dev-box,[data-bare] .dq-dev{border-radius:0;box-shadow:none}
+[data-bare] .dq-dev-st{display:none}
+/* ui.text-button（素材库文字按钮）：不画底不画框，字色主题色 14px 600；设计器里点按区取 44（素材库写「不小于 32」，检查按 44 判，所以画 44，免得一拖进来就报点按区小） */
+.dz-leaf .cbtxt{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-width:44px;min-height:44px;padding:0 8px;border:0;background:none;color:var(--accent-ink,var(--accent));font-family:inherit;font-size:14px;font-weight:600;line-height:1}
+.dz-leaf .cbtxt svg{width:16px;height:16px;flex:none}
+/* 窄档「更多」菜单行多（选了 Duo 再加三行），放不下就在菜单里滚 */
+#chm[data-k=dzmore]{max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain}
+
+/* ---- 操作模式（试用）：画面里的真界面能滚；跳过页时左上一个返回；全屏试用 ---- */
+.dz-try{flex:1;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain}
+.dz-trybar{flex:none;padding:4px 8px}
+.dz-trybar[hidden]{display:none}
+.dz-full{position:fixed;inset:0;z-index:70;display:flex;flex-direction:column;background:var(--page);color:var(--ink);padding-top:env(safe-area-inset-top,0px)}
+.dz-full .dz-trybar{padding:8px 12px}
+.dz-fullbd{flex:1;min-height:0;display:flex;flex-direction:column}
+.dz-try .grid,.dz-full .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;margin:0 16px;flex:1 1 0;min-width:0}
+.dz-try .grid i,.dz-full .grid i{display:block;aspect-ratio:1;border-radius:12px;background:linear-gradient(135deg,rgba(120,120,128,.3),rgba(120,120,128,.14))}
+@container dzf (min-width:600px){.dz-try .grid{grid-template-columns:repeat(5,1fr)}}
+@media (min-width:600px){.dz-full .grid{grid-template-columns:repeat(5,1fr)}}

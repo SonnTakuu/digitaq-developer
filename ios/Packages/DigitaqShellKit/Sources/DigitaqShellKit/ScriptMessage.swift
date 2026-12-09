@@ -13,7 +13,7 @@ public struct ScriptMessage {
         guard message.frameInfo.isMainFrame else { return nil }
         let origin = message.frameInfo.securityOrigin
         let port: Int? = origin.port == 0 ? nil : origin.port
-        guard origin.protocol == "nweb-offline" || isAppOrigin(origin.protocol, origin.host, port) else { return nil }
+        guard isAppOrigin(origin.protocol, origin.host, port) else { return nil }
         var body = message.body
         if let s = body as? String, let d = s.data(using: .utf8), let o = try? JSONSerialization.jsonObject(with: d) { body = o }
         guard let dict = body as? [String: Any], let type = dict["type"] as? String else { return nil }

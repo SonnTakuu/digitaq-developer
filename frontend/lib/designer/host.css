@@ -1,0 +1,7 @@
+/* T-163／T-156 设计器接到 Developer 页面时对宿主页面的补丁。第一期起设计器铺满对话页（designer.css 的 #dzApp），对话栏由 designer.css 放进右栏，
+   原来「画布｜预览」并排时对宿主的补丁（dzw／dzs／dznar）已不用，删掉。 */
+/* 设计器的面板（批注、改动清单）有输入框：面板写 data-c="Sheet"，底边让开键盘由素材库的 Sheet 容器管（T-408 迁底座；原来这里自己读键盘高度算，
+   Duo 外屏这种矮屏上「加上这条批注」不被键盘挡住）。超高在面板里滚照旧。 */
+.dzshw .sheet{overflow-y:auto}
+/* 宽档（≥ 中档）没开键盘时仍是居中的对话框：容器默认贴底，这里只把位置还原成原来的居中；开着键盘时留给容器贴底让键盘 */
+html:is(.tier-m,.tier-w):not(.imkb) .dzshw .sheet[data-c=Sheet]{top:50%;bottom:auto;height:auto;max-height:calc(100% - 24px);padding-bottom:16px;border-radius:var(--r-sheet,30px);transform:translate(-50%,-50%)}

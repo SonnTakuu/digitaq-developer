@@ -1,0 +1,185 @@
+{
+  "id": "calendar",
+  "version": "0.0.0-unreleased",
+  "needs": [
+    "host.db",
+    "host.session",
+    "host.store",
+    "host.now",
+    "host.log",
+    "host.events",
+    "host.family"
+  ],
+  "note": "日历：日历实体与对家人的可见度、家族共享日历、重复规则展开与按次改删、多个提醒与出发提醒、日程附件、邀请家人与回复、忙闲与共同空档、订阅外部 .ics、节假日。表 events（宿主建，本模块补列：ensureEventSchema）、sora_calendars／_prefs／_alias、sora_event_alarms／_attachments／_attendees、sora_cal_subscriptions／_sub_events、sora_holidays／_sources／_prefs；迁移对象 CALENDAR(1050)／SUBSCRIBE(1111)／HOLIDAYS(1112)／INVITES(1113) 原样导出，由宿主排进自己的迁移列表。host.events＝宿主日程存储（Sora：store 的 list/get/create/update/deleteEvent）；host.family＝家人关系（Sora：sharing.isMember/members）。GET/POST/PATCH/DELETE /api/sora/events 的路由在 Sora 外壳里，读出经本模块 installEventExt 包上扩展字段。version 由合成片 X2-S 定。",
+  "mount": {
+    "sora": "/api/sora"
+  },
+  "data": {
+    "calendar.calendars": {
+      "read": "GET /api/sora/calendars",
+      "shape": {
+        "obj": {
+          "mine": "list",
+          "family": "list",
+          "people": "list",
+          "isMember": "bool",
+          "colors": "list"
+        }
+      },
+      "perm": "login"
+    },
+    "calendar.events": {
+      "read": "GET /api/sora/events",
+      "params": {
+        "from": {
+          "type": "date"
+        },
+        "to": {
+          "type": "date"
+        },
+        "tz": {
+          "type": "text"
+        }
+      },
+      "pick": "items",
+      "shape": {
+        "list": {
+          "id": "id",
+          "instance_id": "text",
+          "title": "text",
+          "start_at": "datetime",
+          "end_at": "datetime",
+          "all_day": "bool",
+          "calendar_id": "id",
+          "location": "text",
+          "recurring": "bool"
+        }
+      },
+      "perm": "login"
+    },
+    "calendar.feed": {
+      "read": "GET /api/sora/calendars/feed",
+      "params": {
+        "from": {
+          "type": "date"
+        },
+        "to": {
+          "type": "date"
+        }
+      },
+      "pick": "items",
+      "perm": "login",
+      "auto": true
+    },
+    "calendar.holidays": {
+      "read": "GET /api/sora/holidays",
+      "params": {
+        "from": {
+          "type": "date"
+        },
+        "to": {
+          "type": "date"
+        }
+      },
+      "pick": "items",
+      "perm": "login",
+      "auto": true
+    },
+    "calendar.busy.free": {
+      "read": "GET /api/sora/busy/free",
+      "params": {
+        "users": {
+          "type": "text"
+        },
+        "minutes": {
+          "type": "count"
+        },
+        "date": {
+          "type": "date"
+        },
+        "days": {
+          "type": "count"
+        }
+      },
+      "pick": "slots",
+      "shape": {
+        "list": {
+          "start": "datetime",
+          "end": "datetime",
+          "gapEnd": "datetime"
+        }
+      },
+      "perm": "login"
+    }
+  },
+  "actions": {
+    "calendar.events.create": {
+      "call": "POST /api/sora/events",
+      "params": {
+        "title": {
+          "type": "text",
+          "required": true,
+          "max": 2000
+        },
+        "start_at": {
+          "type": "datetime",
+          "required": true
+        },
+        "end_at": {
+          "type": "datetime"
+        },
+        "all_day": {
+          "type": "bool"
+        },
+        "calendar_id": {
+          "type": "id"
+        }
+      },
+      "touches": [
+        "calendar.events",
+        "calendar.feed"
+      ],
+      "perm": "login"
+    },
+    "calendar.invites.reply": {
+      "call": "PUT /api/sora/invites/event/:id/reply",
+      "params": {
+        "id": {
+          "type": "id",
+          "required": true
+        },
+        "status": {
+          "type": "enum",
+          "values": [
+            "yes",
+            "no",
+            "maybe"
+          ],
+          "required": true
+        }
+      },
+      "touches": [
+        "calendar.events"
+      ],
+      "perm": "login"
+    },
+    "calendar.calendars.hidden.set": {
+      "call": "PUT /api/sora/calendars/:id/hidden",
+      "params": {
+        "id": {
+          "type": "id",
+          "required": true
+        },
+        "hidden": {
+          "type": "bool",
+          "required": true
+        }
+      },
+      "touches": [
+        "calendar.calendars",
+        "calendar.events"
+      ],
+      "perm": "login"
+    }
+  }
+}

@@ -1,0 +1,113 @@
+{
+ "_about": "品牌用语单一来源（正本 design/品牌用语.md）。terms 是所有 App 的中性缺省；各系列自己的叫法只放在 instances.<实例> 里，实例用 tools/brand_terms.py sync --instance <名> 取入，实例条目盖在缺省上；不写 instance 取缺省，不替用户起名。en、ja 为 null 的条目回落到 zh。",
+ "version": "2.0.0",
+ "instance": "developer",
+ "terms": {
+  "family": {
+   "zh": "团队",
+   "en": "Team",
+   "ja": "チーム"
+  },
+  "familyMark": {
+   "zh": "团队",
+   "en": "Team",
+   "ja": "チーム"
+  },
+  "logoText": {
+   "zh": "团队",
+   "en": "Team",
+   "ja": "チーム"
+  },
+  "pass": {
+   "zh": "账号",
+   "en": "Account",
+   "ja": "アカウント"
+  },
+  "app.home": {
+   "zh": "主页",
+   "en": "Home",
+   "ja": "ホーム"
+  },
+  "app.sdgs": {
+   "zh": "目标",
+   "en": "Goals",
+   "ja": "ゴール"
+  },
+  "app.sdgsFull": {
+   "zh": "目标",
+   "en": "Goals",
+   "ja": "ゴール"
+  },
+  "assistant": {
+   "zh": "助理",
+   "en": "Assistant",
+   "ja": "アシスタント"
+  },
+  "assistantFull": {
+   "zh": "助理",
+   "en": "Assistant",
+   "ja": "アシスタント"
+  },
+  "login.ask": {
+   "zh": "已有宇点令牌？",
+   "en": null,
+   "ja": null
+  },
+  "login.go": {
+   "zh": "用宇点令牌 确认身份",
+   "en": null,
+   "ja": null
+  },
+  "signup": {
+   "zh": "注册账号",
+   "en": "Sign up",
+   "ja": "アカウントを作成"
+  },
+  "signout": {
+   "zh": "退出登录",
+   "en": null,
+   "ja": null
+  },
+  "members": {
+   "zh": "成员",
+   "en": "Members",
+   "ja": "メンバー"
+  },
+  "admin": {
+   "zh": "管理员",
+   "en": null,
+   "ja": null
+  },
+  "photos": {
+   "zh": "照片",
+   "en": null,
+   "ja": null
+  },
+  "album": {
+   "zh": "相册",
+   "en": null,
+   "ja": null
+  },
+  "videos": {
+   "zh": "视频",
+   "en": null,
+   "ja": null
+  },
+  "chat": {
+   "zh": "聊天",
+   "en": null,
+   "ja": null
+  },
+  "post": {
+   "zh": "动态",
+   "en": "Post",
+   "ja": "投稿"
+  },
+  "postCompose": {
+   "zh": "发动态",
+   "en": "New post",
+   "ja": "投稿する"
+  }
+ },
+ "_source": "digitaq-kit ca3a2763bf08c03daaf4b636cc5c214070146653 web/brand-terms.json（tools/brand_terms.py sync 生成，不要手改）"
+}

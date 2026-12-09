@@ -10,7 +10,8 @@ test('PM ideas convert transactionally, reach and lanes are validated, and secre
     const idea = writer.idea(null, { title: '灵感', text: '以后做', said: ['原话'] }, true).idea;
     const result = store.tx(() => writer.convert(idea.id, { tickets: [{ project: 'nweb', title: '工单' }] }));
     assert.equal(result.idea.state, 'converted');
-    assert.deepEqual(result.tickets[0].said, ['原话']);
+    assert.equal(result.tickets[0].source, 'unknown');
+    assert.deepEqual(result.tickets[0].said, []);
     assert.equal(result.tickets[0].fromIdea, idea.id);
     assert.throws(() => writer.convert(idea.id, { tickets: [] }), (error) => error.code === 'bad_transition');
     const ticketId = result.tickets[0].id;

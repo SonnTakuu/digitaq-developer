@@ -1,0 +1,42 @@
+{
+  "id": "glasses",
+  "version": "0.6.0",
+  "needs": [
+    "host.session",
+    "host.config",
+    "host.now"
+  ],
+  "note": "眼镜（Rokid）配对与探针，glassesRoutes(deps)。路径相对挂载点。Sora／Developer 换用 core 的写法之前，同一组接口由各自 shell 模块描述。",
+  "mount": {
+    "sora": "/api/glasses",
+    "developer": "/api/glasses"
+  },
+  "data": {
+    "glasses.probe": {
+      "read": "GET /probe",
+      "auto": true
+    },
+    "glasses.probe.recent": {
+      "read": "GET /probe/recent",
+      "auto": true
+    }
+  },
+  "actions": {
+    "glasses.pair.start": {
+      "call": "POST /pair",
+      "auto": true
+    },
+    "glasses.pair.approve": {
+      "call": "POST /pair/approve",
+      "auto": true
+    },
+    "glasses.pair.poll": {
+      "call": "POST /pair/poll",
+      "auto": true
+    },
+    "glasses.probe.create": {
+      "call": "POST /probe",
+      "auto": true
+    }
+  }
+}

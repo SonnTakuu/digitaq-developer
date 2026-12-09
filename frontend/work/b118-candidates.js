@@ -150,6 +150,7 @@ function t056ArmExpiry() {
   }, delay);
 }
 async function t056Load(force) {
+  if (BUILDCH.bundleId === 'digitaq-developer' && prodBoardOnly()) return;
   const uid = t056Uid(), epoch = T056.epoch;
   if (!uid || (!t056Feed() && !CP)) return;
   if (!force && T056.loaded) return;
@@ -530,6 +531,7 @@ function candidateSettingsRows() {
 const candidateSettingsBase = sxmk;
 sxmk = function() {
   const result = candidateSettingsBase.apply(this, arguments);
+  if (BUILDCH.bundleId === 'digitaq-developer' && prodBoardOnly()) return result;
   const panel = SXP?.notif;
   if (!panel) return result;
   panel.g.unshift({t056: true, t: t('t056.group'), r: candidateSettingsRows()});
@@ -567,7 +569,7 @@ function t056PushRefresh() {
   if (t056Native() && API.live && CFPUSH.st?.token) cfPushReg(CFPUSH.st, true)
 }
 async function t056Register(key, body) {
-  if (t056Native()) {
+  if (!(BUILDCH.bundleId === 'digitaq-developer' && prodBoardOnly()) && t056Native()) {
     try {
       body.soraEnabled = (await t056NotifGet()).sora;
     } catch {

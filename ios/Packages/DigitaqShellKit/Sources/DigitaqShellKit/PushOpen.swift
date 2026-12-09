@@ -1,40 +1,79 @@
-// DigitaqShellKit: shared notification-open routing.
+// DigitaqShellKit: notification routing never replaces an existing document.
 import UIKit
 import WebKit
 
-/// 点通知后打开哪一页（WebViewController 调用）。
-///
-/// 规则：
-/// 1. 通知里的 url 是后端给的站内路径（例如 `/chat/list?collab=card&card=C-12&ticket=T-3`）。
-/// 2. 拼到 App **当前配置的服务器**（模拟器 Debug 构建里是 `-NWEBDevOrigin` 的本机测试后端）上，
-///    拼完协议 / 主机 / 端口必须和它一致，且通过外壳自己的白名单（ShellConfig.isAllowed）——通知不能把人带到外部网址。
-/// 3. 当前页面就在这个服务器上、且网页提供了 `window.NWEB_PUSH_ROUTE(path)`（返回值不是 false）→ 交给网页在单页内跳转；
-///    否则整页加载这个地址。
-/// 4. 冷启动（页面还没开始加载）→ 由 PushCenter 存着，WebViewController 第一次加载时用它代替首页。
+@MainActor
 public enum PushOpen {
-    /// 返回 true＝已处理（包括「地址不合规，丢弃」——不再留着重试）。
-    @MainActor
-    public static func open(path: String, webView: WKWebView, base: URL, isAllowed: (URL) -> Bool) -> Bool {
+    public enum Result { case accepted, waiting, refused }
+
+    // Native pending owns notification collaboration links, including a long login.
+    // Keep the target in the first HTTP request, but prevent the webpage's timed
+    // cold-link consumer from racing NWEB_PUSH_ROUTE or expiring it after 45s.
+    public static let initialRouteScript = """
+    (function(){var q=new URLSearchParams(location.search),m=q.get('collab');
+      if(m!=='card'&&m!=='cards')return;
+      ['collab','card','ticket'].forEach(function(k){q.delete(k)});
+      var s=q.toString();history.replaceState(history.state,'',location.pathname+(s?'?'+s:'')+location.hash);
+    })();
+    """
+
+    /// A page accepting the route is not a receipt that the target is visible.
+    /// Exactly one bounded retry; callers retain pending until this callback.
+    public static func open(path: String, webView: WKWebView, base: URL,
+                            isAllowed: (URL) -> Bool, isCurrent: @escaping () -> Bool,
+                            completion: @escaping (Result) -> Void) -> Bool {
         guard let target = PushRules.target(path: path, base: base), isAllowed(target) else {
-            NSLog("[NWEB push] refused url %@ (not a path on %@)", path, base.absoluteString)
+            completion(.refused)
             return true
         }
-        let json = ShellJSON.encode([path])
-        let js = "(function(p){if(typeof window.NWEB_PUSH_ROUTE==='function'){try{return window.NWEB_PUSH_ROUTE(p)!==false}catch(e){}}return false})((\(json))[0])"
-        let cur = webView.url
-        if cur?.scheme == base.scheme, cur?.host == base.host, cur?.port == base.port, !webView.isLoading {
-            webView.evaluateJavaScript(js) { r, _ in
-                if (r as? Bool) == true {
-                    NSLog("[NWEB push] handed to page NWEB_PUSH_ROUTE %@", path)
-                } else {
-                    NSLog("[NWEB push] page has no NWEB_PUSH_ROUTE; full load %@", target.absoluteString)
-                    webView.load(URLRequest(url: target))
-                }
-            }
-        } else {
-            NSLog("[NWEB push] full load %@", target.absoluteString)
-            webView.load(URLRequest(url: target))
-        }
+        guard sameOrigin(webView.url, base), !webView.isLoading else { return false }
+        attempt(path: path, webView: webView, base: base, retry: true, isCurrent: isCurrent, completion: completion)
         return true
     }
+
+    public static func sameOrigin(_ url: URL?, _ base: URL) -> Bool {
+        url?.scheme == base.scheme && url?.host == base.host && url?.port == base.port
+    }
+
+    private static func attempt(path: String, webView: WKWebView, base: URL, retry: Bool,
+                                isCurrent: @escaping () -> Bool, completion: @escaping (Result) -> Void) {
+        guard isCurrent() else { return }
+        guard sameOrigin(webView.url, base), !webView.isLoading else { completion(.waiting); return }
+        let json = ShellJSON.encode([path])
+        // Both pages (Developer, NWEB): meU() is empty until login finishes.
+        let js = """
+        (function(p){
+          if(typeof meU==='function' && !meU())return 'auth';
+          if(typeof window.NWEB_PUSH_ROUTE!=='function')return 'missing';
+          try{return window.NWEB_PUSH_ROUTE(p)!==false?'accepted':'rejected'}catch(e){return 'error'}
+        })((\(json))[0])
+        """
+        webView.evaluateJavaScript(js) { result, error in
+            guard isCurrent() else { return }
+            let value = error == nil ? (result as? String ?? "error") : "error"
+            PushTrace.record("route_\(value)", loading: webView.isLoading)
+            if value == "accepted" { completion(.accepted) }
+            else if value == "auth" { completion(.waiting) }
+            else if retry {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                    attempt(path: path, webView: webView, base: base, retry: false, isCurrent: isCurrent, completion: completion)
+                }
+            } else { completion(.refused) }
+        }
+    }
+}
+
+/// Local, bounded, metadata-only history; previous process tail survives launch.
+@MainActor
+public enum PushTrace {
+    public static let launch = UUID().uuidString
+    private static let key = "NWEBPushTrace"
+    public static func record(_ reason: String, loading: Bool = false) {
+        var rows = UserDefaults.standard.stringArray(forKey: key) ?? []
+        let row = "launch=\(launch) t=\(Int(ProcessInfo.processInfo.systemUptime * 1000)) \(reason) isLoading=\(loading)"
+        rows.append(row)
+        UserDefaults.standard.set(Array(rows.suffix(80)), forKey: key)
+        NSLog("[push-route] %@", row)
+    }
+    public static var rows: [String] { UserDefaults.standard.stringArray(forKey: key) ?? [] }
 }

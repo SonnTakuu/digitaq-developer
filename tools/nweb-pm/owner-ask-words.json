@@ -1,0 +1,4 @@
+{
+  "_说明": "T-379（12-03）：发给产品负责人的话里出现「请他做事」的说法却没挂卡，发话命令（say / msg post / sv say）拦下（owner_ask_needs_card）。只看正文里有没有下面这些词（子串匹配），不调模型。挂卡＝带了 --card，或带了 --ticket 且该工单此刻有待他回的卡。误拦用 --no-card-ok \"理由\" 放行，会记一行到 kit-staging/handover/_logs/owner-ask-card-gate.jsonl。每日清单 kit-staging/tools/lean/no_card_daily.py 读同一份。改词表直接改本文件，改后跑 tests/test_owner_ask_needs_card.py。",
+  "请他做事词": ["请你看一下", "请你看一眼", "看一眼", "等你回", "等你答复", "你定一下", "请你定", "请你确认", "请你点", "请你回", "需要你", "麻烦你", "你来决定"]
+}

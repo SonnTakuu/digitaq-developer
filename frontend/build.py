@@ -1,8 +1,13 @@
-import base64
+import base64, hashlib, subprocess
 import html as html_lib
 import io
 import re, json, os
 from pathlib import Path
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import kit_fetch
+import pages_inline
 
 
 feature_schema = Path(__file__).resolve().parent / "deployment-schema.json"
@@ -12,16 +17,21 @@ FEATURE_DEFAULTS = {
 COLOR_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
 BRANDED_BUILD = bool(os.environ.get("NWEB_BRAND", "").strip())
 FRONTEND_VERSION = (Path(__file__).resolve().parent / "VERSION").read_text(encoding="utf-8").strip() or "0.0.0"
+# 素材库组件与样式不在本仓库：按 frontend/kit/KIT_PIN 的固定版本从 digitaq-kit 取到 frontend/.kit（不进 git），下面一律读 .kit
+try:
+    KIT_TAG, KIT_SHA = kit_fetch.materialize()
+except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
+    raise SystemExit(f"素材库固定版本取出失败：{error}")
 NEUTRAL_BRAND = {
     "name": "NWEB",
     "shortName": "NWEB",
     "themeColor": "#0A84FF",
     "loginText": "",
-    "bundleId": "com.nweb.app",
+    "bundleId": "",
     "version": FRONTEND_VERSION,
     "buildNumber": "0",
-    "serverUrl": "https://nweb.invalid",
-    "pushTopic": "com.nweb.app",
+    "serverUrl": "",
+    "pushTopic": "",
     "features": dict(FEATURE_DEFAULTS),
 }
 
@@ -53,13 +63,15 @@ def load_brand():
         raise FileNotFoundError("NWEB_BRAND must point to a brand directory containing brand.json")
     brand_dir = path.parent.resolve()
     brand = json.loads(path.read_text(encoding="utf-8"))
-    required = ("name", "bundleId", "version", "buildNumber", "serverUrl", "pushTopic", "icon", "features")
+    required = ("name", "bundleId", "version", "buildNumber", "icon", "features")
     missing = [key for key in required if key not in brand]
     if missing:
         raise ValueError("brand.json missing: " + ", ".join(missing))
-    for key in ("name", "bundleId", "version", "buildNumber", "serverUrl", "pushTopic"):
+    for key in ("name", "bundleId", "version", "buildNumber"):
         if not isinstance(brand[key], str) or not brand[key].strip():
             raise ValueError("brand.json " + key + " must be a non-empty string")
+    for key in ("serverUrl", "pushTopic"):   # 可选：没用到就不写，不填样板值
+        brand[key] = str(brand.get(key, "") or "").strip()
     for key, default in (("shortName", brand["name"]), ("themeColor", NEUTRAL_BRAND["themeColor"]), ("loginText", "")):
         value = brand.get(key, default)
         if not isinstance(value, str):
@@ -168,10 +180,11 @@ import json
 # ---- 通道：NWEB_CHANNEL=release|dev|canary|proto，默认 release ----
 CH=os.environ.get("NWEB_CHANNEL","release").strip().lower() or "release"
 assert CH in ("release","dev","canary","proto"),"NWEB_CHANNEL 只能是 release / dev / canary / proto，收到："+CH
-TAG={"release":"","dev":"Dev","canary":"Canary","proto":"Proto"}[CH]
+TAG={"release":"","dev":"Dev","canary":"Test Channel","proto":"Prototype"}[CH]
 APPN=os.environ.get("NWEB_APP_NAME","").strip() or BRAND["name"]       # 应用名；通道后缀照加
 LABEL=APPN+(" "+TAG if TAG else "")
 VER=os.environ.get("NWEB_VERSION","").strip() or str(BRAND["version"])
+if not re.fullmatch(r"\d+\.\d+\.\d+", VER): raise SystemExit("版本号 %r 不是三位 X.Y.Z，不猜，退出" % VER)
 MANID=os.environ.get("NWEB_MANIFEST_ID","").strip() or "/"+BRAND["bundleId"] # manifest 的 id；各品牌要互不相同
 SHORTN=os.environ.get("NWEB_SHORT_NAME","").strip() or BRAND["shortName"]  # 主屏幕短名字（manifest short_name、apple-mobile-web-app-title）
 OUTN=os.environ.get("NWEB_OUT_NAME","").strip()                     # 设了就只出 out/web-<名字>/，不动 out/web、out/nweb.html、out/version.json 等别的产物
@@ -191,12 +204,70 @@ PWAHEAD=('<meta name="apple-mobile-web-app-title" content="%s"><meta name="appli
 for src,dst in (("glass.tpl.html","out/glass.html"),("nweb.tpl.html","out/nweb.html")):
     if not os.path.exists(src): continue
     html=open(src).read()
+    if src == "nweb.tpl.html":   # 看板首页：脚本和样式从 pages/board-home.* 原样内联回原位（产物与抽出前逐字节相同）
+        html = pages_inline.inline_pages(html)
+    html=html.replace("/*{{KIT:color.css}}*/",Path(".kit/web/color.css").read_text(encoding="utf-8").removesuffix("\n"))   # token.color（--ink2-ink）：glass 与 nweb 两个模板都内联
     if src == "nweb.tpl.html":
+        marker = "/*{{KIT_COUNT_BADGE_CSS}}*/"
+        assert html.count(marker) == 1, "缺少 Kit 数字角标占位"
+        html = html.replace(marker, Path(".kit/count-badge.css").read_text(encoding="utf-8"))
+        for key, name in (("INPUT_JS", "input-bar.js"), ("VOICE_JS", "voice-live.js"),
+                          ("INPUT_PREVIEW_JS", "preview.js"), ("INPUT_CSS", "input-bar.css"), ("VOICE_CSS", "voice.css")):
+            marker = "/*{{KIT_" + key + "}}*/"
+            assert html.count(marker) == 1, "缺少输入条占位 " + marker
+            html = html.replace(marker, Path(".kit", name).read_text(encoding="utf-8"))
+        marker = "/*{{KIT_STATUS_DOT_CSS}}*/"
+        assert html.count(marker) == 1, "缺少素材库执行状态点占位"
+        html = html.replace(marker, Path(".kit/status-dot.css").read_text(encoding="utf-8"))
+        marker = "/*{{KIT_PROVIDER_ICONS_JS}}*/"
+        assert html.count(marker) == 1, "缺少素材库模型商图标占位"
+        html = html.replace(marker, Path(".kit/provider-icons.js").read_text(encoding="utf-8"))
+        tokens = json.loads(Path("tokens.json").read_text(encoding="utf-8"))
+        # Kit 组件正本（digitaq-kit web/，按 KIT_PIN 取到 .kit/web/）：在原位置内联，先于变量替换
+        html = re.sub(r"/\*\{\{KIT:([a-z0-9-]+\.(?:css|js))\}\}\*/", lambda m: Path(".kit/web", m[1]).read_text(encoding="utf-8").removesuffix("\n"), html)
+
         for ext in ("js", "css"):
             marker = "/*{{CANDIDATE_" + ext.upper() + "}}*/"
             assert html.count(marker) == 1, "缺少候选卡构建占位 " + marker
             with open("work/b118-candidates." + ext, encoding="utf-8") as section:
                 html = html.replace(marker, section.read())
+        # T-371 品牌卡：回复区的品牌表（frontend/lib/brand.css、brand.js）原样内联
+        for ext in ("CSS", "JS"):
+            marker = "/*{{BRAND_" + ext + "}}*/"
+            assert html.count(marker) == 1, "缺少品牌卡占位 " + marker
+            html = html.replace(marker, Path("lib/brand." + ext.lower()).read_text(encoding="utf-8"))
+        # T-163／T-156 原型设计器：素材库七件的样式正本（kit/web/designer-kit.css）、编辑器 designer.js/.css、接线 wire.js，和服务端共用的放置规则 advdoc.cjs（浏览器里是 window.AdvDoc）
+        dz = {"CSS": [".kit/web/color-tokens.css", ".kit/web/designer-kit.css", ".kit/web/dynamic-button.css", ".kit/web/check-circle.css", "lib/designer/designer.css", "lib/designer/host.css"], "JS": ["../modules/board/shared/advdoc.cjs", ".kit/web/dynamic-button.js", "lib/designer/designer.js", "lib/designer/plan.js", "lib/designer/wire.js"]}
+        for ext, files in dz.items():
+            marker = "/*{{DESIGNER_" + ext + "}}*/"
+            assert html.count(marker) == 1, "缺少设计器占位 " + marker
+            body = "\n".join(Path(f).read_text(encoding="utf-8") for f in files)
+            assert "</script" not in body.lower() and "</style" not in body.lower()
+            html = html.replace(marker, body)
+        html = re.sub(r"__TOKEN_([a-z0-9-]+)__", lambda m: tokens[m[1]], html)
+        # T-156 第三期：照设计文档画的页面。design/ 每份先跑同一个 AdvDoc.check（tools/design-build.mjs，有错构建停），通过后连同模块目录内联（积木与模块接口约定 4.2 第 2 条）
+        dsg = subprocess.run(["node", "../tools/design-build.mjs", ".kit/catalog.json"], capture_output=True, text=True)
+        assert dsg.returncode == 0, "设计文档校验没过：\n" + dsg.stderr
+        design = json.loads(dsg.stdout)
+        assert html.count("/*{{DESIGN}}*/{pages:{},app:null,mods:{modules:[]}}") == 1, "缺少设计文档占位 /*{{DESIGN}}*/"
+        html = html.replace("/*{{DESIGN}}*/{pages:{},app:null,mods:{modules:[]}}", script_json(design))
+        # Kit 图标（Lucide 名 → SVG，DQIC）：素材面板用目录条目的 icon；积木接口里图标属性的默认值、素材库画法里写死的、设计器图标面板、设计文档里用到的，都按名字取 package/icons 内联
+        cat = json.load(open(".kit/catalog.json", encoding="utf-8"))["entries"] if os.path.exists(".kit/catalog.json") else []
+        kic = {e["icon"] for e in cat if e.get("icon")}
+        kic |= {s["default"] for e in cat for s in (e.get("api") or {}).get("props", {}).values() if s.get("type") == "icon" and s.get("default")}
+        for m in re.finditer(r"(?:x\.icon\(|icon: )'([a-z0-9-]+)'|p\.icon \|\| '([a-z0-9-]+)'", Path(".kit/web/render.js").read_text(encoding="utf-8")): kic.add(m[1] or m[2])
+        kic |= set(re.findall(r"'([a-z0-9-]+)'", re.search(r"var ICONS = \[(.*?)\];", Path("lib/designer/designer.js").read_text(encoding="utf-8"))[1]))
+        def walk_icons(n):
+            if isinstance(n, dict):
+                for k, v in n.items():
+                    if k == "icon" and isinstance(v, str): kic.add(v)
+                    else: walk_icons(v)
+            elif isinstance(n, list):
+                for v in n: walk_icons(v)
+        walk_icons([design["pages"], design.get("app")])
+        kic = sorted(n for n in kic if os.path.exists(f"package/icons/{n}.svg"))
+        assert html.count("/*{{KITICONS}}*/{}") == 1, "缺少 Kit 图标占位 /*{{KITICONS}}*/{}"
+        html = html.replace("/*{{KITICONS}}*/{}", script_json({n: ic(n) for n in kic}))
     if src=="nweb.tpl.html":   # b94（PS1）「跟随手机相册」原型：中性包保留代码，品牌或 NWEB_PHONESYNC=1/0 可控制构建开关。关着时 /*B94{*/…/*}B94*/ 之间的代码和样式整段不进页面
         _ps_override=feature_switch("phoneSync", "NWEB_PHONESYNC")
         _ps=("1" if _ps_override else "0") if _ps_override is not None else ("1" if CH=="proto" else "0")
@@ -217,13 +288,21 @@ for src,dst in (("glass.tpl.html","out/glass.html"),("nweb.tpl.html","out/nweb.h
         cm='/*{{CHANNEL}}*/{ch:"dev",name:"NWEB",shortName:"NWEB",tag:"Dev",ver:"",themeColor:"#0A84FF",loginText:"",iconUrl:"/icon.svg",brandLocked:false,features:{}}'
         assert html.count(cm)==1,"模板里找不到通道占位"
         html=html.replace(cm,script_json({"ch":CH,"name":APPN,"shortName":SHORTN,"tag":TAG,"ver":VER,
-            "buildNumber":BRAND["buildNumber"],"bundleId":BRAND["bundleId"],
-            "serverUrl":BRAND["serverUrl"],"pushTopic":BRAND["pushTopic"],"themeColor":BRAND["themeColor"],
+            "buildNumber":BRAND["buildNumber"],**{k:BRAND[k] for k in ("bundleId","serverUrl","pushTopic") if BRAND[k]},"themeColor":BRAND["themeColor"],
             "loginText":BRAND["loginText"],"iconUrl":"/icon.svg","brandLocked":BRANDED_BUILD,"features":FEATURES}))
         assert html.count("<!--{{SPLASH}}-->")==1,"模板里找不到启动画面占位"
         html=html.replace("<!--{{SPLASH}}-->",splash_html())
         assert html.count("<title>NWEB</title>")==1
-        html=html.replace("<title>NWEB</title>","<title>"+html_text(LABEL)+"</title>")
+        html=html.replace("<title>NWEB</title>","<title>"+html_text(LABEL)+'</title><meta name="digitaq-kit" content="'+KIT_TAG+" "+KIT_SHA+'">')
+        # Digitaq Kit 设计基础「形状」四档圆角变量（.kit/shape.css 取自 Kit tokens/shape.css）：原样内联，不另写数值
+        km="/*{{KITSHAPE}}*/"
+        if km in html: html=html.replace(km,open(".kit/shape.css",encoding="utf-8").read())
+        for marker, asset in (("/*{{KIT_BOARD_TAGS_CSS}}*/", "board-tags.css"),
+                              ("/*{{KIT_BOARD_TAG_ICONS}}*/{}", "board-tag-icons.json"),
+                              ("/*{{KIT_BOARD_PENDING_ICON}}*/{}", "board-pending-icon.json"),
+                              ("/*{{KIT_STATUS_ICONS}}*/[]", "status-icons.json")):
+            assert html.count(marker) == 1, marker
+            html = html.replace(marker, Path(".kit", asset).read_text(encoding="utf-8").strip())
         bm="/*{{BUILD}}*/"
         if bm in html: html=html.replace(bm,datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC"))
         # hls.js（Apache-2.0，vendor/hls.light.min.js）：内联成 type="text/plain" 的块，浏览器不解析、不执行；第一次要播 HLS 而浏览器又不能原生播时才执行它。
@@ -243,13 +322,17 @@ for src,dst in (("glass.tpl.html","out/glass.html"),("nweb.tpl.html","out/nweb.h
             b64_=base64.b64encode(gzip.compress((head_+src_).encode(),9,mtime=0)).decode()
             html=html.replace(mk_,b64_); print("  内联",f_,len(src_),"→",len(b64_),"字节（gzip+base64）")
     if src=="nweb.tpl.html":
-        # 所见即所得编辑器（kit/editor，打包产物 editor/dist/nwedit.min.js）：gzip＋base64 内联，打开发布面板时才解开执行
+        # Read from the pinned Kit version (frontend/.kit, see kit_fetch.py).
+        for ext, names in (("css", ("chat-attachments",)), ("js", ("chat-attachments",))):
+            source="\n".join(open(f".kit/{name}.{ext}",encoding="utf-8").read() for name in names)
+            html=replace_once(html, f"/*{{{{CHAT_ATTACHMENT_{ext.upper()}}}}}*/", source)
+        # 所见即所得编辑器：素材库 mod.md-editor 的打包产物（.kit/editor/dist，按 KIT_PIN 取出，不进 git），gzip＋base64 内联，打开发布面板时才解开执行
         pm="/*{{PMJS}}*/"
         assert html.count(pm)==1,"模板里找不到编辑器占位"
         editor_on=feature_switch("editor", "NWEB_EDITOR")
         if editor_on is not False:   # NWEB_EDITOR=0 或 brand.features.editor=false 可关闭
-            pj=open("editor/dist/nwedit.min.js",encoding="utf-8").read(); assert "</script" not in pj.lower()
-            pb=base64.b64encode(gzip.compress(("/*! NWEB editor | ProseMirror (MIT) + markdown-it (MIT) etc., licenses: vendor/nwedit-LICENSES.txt */"+pj).encode(),9,mtime=0)).decode()
+            pj=open(".kit/editor/dist/nwedit.min.js",encoding="utf-8").read(); assert "</script" not in pj.lower()
+            pb=base64.b64encode(gzip.compress(("/*! NWEB editor | ProseMirror (MIT) + markdown-it (MIT) etc., licenses: Digitaq Kit components/md-editor/dist/LICENSES.txt */"+pj).encode(),9,mtime=0)).decode()
             html=html.replace(pm,pb); print("  内联编辑器",len(pj),"→",len(pb),"字节（gzip+base64）")
         else: html=html.replace(pm,"")
         photo_on=feature_switch("photoEdit", "NWEB_PHOTOEDIT")
@@ -259,6 +342,22 @@ for src,dst in (("glass.tpl.html","out/glass.html"),("nweb.tpl.html","out/nweb.h
     if src=="nweb.tpl.html":   # 字号设置：把所有 px 字号（font-size:Npx、font:Npx/Mpx 简写）写成乘 --fz（页面里按设置与系统文字大小算出，默认 1），源码照常写 px
         html=re.sub(r"font-size:(\d+(?:\.\d+)?)px",r"font-size:calc(\1px*var(--fz,1))",html)
         html=re.sub(r"(font:\s*(?:(?:italic|oblique|bold|normal|\d{3})\s+)*)(\d+(?:\.\d+)?)px(?:/(\d+(?:\.\d+)?)px)?(?=[\s,;}/])",lambda m:m.group(1)+"calc(%spx*var(--fz,1))"%m.group(2)+("/calc(%spx*var(--fz,1))"%m.group(3) if m.group(3) else ""),html)
+        # iOS 点字号 <16px 的输入框会整页放大：输入控件（input/textarea/select、可编辑区 .pmed）的字号在任何档位都不低于 16px
+        names=set()   # 模板里挂在 input/textarea/select 标签上的 class/id：只靠它们定样式的规则也要钳制
+        for tg in re.findall(r"<(?:input|textarea|select)\b[^>]*>",html):
+            for a in re.findall(r"class=\\?\"([^\"\\]+)",tg): names|={"."+x for x in a.split()}
+            names|={"#"+a for a in re.findall(r"\bid=\\?\"([\w-]+)\\?\"",tg)}
+        ctl=re.compile(r"(?:^|[\s>+~])(?:input|textarea|select|\.pmed|"+"|".join(re.escape(n) for n in sorted(names) if re.fullmatch(r"[.#][\w-]+",n))+r")(?:[\[.:#][^\s,>+~]*)*\s*$")
+        def ctl_rule(m):
+            sel,body=m.group(1),m.group(2)
+            if sel.strip()=="html.v10chrome .imbox textarea": return m.group(0)  # The native shell handles focus zoom; Safari keeps the clamp.
+            if "/*" in sel.rsplit("*/",1)[-1] or not any(ctl.search(x) for x in sel.split(",")): return m.group(0)
+            if "font-size:" in body: body=re.sub(r"font-size:(?!max\()([^;}]+)",r"font-size:max(16px,\1)",body)
+            elif re.search(r"(?:^|;)\s*font:",body):   # font 简写没有单写字号：取简写里的字号（没有就是继承）
+                sz=re.search(r"font:[^;}]*?(calc\(\d+(?:\.\d+)?px\*var\(--fz,1\)\))",body)
+                body+=";font-size:max(16px,%s)"%(sz.group(1) if sz else "1em")
+            return sel+"{"+body+"}"
+        html=re.sub(r"(?s)(<style[^>]*>)(.*?)(</style>)",lambda s:s.group(1)+re.sub(r"([^{}]+)\{([^{}]*)\}",ctl_rule,s.group(2))+s.group(3),html)
     html=re.sub(r"\{\{i:([a-z0-9-]+)\}\}",lambda m:ic(m.group(1)),html)
     html=re.sub(r"\{\{I:([a-z0-9-]+)\}\}",lambda m:json.dumps(ic(m.group(1))),html)
     if src=="nweb.tpl.html":   # 版本更新提示（b25）：本页的 build 标识 = 页面内容的哈希（占位符替换前算），同一个值写进 version.json
@@ -266,7 +365,7 @@ for src,dst in (("glass.tpl.html","out/glass.html"),("nweb.tpl.html","out/nweb.h
         BID=hashlib.sha256(html.encode()).hexdigest()[:12]
         assert html.count("__NWEB_BUILDID__")==1,"模板里找不到 BUILDID 占位"
         html=html.replace("__NWEB_BUILDID__",BID)
-        VJ=json.dumps({"version":VER,"build":BID,"buildNumber":BRAND["buildNumber"],"bundleId":BRAND["bundleId"],"channel":CH})+"\n"
+        VJ=json.dumps({"version":VER,"build":BID,"buildNumber":BRAND["buildNumber"],**({"bundleId":BRAND["bundleId"]} if BRAND["bundleId"] else {}),"channel":CH,"kit":KIT_TAG,"kitCommit":KIT_SHA})+"\n"
         if CH!="proto" and not OUTN: open("out/version.json","w").write(VJ)   # out/nweb.html（演示联调页）只在非 proto 构建时更新，version.json 跟它一致
         NWEBHTML=html
         if CH=="proto": print("  proto：不改 out/nweb.html（那是演示联调用的）"); continue
@@ -307,11 +406,15 @@ def site(root, html):
     open(os.path.join(root,"manifest.webmanifest"),"w").write(manifest(LABEL,"/",COLORS[1],COLORS[0],MANID,SHORTN or None))
     open(os.path.join(root,"version.json"),"w").write(VJ)   # 版本更新提示：页面 fetch /version.json?t=…（no-store）
     write_brand_assets(root); put_nview(root)
+    if os.path.exists(".kit/catalog.json"): shutil.copyfile(".kit/catalog.json",os.path.join(root,"kit-catalog.json"))   # 素材库页读的 Digitaq Kit 目录快照（tools/kit-sync.py 生成）
+    if os.path.isdir("lib/designer/pages"): shutil.copytree("lib/designer/pages",os.path.join(root,"designer-pages"),dirs_exist_ok=True)   # T-156 G：设计器「从现有页面开始」的静态清单和各页图纸（见 lib/designer/pages/README）
     # Markdown 渲染扩展的按需加载文件（KaTeX、Mermaid、highlight.js），放在 /assets/（后端的保留路径）；第三方许可证放 /licenses/
     shutil.copytree("vendor/md/assets",os.path.join(root,"assets"))
     os.makedirs(os.path.join(root,"licenses"),exist_ok=True)
     for f in sorted(os.listdir("vendor")):
         if f.endswith("LICENSE.txt") or f.endswith("LICENSES.txt"): shutil.copyfile("vendor/"+f,os.path.join(root,"licenses",f))
+    # 编辑器第三方许可原文来自素材库 md-editor（按 KIT_PIN 取出），站点上仍叫 nwedit-LICENSES.txt
+    shutil.copyfile(".kit/editor/dist/LICENSES.txt",os.path.join(root,"licenses","nwedit-LICENSES.txt"))
 if CH=="proto":
     site("out/proto",NWEBHTML)
     sample="out/sample.mp4" if os.path.exists("out/sample.mp4") else "sample.mp4"
@@ -333,3 +436,14 @@ if not OUTN:
     if os.path.isdir("out/assets"): shutil.rmtree("out/assets")
     shutil.copytree("vendor/md/assets","out/assets")   # 演示联调用的 out/nweb.html 也要能按需加载
 for o in outs+[NV]: print(o, sorted(os.listdir(o)))
+# T-420：主题色默认值（品牌 themeColor、--accent 缺省、--thl 八色）必须与 theme-registry.json 一致，改了要显式登记，否则构建失败
+import subprocess
+_chk = Path(__file__).resolve().parent.parent / "tools/theme_registry_check.py"
+if _chk.is_file():
+    if subprocess.run([sys.executable, str(_chk)]).returncode:
+        sys.exit("主题色默认值检查失败：见上（tools/theme_registry_check.py；要改请先在 frontend/theme-registry.json 登记）")
+# T-434：选中文字的动作不许另做「跟着选区摆的浮层」（selectionchange 驱动＋定位在选区旁），要放进系统选中菜单；有就构建失败
+_sel = Path(__file__).resolve().parent.parent / "tools/selection-overlay-check.py"
+if _sel.is_file():
+    if subprocess.run([sys.executable, str(_sel), "--root", str(Path(__file__).resolve().parent)]).returncode:
+        sys.exit("选区浮层检查失败：见上（tools/selection-overlay-check.py；动作放进系统选中菜单，设计规范 §0 第 12 条）")

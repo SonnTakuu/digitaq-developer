@@ -81,7 +81,9 @@ export function createFeedback({ store, writer, files, config, fetch = globalThi
         shots.length ? `截图：${shots.length} 张，见工单附件` : null, crash ? `崩溃摘要：\n${crash}` : null].filter(Boolean).join('\n');
       return store.tx(() => {
         if (store.getState(key)) return null;
-        const { ticket } = writer.ticket(null, { project, type: 'bug', title, said: text ? [text] : [], understanding: [...body].slice(0, 2000).join('') }, true);
+        // T-333: the App the report is about is the watched project (its display name, capped like the field).
+        const app = [...(store.db.prepare('SELECT name FROM nweb_collab_project WHERE id=?').get(project)?.name || project)].slice(0, 40).join('');
+        const { ticket } = writer.ticket(null, { project, type: 'bug', title, source: 'external', app, understanding: [...body].slice(0, 2000).join('') }, true);
         shots.forEach((s, i) => files.put(s.bytes, s.type, `screenshot-${i + 1}.${s.type.split('/')[1]}`, ticket.id));
         store.setState(key, ticket.id);
         store.enqueue({ kind: 'feedback', dedupe: key, ctx: { kind: 'ticket', id: ticket.id }, payload: { feedback: { source: 'testflight', type: kind, project, ticket: ticket.id, from: FROM } } });

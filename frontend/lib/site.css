@@ -7,7 +7,7 @@
   --st:0px;--sb:0px;--sl:0px;--sr:0px;--top:14px;--sw:0px;--rail:0px;
   display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:center;padding:24px}
 .stage.photo{background:linear-gradient(90deg,rgba(255,255,255,.9) 0 2px,transparent 2px) 0 0/33.4% 100%,linear-gradient(0deg,rgba(255,255,255,.9) 0 2px,transparent 2px) 0 0/100% 120px,linear-gradient(125deg,#b3261e,#ff8a00 22%,#ffd54a 34%,#f48fb1 48%,#b3e5fc 58%,#455a64 72%,#263238 82%,#81c784)}
-.stage.dark{background:#16171a;color:#fff}
+.stage.dark{background:#16171a;color:#fff;--red-ink:#ff6961;--green-ink:#30d158;--orange-ink:#ff9f0a}
 .stage.col{flex-direction:column;align-items:stretch}
 .stage.tall{min-height:420px}
 .stage.screen{display:block;padding:0;height:560px}       /* 当一块小屏幕用：里面的 .top/.bar/.side 等绝对定位的部件以它为参照 */

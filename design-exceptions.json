@@ -1,0 +1,6 @@
+{"exceptions": [
+ {"page": "卡片详情·品牌表", "path": "frontend/lib/brand.css", "contains": "width:36px!important;height:36px!important",
+  "differs": "「改决定」圆钮看得见的部分 36（标准 --ctl 44），::after 把点按区扩到 44", "reason": "表格行里放 44 会把每行撑高、挤掉一屏能看的行数（DES t_a67effcb，12-03 定）", "expires": "2027-03-31"},
+ {"page": "卡片详情·品牌表", "path": "frontend/lib/brand.css", "contains": "min-height:36px!important",
+  "differs": "「定这一行」胶囊看得见的部分高 36（标准 --ctl 44），::after 把点按区扩到 44", "reason": "同上", "expires": "2027-03-31"}
+]}

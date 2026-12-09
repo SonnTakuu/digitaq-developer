@@ -1,0 +1,23 @@
+{
+  "id": "push",
+  "version": "0.7.0",
+  "needs": ["host.db", "host.config", "host.settings", "host.now", "host.log"],
+  "note": "Web Push＋APNs 设备登记与投递、语音转写桥。表 nweb_push_sub、nweb_push_apns、nweb_push_apns_upload_slot（迁移号由宿主定：deliveryMigration(n)）。宿主挂 deliveryRoutes 到 /api/push。",
+  "mount": { "sora": "/api/push", "developer": "/api/push" },
+  "data": {
+    "push.devices": {
+      "read": "GET /devices",
+      "pick": "items",
+      "shape": { "list": { "id": "id", "device": "text", "createdAt": "datetime", "lastOkAt": "datetime" } },
+      "perm": "login"
+    }
+  },
+  "actions": {
+    "push.devices.delete": { "call": "DELETE /devices/:id", "params": { "id": { "type": "id", "required": true } }, "touches": ["push.devices"], "perm": "login" },
+    "push.devices.test": { "call": "POST /test", "params": { "testId": { "type": "text", "max": 64 } }, "once": "testId", "perm": "login" },
+    "push.web.subscribe": { "call": "POST /subscribe", "touches": ["push.devices"], "perm": "login", "auto": true },
+    "push.web.unsubscribe": { "call": "POST /unsubscribe", "touches": ["push.devices"], "perm": "login", "auto": true },
+    "push.apns.subscribe": { "call": "POST /apns/subscribe", "touches": ["push.devices"], "perm": "login", "auto": true },
+    "push.apns.unsubscribe": { "call": "POST /apns/unsubscribe", "touches": ["push.devices"], "perm": "login", "auto": true }
+  }
+}

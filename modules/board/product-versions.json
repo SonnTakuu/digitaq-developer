@@ -1,0 +1,8 @@
+[
+  { "id": "developer", "name": "Developer", "url": "https://example.com/version.json", "legacyMax": "0.138.0" },
+  { "id": "tydd", "name": "TYDD", "url": "https://example.com/version.json" },
+  { "id": "mini", "name": "MINI", "url": "https://example.com/version.json" },
+  { "id": "nweb", "name": "NWEB", "url": "https://example.com/version.json" },
+  { "id": "sdk", "name": "SDK", "era": "new", "fileEnv": "NWEB_SDK_VERSION_FILE" },
+  { "id": "sdgs", "name": "SDGs", "era": "new", "fileEnv": "NWEB_SDGS_VERSION_FILE" }
+]

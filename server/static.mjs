@@ -30,11 +30,20 @@ function asset(directory, prefix, fixedName) {
   };
 }
 
-export function mountStatic(app) {
+export function mountStatic(app, registeredNames) {
   const shell = asset('web', '', 'index.html');
   for (const path of ['/', '/chat/', '/chat/list', '/settings']) app.get(path, shell);
   app.get('/sw.js', asset('web', '', 'sw.js'));
-  app.get('/brand/*', asset('brand', '/brand/'));
+  // T-156 第二期：旧的独立预览外壳（NView）撤了，入口只留原型设计器；原来的地址跳过去（带 ?ticket=T-… 就进那张工单的打磨对话）
+  for (const path of ['/nview', '/nview/', '/nview/index.html']) app.get(path, c => {
+    const ticket = c.req.query('ticket');
+    return c.redirect('/?collab=design' + (/^T-\d{3,}$/.test(ticket ?? '') ? `&ticket=${ticket}` : ''), 302);
+  });
+  for (const dir of ['web', 'brand', ...registeredNames.map(name => `modules/${name}/web`)]) {
+    const prefix = '/' + dir + '/';
+    if (dir !== 'brand') app.get(prefix, asset(dir, prefix, 'index.html'));
+    app.get(prefix + '*', asset(dir, prefix));
+  }
   // Path routing for the single-file web client: files at the web root are served as they are,
   // any other page path gets the shell. API paths keep their JSON 404.
   const rootAsset = asset('web', '/');

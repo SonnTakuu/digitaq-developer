@@ -1,0 +1,318 @@
+{
+ "v": 1,
+ "app": "Developer",
+ "page": "board-home",
+ "root": {
+  "id": "dh-page",
+  "t": "NavigationStack",
+  "p": {},
+  "c": [
+   {
+    "id": "dh-top",
+    "t": "Toolbar",
+    "p": {
+     "place": "top"
+    },
+    "c": [
+     {
+      "id": "dh-scope",
+      "t": "ui.capsule",
+      "p": {
+       "text": "全部项目",
+       "icon": "layout-grid",
+       "trail": "chevron-down",
+       "tiers": [
+        "n"
+       ]
+      }
+     },
+     {
+      "id": "dh-spacer",
+      "t": "Spacer"
+     },
+     {
+      "id": "dh-views",
+      "t": "ui.capsule-group",
+      "p": {
+       "tiers": [
+        "m",
+        "w"
+       ],
+       "items": [
+        {
+         "key": "board",
+         "text": "看板",
+         "icon": "layout-grid"
+        },
+        {
+         "key": "cal",
+         "text": "日历",
+         "icon": "calendar"
+        },
+        {
+         "key": "hist",
+         "text": "历史",
+         "icon": "history"
+        },
+        {
+         "key": "list",
+         "text": "清单",
+         "icon": "list-checks"
+        },
+        {
+         "key": "arch",
+         "text": "归档",
+         "icon": "archive"
+        }
+       ]
+      }
+     },
+     {
+      "id": "dh-view",
+      "t": "ui.segment",
+      "p": {
+       "tiers": [
+        "n"
+       ],
+       "look": "menu",
+       "text": "视图",
+       "value": "board",
+       "items": [
+        {
+         "key": "board",
+         "text": "看板",
+         "icon": "layout-grid",
+         "count": 5
+        },
+        {
+         "key": "cal",
+         "text": "日历",
+         "icon": "calendar"
+        },
+        {
+         "key": "hist",
+         "text": "历史",
+         "icon": "history"
+        }
+       ]
+      }
+     },
+     {
+      "id": "dh-settings",
+      "t": "ui.round-button",
+      "p": {
+       "icon": "settings",
+       "text": "设置"
+      }
+     }
+    ]
+   },
+   {
+    "id": "dh-body",
+    "t": "VStack",
+    "p": {
+     "spacing": "s",
+     "pad": "0",
+     "align": "leading",
+     "justify": "top"
+    },
+    "c": [
+     {
+      "id": "dh-states",
+      "t": "ui.segment",
+      "p": {
+       "text": "看板的四列",
+       "value": "wait",
+       "items": [
+        {
+         "key": "idea",
+         "text": "灵感",
+         "icon": "lightbulb",
+         "count": 1
+        },
+        {
+         "key": "run",
+         "text": "进行中",
+         "icon": "list-checks",
+         "count": 2,
+         "dot": true
+        },
+        {
+         "key": "wait",
+         "text": "待处理",
+         "icon": "inbox",
+         "count": 1
+        },
+        {
+         "key": "done",
+         "text": "已结单",
+         "icon": "history",
+         "count": 0
+        }
+       ]
+      }
+     },
+     {
+      "id": "dh-status",
+      "t": "ui.board-status",
+      "p": {
+       "text": "共 3 项工单，已结单 0 项 · 2 个项目 · 演示数据，仅用于界面预览",
+       "items": [
+        {
+         "key": "run",
+         "text": "0",
+         "icon": "list-checks"
+        },
+        {
+         "key": "queue",
+         "text": "0",
+         "icon": "clock"
+        },
+        {
+         "key": "ship",
+         "text": "13:00",
+         "icon": "send"
+        }
+       ]
+      }
+     },
+     {
+      "id": "dh-since",
+      "t": "ui.capsule",
+      "p": {
+       "text": "自你上次看",
+       "after": "chevron-right"
+      }
+     },
+     {
+      "id": "dh-cols",
+      "t": "HStack",
+      "p": {
+       "spacing": "s",
+       "align": "top",
+       "justify": "leading"
+      },
+      "c": [
+       {
+        "id": "dh-col-idea",
+        "t": "ui.ticket-list",
+        "p": {
+         "stage": "idea",
+         "text": "灵感",
+         "count": 1,
+         "note": "你随口说的事先记在这里，不进开发、不着急。空了点开一张，和 PM 聊清楚再做成任务卡。",
+         "items": [
+          {
+           "key": "i1",
+           "text": "共享清单示例",
+           "sub": "把一个小功能拆成可以预览、测试和发布的步骤。"
+          }
+         ]
+        }
+       },
+       {
+        "id": "dh-col-run",
+        "t": "ui.ticket-list",
+        "p": {
+         "stage": "run",
+         "text": "进行中",
+         "count": 2,
+         "items": [
+          {
+           "key": "t1",
+           "id": "T-001",
+           "state": "待 PM 处理",
+           "text": "响应式页面示例",
+           "project": "Example App",
+           "kind": "Feature",
+           "percent": 10,
+           "sub": "原型设计 · 待 PM 处理",
+           "note": "示例页面已准备好，可以预览。",
+           "ago": "1 小时前",
+           "unread": true,
+           "channel": "原型",
+           "noteicon": "package"
+          },
+          {
+           "key": "t2",
+           "id": "T-002",
+           "state": "排队中",
+           "text": "主题设置示例",
+           "project": "Example App",
+           "kind": "Task",
+           "percent": 0,
+           "sub": "排队中",
+           "note": "已收到主题设置示例。",
+           "ago": "2 小时前",
+           "unread": true,
+           "queue": true,
+           "noteicon": "inbox"
+          }
+         ]
+        }
+       },
+       {
+        "id": "dh-col-wait",
+        "t": "ui.ticket-list",
+        "p": {
+         "stage": "wait",
+         "text": "待处理",
+         "count": 1,
+         "current": true,
+         "items": [
+          {
+           "key": "t3",
+           "id": "T-003",
+           "group": "批准放出、结单",
+           "gcount": 1,
+           "hint": "你点头才往外放、才算完成",
+           "wait": "已等待 30 分钟",
+           "state": "待处理",
+           "text": "有空时照下面几步点一遍；顺就点通过，哪步不对在那步写一句。",
+           "sub": "示例应用 2.4.0 已上线：这一版带了什么、去哪看，以及每一项改动分别在哪个页面能看到",
+           "project": "Example App"
+          }
+         ]
+        }
+       },
+       {
+        "id": "dh-col-done",
+        "t": "ui.ticket-list",
+        "p": {
+         "stage": "done",
+         "text": "已结单",
+         "count": 0,
+         "items": []
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "dh-bar",
+    "t": "Toolbar",
+    "p": {
+     "place": "bottom"
+    },
+    "c": [
+     {
+      "id": "dh-input",
+      "t": "ui.input-bar",
+      "p": {
+       "placeholder": "发消息给PM"
+      }
+     },
+     {
+      "id": "dh-chat",
+      "t": "ui.round-button",
+      "p": {
+       "icon": "messages-square",
+       "text": "对话"
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

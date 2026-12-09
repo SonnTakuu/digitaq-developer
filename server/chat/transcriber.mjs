@@ -30,6 +30,8 @@ export function createTranscriber({ cs, stt, readVoice, onResult = () => {}, now
   const queued = new Set();
   const timers = new Map(); // 消息 id → 重试定时器
   let running = null; // 正在转的消息 id
+  let runningAbort = null; // 正在转的那一条的中止器（T-357：外部写回后取消）
+  const superseded = new Set(); // 被外部写回取代、要中止的消息 id
   let stopped = false;
   let idleWaiters = [];
   const logLine = (extra) => log(JSON.stringify({ time: new Date(now()).toISOString(), event: 'chat_stt', ...extra }));
@@ -65,6 +67,8 @@ export function createTranscriber({ cs, stt, readVoice, onResult = () => {}, now
     running = id;
     work(id).catch(() => null).then((retryAt) => {
       running = null;
+      runningAbort = null;
+      superseded.delete(id);
       if (typeof retryAt === 'number' && !stopped) enqueue(id, retryAt); // 等着重试：定时器到点再排到队尾
       if (!stopped) setImmediate(pump);
       settleIdle();
@@ -84,10 +88,16 @@ export function createTranscriber({ cs, stt, readVoice, onResult = () => {}, now
     const attempt = row.stt_attempts + 1;
     const started = now();
     let res;
+    const ac = new AbortController();
+    runningAbort = ac;
     try {
-      res = await stt.transcribe({ bytes: voice.bytes, mime: voice.mime });
+      res = await stt.transcribe({ bytes: voice.bytes, mime: voice.mime, signal: ac.signal });
     } catch (err) {
       if (stopped) return; // 关闭中：不改状态，下次启动按 pending 续跑
+      if (superseded.delete(id)) { // T-357：收件这一环已写回转写，这一次中止，不改状态
+        logLine({ messageId: row.uid, attempt, ok: false, status: null, ms: now() - started, reason: 'stt_superseded' });
+        return null;
+      }
       const code = err instanceof SttError ? err.code : 'stt_error';
       const retryable = err instanceof SttError ? err.retryable : false; // 不认识的错误：不确定对面有没有在处理，不自动重发
       const retriesUsed = attempt - 1;
@@ -99,6 +109,10 @@ export function createTranscriber({ cs, stt, readVoice, onResult = () => {}, now
       return null;
     }
     if (stopped) return;
+    if (superseded.delete(id)) { // 中止前已经出结果：外部那份为准，这份不写、不记成功
+      logLine({ messageId: row.uid, attempt, ok: false, status: null, ms: now() - started, reason: 'stt_superseded' });
+      return null;
+    }
     const text = cleanTranscript(res?.text);
     const r = cs.sttDone(id, text, typeof res?.lang === 'string' ? res.lang : null);
     logLine({ messageId: row.uid, attempt, ok: true, status: res?.status ?? 200, ms: now() - started, empty: text === '' });
@@ -111,6 +125,17 @@ export function createTranscriber({ cs, stt, readVoice, onResult = () => {}, now
     const rows = cs.sttPending();
     for (const r of rows) enqueue(r.id, r.stt_next_ms);
     return rows.length;
+  }
+
+  // T-357：这条语音已由外部写回转写：排着的撤出队列、等着重试的取消、正在转的中止。返回它原来是否在转写队列里。
+  function cancel(msgId) {
+    let had = false;
+    if (queued.delete(msgId)) { const i = queue.indexOf(msgId); if (i >= 0) queue.splice(i, 1); had = true; }
+    const t = timers.get(msgId);
+    if (t) { clearTimeout(t); timers.delete(msgId); had = true; }
+    if (running === msgId) { superseded.add(msgId); runningAbort?.abort(); had = true; }
+    settleIdle();
+    return had;
   }
 
   function stop() {
@@ -126,5 +151,5 @@ export function createTranscriber({ cs, stt, readVoice, onResult = () => {}, now
   const idle = () => (isIdle() ? Promise.resolve() : new Promise((r) => idleWaiters.push(r)));
   const stats = () => ({ queued: queue.length, running: running !== null, waiting: timers.size });
 
-  return { enqueue, resume, stop, idle, stats };
+  return { enqueue, resume, stop, idle, stats, cancel };
 }

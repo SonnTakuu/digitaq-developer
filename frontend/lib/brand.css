@@ -1,0 +1,81 @@
+/* T-371 品牌卡 — 卡片回复区的品牌表。用卡片自己的零件拼：分组像 ui.card.decide-rows（--r-card、--sel 底），
+   图片行 = ui.card.images（.cbirow/.cbith）＋要／不要胶囊（.cbaw .glass.cap.txt），按钮 .cbb，圆钮 = ui.round-button。 */
+.bd{display:flex;flex-direction:column;gap:10px}
+.bdsum{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:4px 12px}
+.bdsum b{font-size:calc(16px*var(--fz,1))}
+.bdsum span{font-size:calc(14px*var(--fz,1));color:var(--ink2);font-variant-numeric:tabular-nums}
+.bdbar{grid-column:1/-1;display:block;height:3px;border-radius:2px;background:rgba(120,120,128,.2);overflow:hidden;position:relative}
+.bdbar>i{display:block;height:100%;background:var(--green-ink,#248a3d);border-radius:2px;transition:width .5s}
+.bdnote{margin:0;font-size:calc(14px*var(--fz,1));color:var(--ink2);line-height:1.4}
+.bdtab{border-radius:var(--r-card,20px);background:var(--sel,rgba(120,120,128,.12));overflow:hidden}
+.bdhd,.bdr{display:grid;grid-template-columns:minmax(calc(94px*var(--fz,1)),.7fr) minmax(0,.7fr) minmax(0,1.3fr) minmax(0,1.1fr) minmax(0,1.4fr);column-gap:12px;padding:10px 14px}
+.bdhd{font-size:calc(12.5px*var(--fz,1));font-weight:600;color:var(--ink2);padding-top:12px;padding-bottom:8px}
+.bdr{position:relative;align-items:start;font-size:calc(14.5px*var(--fz,1));line-height:1.4;box-shadow:inset 0 .5px 0 var(--imsep)}
+.bdr.done{background:color-mix(in srgb,var(--green-ink,#248a3d) 9%,transparent)}
+.bdr.done:before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:3px;border-radius:0 2px 2px 0;background:var(--green-ink,#248a3d)}
+.bdl{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0}
+.bdl b{font-weight:600;overflow-wrap:break-word;line-break:strict}
+.bdc{min-width:0;overflow-wrap:break-word;line-break:strict;border-radius:10px;transition:background-color 1.2s}
+.bdk{display:none}
+.bd-current span{color:var(--ink2)}
+.bd-reason span{color:var(--ink2);font-size:calc(13.5px*var(--fz,1))}
+.bd-decision{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.bddv{display:flex;align-items:flex-start;gap:4px;min-width:0}
+.bddv svg{flex:none;width:16px;height:16px;margin-top:2px;color:var(--green-ink,#248a3d)}
+.bddv b{font-weight:600}
+.bdnone{color:var(--ink2)}
+.bdpen{flex:none;width:36px!important;height:36px!important;margin:-8px -4px -8px 0;position:relative}
+.bdpen:after,.bdgo:after{content:"";position:absolute;inset:-4px;border-radius:inherit}
+.bdpen svg{width:17px;height:17px}
+.bdgo{position:relative;flex:none;white-space:nowrap;margin:-8px 0;min-height:36px!important;padding:0 14px!important;font-size:calc(14px*var(--fz,1))!important}
+/* 别人（顾问／PM）的改动：先闪一下，再留浅色底和「谁刚改」 */
+.bd-hot{background:color-mix(in srgb,var(--accent) 14%,transparent);box-shadow:0 0 0 6px color-mix(in srgb,var(--accent) 14%,transparent)}
+@media (prefers-color-scheme:dark){.bd-hot{background:color-mix(in srgb,var(--accent) 26%,transparent);box-shadow:0 0 0 6px color-mix(in srgb,var(--accent) 26%,transparent)}}
+.bd-flash{animation:bdflash 1.6s ease-out 2}
+@keyframes bdflash{0%{background:color-mix(in srgb,var(--accent) 34%,transparent);box-shadow:0 0 0 6px color-mix(in srgb,var(--accent) 34%,transparent)}100%{background:color-mix(in srgb,var(--accent) 12%,transparent);box-shadow:0 0 0 6px color-mix(in srgb,var(--accent) 12%,transparent)}}
+@media (prefers-reduced-motion:reduce){.bd-flash{animation:none}}
+.bdwho{display:inline-flex;align-items:center;gap:4px;margin-top:6px;padding:2px 9px 2px 7px;border-radius:999px;font-style:normal;font-size:calc(12.5px*var(--fz,1));font-weight:600;color:#fff;background:var(--accent);white-space:nowrap}
+.bdwho svg{width:12px;height:12px}
+.bd-suggest{display:flex;flex-direction:column;align-items:flex-start}
+/* 行内编辑器 */
+.bded{grid-column:1/-1;display:flex;flex-direction:column;gap:10px;margin-top:10px;padding:12px;border-radius:max(12px,calc(var(--r-card,20px) - 8px));background:var(--page)}
+.bdopts{flex-wrap:wrap;gap:8px!important}
+.bdpre{margin:0;font-size:calc(14.5px*var(--fz,1));line-height:1.4}
+.bdown .imbox{min-height:46px;display:flex;align-items:center;padding:0 16px}
+.bdown textarea{flex:1;border:0;background:none;resize:none;font:inherit;color:var(--ink);padding:12px 0;outline:none}
+.bded .cbbtns{margin:0}
+.bdopts>button{flex:0 0 auto!important;white-space:nowrap}
+/* 图片：ui.card.images 行，每张一对要／不要 */
+.bdh5{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:8px 0 0;font-size:calc(15px*var(--fz,1))}
+.bdh5 small{font-weight:400;color:var(--ink2);font-size:calc(13px*var(--fz,1))}
+.bdimgs{margin:0!important}
+.bdimgs li>.cbib>span:before{content:none!important}
+.bdimgs .cbith img{aspect-ratio:4/3;height:auto!important;max-height:none!important;object-fit:contain!important;object-position:center!important;background:#fff}
+.bdfor{color:var(--ink2);font-size:calc(13px*var(--fz,1));margin:2px 0 8px}
+.bdimgs li.bd-hot{border-radius:16px}
+.bdpicked{font-weight:600}
+.bdro{margin-top:6px}
+.bdro>summary{display:inline-flex;list-style:none;cursor:pointer;margin-bottom:10px}
+.bdro>summary::-webkit-details-marker{display:none}
+#bdAdv{flex:none}
+.cbsay:has(>small):has(>#bdAdv){grid-template-columns:auto minmax(0,1fr) auto}
+#bdAdv svg{color:#0a9d8f}
+.bdgh{padding:12px 14px 6px;font-size:calc(13px*var(--fz,1));font-weight:600;color:var(--ink2);box-shadow:inset 0 .5px 0 var(--imsep)}
+.bdgh{padding-top:14px}
+/* 窄档（iPhone、Duo 外屏、iPad 分栏）：每行折成一块——标签行、三条带标行、决定最后 */
+.bdn .bdhd{display:none}
+.bdn .bdr{grid-template-columns:minmax(0,1fr);row-gap:6px;padding:12px 14px}
+.bdn .bdl{flex-direction:row;align-items:center;justify-content:space-between}
+.bdn .bdc{display:grid;grid-template-columns:4.6em minmax(0,1fr);column-gap:10px}
+.bdn .bdk{display:block;font-size:calc(12.5px*var(--fz,1));color:var(--ink2);padding-top:1px}
+.bdn .bd-suggest{display:grid}
+.bdn .bd-suggest .bdwho{grid-column:2;justify-self:start}
+.bdn .bd-decision{display:grid;grid-template-columns:4.6em minmax(0,1fr) auto;align-items:center;margin-top:2px}
+.bdn .bdpen,.bdn .bdgo{margin:0}
+.bdn .bdgo{grid-column:2;justify-self:start}
+/* 编辑器按钮：定下永远带字、不被挤坏；改回没定是左侧安静文字键；极窄才折两行 */
+.bded .cbbtns.bdbtns{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px}
+.bdbtns .bdundo{margin-right:auto;flex:0 0 auto;min-height:44px;padding:0 6px;border:0;background:none;color:var(--accent);font:inherit;font-size:calc(14px*var(--fz,1));font-weight:600;white-space:nowrap;cursor:pointer}
+.bdbtns>.cbb.bdcancel:not(.pri){flex:0 0 auto;min-width:0;padding:0 18px;white-space:nowrap}
+.bdbtns>.cbb.bdok{flex:1 1 112px;min-width:112px;padding:6px 18px;white-space:nowrap}
+.bdbtns>.cbb.bdok span{overflow:visible;text-overflow:clip;flex:none;white-space:nowrap}

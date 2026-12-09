@@ -17,5 +17,8 @@ export function createUserSettingStore(db) {
     if (inTx) run(); else writeTx(db, run);
   }
 
-  return { rows, put };
+  const get = (userId, key) => db.prepare('SELECT value FROM nweb_user_setting WHERE user_id = ? AND key = ?').get(userId, key)?.value ?? null;
+  const del = (userId, key) => { writeTx(db, () => db.prepare('DELETE FROM nweb_user_setting WHERE user_id = ? AND key = ?').run(userId, key)); };
+
+  return { rows, put, get, del };
 }

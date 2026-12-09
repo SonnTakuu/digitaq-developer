@@ -1,11 +1,17 @@
 import Foundation
 
-/// 原生控件桥（约定 31）的调试声明页：`nweb-offline://chrome-demo/?preset=<名>`。
+#if DEBUG
+/// 原生控件桥（约定 31）的包内调试声明页。
 /// 不依赖任何网页：按钮切换几套声明，页面记下每条回执和 chrome.tap／chrome.layout 事件，内容按 insets 留白。
 /// 打开方式：启动参数 `-NWEBChromeDemo <预设>`（full / card / overflow / hidden / none），或调试菜单「原生控件演示页」。
 public enum NativeChromeDemo {
-    public static let host = "chrome-demo"
-    public static func url(preset: String) -> URL { URL(string: "nweb-offline://\(host)/?preset=\(preset)")! }
+    public static let path = "/chrome-demo"
+    public static func url(base: URL, preset: String) -> URL? {
+        var components = URLComponents(url: base, resolvingAgainstBaseURL: false)
+        components?.path = path
+        components?.queryItems = [URLQueryItem(name: "preset", value: preset)]
+        return components?.url
+    }
 
     public static let html = #"""
 <!doctype html><html lang="zh"><head><meta charset="utf-8">
@@ -65,3 +71,4 @@ var q=(location.search.match(/preset=(\w+)/)||[])[1]||'full';if(c&&q!=='none')ap
 </script></body></html>
 """#
 }
+#endif

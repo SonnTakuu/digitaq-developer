@@ -11,6 +11,7 @@
 import { openSync, writeSync, closeSync, unlinkSync, mkdirSync, statSync, createReadStream } from 'node:fs';
 import { resolve, sep, dirname, join } from 'node:path';
 import { writeTx } from '../db.mjs';
+import { videoUploadStore } from './chat-video-uploads.mjs';
 import { newUid } from './codec.mjs';
 import { AppError } from '../errors.mjs';
 import { removeThumbCache } from './attachments.mjs';
@@ -28,6 +29,9 @@ export function createChatStore({ db, dataDir, now = Date.now }) {
   const root = resolve(dataDir);
   const tx = (fn) => (db.isTransaction ? fn() : writeTx(db, fn));
   const ftsOn = Boolean(db.prepare(`SELECT 1 FROM sqlite_master WHERE name = 'nweb_chat_fts'`).get());
+  // T-248: a row deleted from the trigram index (maskBody, edit, recall) is removed from its segments at once,
+  // so a masked secret's three-character pieces do not linger until the next segment merge. Stored in the table's config.
+  if (ftsOn) db.prepare(`INSERT INTO nweb_chat_fts (nweb_chat_fts, rank) VALUES ('secure-delete', 1)`).run();
 
   // ---- 会话 ----
 
@@ -126,8 +130,9 @@ export function createChatStore({ db, dataDir, now = Date.now }) {
 
   // 真正删除一个会话（助手会话「删除」时用：只有一个人，删了就清干净）：消息、全文索引、已听、对自己删除、文件行与文件、成员、会话。
   function purgeConv(convId) {
-    const files = db.prepare('SELECT id, reference FROM nweb_chat_file WHERE conv_id = ?').all(convId);
-    tx(() => {
+    const files = tx(() => {
+      const committed = db.prepare('SELECT id, reference FROM nweb_chat_file WHERE conv_id = ?').all(convId);
+      const pending = db.prepare('DELETE FROM nweb_chat_video_upload WHERE conv_id=? AND done=0 RETURNING reference').all(convId);
       const ids = 'SELECT id FROM nweb_chat_msg WHERE conv_id = ?';
       if (ftsOn) db.prepare(`DELETE FROM nweb_chat_fts WHERE rowid IN (${ids})`).run(convId);
       db.prepare(`DELETE FROM nweb_chat_heard WHERE msg_id IN (${ids})`).run(convId);
@@ -136,6 +141,7 @@ export function createChatStore({ db, dataDir, now = Date.now }) {
       db.prepare('DELETE FROM nweb_chat_file WHERE conv_id = ?').run(convId);
       db.prepare('DELETE FROM nweb_chat_member WHERE conv_id = ?').run(convId);
       db.prepare('DELETE FROM nweb_chat_conv WHERE id = ?').run(convId);
+      return [...committed, ...pending];
     });
     removeFiles(files);
     return files.length;
@@ -254,16 +260,19 @@ export function createChatStore({ db, dataDir, now = Date.now }) {
     });
   }
 
-  // 未读条数（封顶）：别人发的、非系统消息、没撤回、看得到的。
-  const UNREAD_SUB = (m) => `(SELECT count(*) FROM (SELECT 1 FROM nweb_chat_msg x WHERE x.conv_id = ${m}.conv_id
-      AND x.seq > max(${m}.last_read_seq, ${m}.clear_seq, ${m}.joined_seq)
-      AND (x.sender_id IS NULL OR x.sender_id != ${m}.user_id) AND x.kind != 'system' AND x.recalled_ms IS NULL
-      AND NOT EXISTS (SELECT 1 FROM nweb_chat_hidden h WHERE h.user_id = ${m}.user_id AND h.msg_id = x.id) LIMIT ${UNREAD_CAP + 1}))`;
+  // The general IM list excludes membership events. Board chat splits every visible unread
+  // message by its persisted quiet flag, including those events in the quiet count.
+  const unreadSub = (predicate) => `(SELECT count(*) FROM nweb_chat_msg x WHERE x.conv_id = m.conv_id
+      AND x.seq > max(m.last_read_seq, m.clear_seq, m.joined_seq) AND (x.sender_id IS NULL OR x.sender_id != m.user_id)
+      AND x.recalled_ms IS NULL AND NOT EXISTS (SELECT 1 FROM nweb_chat_hidden h WHERE h.user_id = m.user_id AND h.msg_id = x.id)
+      AND ${predicate})`;
+  const legacyUnread = unreadSub("x.kind != 'system'");
+  const unreadColumns = `${legacyUnread} AS unread_n, ${unreadSub('x.quiet = 0')} AS attention_unread_n, ${unreadSub('x.quiet = 1')} AS quiet_unread_n`;
 
   // 单个会话 + 本人成员信息（同 listPeople / listAssistants 一行的形状）；不是活跃成员 → null。
   function convForUser(uid, userId) {
     return db.prepare(`SELECT ${CONV_COLS}, m.muted, m.last_read_seq, m.marked_unread, m.joined_seq, m.clear_seq, m.role AS my_role, m.activity_ms, m.hidden,
-                              ${UNREAD_SUB('m')} AS unread_n
+                              ${unreadColumns}
                        FROM nweb_chat_member m JOIN nweb_chat_conv c ON c.id = m.conv_id
                        WHERE c.uid = ? AND m.user_id = ? AND m.left_ms IS NULL`).get(uid, userId) ?? null;
   }
@@ -279,7 +288,7 @@ export function createChatStore({ db, dataDir, now = Date.now }) {
       args.push(...bc.args);
     }
     const n = db.prepare(`SELECT count(*) AS n FROM (SELECT 1 FROM nweb_chat_member m WHERE m.user_id = ? AND m.left_ms IS NULL AND m.hidden = 0 ${typeSql}
-                AND (m.marked_unread = 1 OR ${UNREAD_SUB('m')} > 0) LIMIT ${UNREAD_CAP + 1})`).get(userId, ...args).n;
+                AND (m.marked_unread = 1 OR ${legacyUnread} > 0) LIMIT ${UNREAD_CAP + 1})`).get(userId, ...args).n;
     return { count: Math.min(n, UNREAD_CAP), more: n > UNREAD_CAP };
   }
 
@@ -290,9 +299,9 @@ export function createChatStore({ db, dataDir, now = Date.now }) {
   function listAssistants(userId, { cursor = null, limit = 30, unread = false, bots = null } = {}) {
     const bc = botClause('c', bots);
     const args = [userId, ...bc.args];
-    let cur = `AND ${bc.sql} ` + (unread ? `AND (m.marked_unread = 1 OR ${UNREAD_SUB('m')} > 0) ` : '');
+    let cur = `AND ${bc.sql} ` + (unread ? `AND (m.marked_unread = 1 OR ${legacyUnread} > 0) ` : '');
     if (cursor) { cur += 'AND (m.activity_ms < ? OR (m.activity_ms = ? AND c.id < ?))'; args.push(cursor.ms, cursor.ms, cursor.id); }
-    const rows = db.prepare(`SELECT ${ROW_COLS}, ${UNREAD_SUB('m')} AS unread_n FROM nweb_chat_member m JOIN nweb_chat_conv c ON c.id = m.conv_id
+    const rows = db.prepare(`SELECT ${ROW_COLS}, ${unreadColumns} FROM nweb_chat_member m JOIN nweb_chat_conv c ON c.id = m.conv_id
         WHERE m.user_id = ? AND m.left_ms IS NULL AND c.type = 'assistant' ${cur}
         ORDER BY m.activity_ms DESC, c.id DESC LIMIT ?`).all(...args, limit + 1);
     const more = rows.length > limit;
@@ -313,9 +322,9 @@ export function createChatStore({ db, dataDir, now = Date.now }) {
     if (unread && cursor?.bucket === 'b') return { items: [], next: null };
     if (!cursor || cursor.bucket === 'a') {
       const args = [userId];
-      let cur = unread ? `AND (m.marked_unread = 1 OR ${UNREAD_SUB('m')} > 0) ` : '';
+      let cur = unread ? `AND (m.marked_unread = 1 OR ${legacyUnread} > 0) ` : '';
       if (cursor) { cur += 'AND (m.activity_ms < ? OR (m.activity_ms = ? AND c.id < ?))'; args.push(cursor.ms, cursor.ms, cursor.id); }
-      const rows = db.prepare(`SELECT ${ROW_COLS}, ${UNREAD_SUB('m')} AS unread_n FROM nweb_chat_member m JOIN nweb_chat_conv c ON c.id = m.conv_id
+      const rows = db.prepare(`SELECT ${ROW_COLS}, ${unreadColumns} FROM nweb_chat_member m JOIN nweb_chat_conv c ON c.id = m.conv_id
           WHERE m.user_id = ? AND m.left_ms IS NULL AND ((c.type = 'group' AND m.hidden = 0) OR (c.type = 'dm' AND c.last_seq > max(m.clear_seq, m.joined_seq))) ${cur}
           ORDER BY m.activity_ms DESC, c.id DESC LIMIT ?`).all(...args, limit + 1);
       for (const r of rows.slice(0, limit)) { out.push({ bucket: 'a', row: r }); lastA = r; }
@@ -353,7 +362,7 @@ export function createChatStore({ db, dataDir, now = Date.now }) {
 
   const MSG_COLS = `x.id, x.uid, x.conv_id, x.seq, x.sender_type, x.sender_id, x.kind, x.body, x.reply_to_id, x.file_id, x.card, x.voice_ms, x.waveform,
                     x.transcript, x.client_id, x.edit_count, x.edited_ms, x.recalled_ms, x.created_ms, x.meta,
-                    x.stt_state, x.stt_lang, x.stt_ms, x.stt_attempts, x.stt_next_ms, x.stt_error, x.effect_kind, x.effect_name`;
+                    x.stt_state, x.stt_lang, x.stt_ms, x.stt_attempts, x.stt_next_ms, x.stt_error, x.effect_kind, x.effect_name, x.quiet`;
   const getMsg = (convId, uid) => db.prepare(`SELECT ${MSG_COLS} FROM nweb_chat_msg x WHERE x.conv_id = ? AND x.uid = ?`).get(convId, uid) ?? null;
   const getMsgById = (id) => db.prepare(`SELECT ${MSG_COLS} FROM nweb_chat_msg x WHERE x.id = ?`).get(id) ?? null;
   const ftsText = (r) => [r.body, r.card ? (() => { try { const c = JSON.parse(r.card); return [c.title, c.body].filter(Boolean).join(' '); } catch { return ''; } })() : '', r.transcript]
@@ -384,7 +393,7 @@ export function createChatStore({ db, dataDir, now = Date.now }) {
 
   // 发消息（含系统消息、助手消息）。在一个写事务里：幂等检查 → 分配 seq → 插行 → 绑定附件 → 所有成员 hidden = 0 并更新最近活动 → 全文索引。
   // 返回 { msg, created }；同一 sender + clientId 已经发过 → 原样返回那一条（created = false）。
-  function insertMessage(convId, { senderType, senderId = null, kind, body = null, replyToId = null, fileId = null, card = null, voiceMs = null, waveform = null, transcript = null, clientId = null, meta = null, sttState = null, sttError = null, effect = null }) {
+  function insertMessage(convId, { senderType, senderId = null, kind, body = null, replyToId = null, fileId = null, fileIds = null, card = null, voiceMs = null, waveform = null, transcript = null, clientId = null, meta = null, sttState = null, sttError = null, effect = null, quiet = false }) {
     return tx(() => {
       if (clientId) {
         // 用户发的：同一个 sender 的 clientId 唯一（部分唯一索引兜底）；系统发的（入站通知）：同一个会话里唯一。
@@ -402,14 +411,14 @@ export function createChatStore({ db, dataDir, now = Date.now }) {
       // stt_*（v44）：语音消息入库时就定好转写状态（同一个事务里：进程在这之后退出，重启也能按 pending 续跑）。
       // effect_*（v45）：消息效果 {kind, name}（service 已校验）。
       const r = db.prepare(`INSERT INTO nweb_chat_msg (uid, conv_id, seq, sender_type, sender_id, kind, body, reply_to_id, file_id, card, voice_ms, waveform, transcript, client_id, created_ms, meta,
-                    stt_state, stt_ms, stt_next_ms, stt_error, effect_kind, effect_name)
-                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+                    stt_state, stt_ms, stt_next_ms, stt_error, effect_kind, effect_name, quiet)
+                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
         .run(uid, convId, seq, senderType, senderId, kind, body, replyToId, fileId, card, voiceMs, waveform, transcript, clientId, t, meta,
-          sttState, sttState ? t : null, sttState === 'pending' ? t : null, sttError, effect?.kind ?? null, effect?.name ?? null);
+          sttState, sttState ? t : null, sttState === 'pending' ? t : null, sttError, effect?.kind ?? null, effect?.name ?? null, quiet ? 1 : 0);
       const id = Number(r.lastInsertRowid);
       db.prepare('UPDATE nweb_chat_conv SET last_msg_id = ? WHERE id = ?').run(id, convId);
-      if (fileId !== null) {
-        const f = db.prepare('UPDATE nweb_chat_file SET msg_id = ? WHERE id = ? AND msg_id IS NULL AND conv_id = ?').run(id, fileId, convId);
+      for (const attachment of fileIds ?? (fileId === null ? [] : [fileId])) {
+        const f = db.prepare('UPDATE nweb_chat_file SET msg_id = ? WHERE id = ? AND msg_id IS NULL AND conv_id = ?').run(id, attachment, convId);
         if (f.changes !== 1) throw new AppError(400, 'bad_file', '这个文件不能用（不是这个会话里刚传的，或者已经发过了）');
       }
       db.prepare('UPDATE nweb_chat_member SET hidden = 0, activity_ms = ? WHERE conv_id = ? AND left_ms IS NULL').run(t, convId);
@@ -484,6 +493,15 @@ export function createChatStore({ db, dataDir, now = Date.now }) {
     return new Map(db.prepare(`SELECT ${MSG_COLS} FROM nweb_chat_msg x WHERE x.id IN (${uniq.map(() => '?').join(',')})`).all(...uniq).map((r) => [r.id, r]));
   };
 
+  // T-248: replace the stored text without counting it as his edit (a secret moved to the shared vault).
+  function maskBody(msgId, body) {
+    return tx(() => {
+      db.prepare('UPDATE nweb_chat_msg SET body = ? WHERE id = ?').run(body, msgId);
+      ftsPut(msgId);
+      return getMsgById(msgId);
+    });
+  }
+
   function editMessage(msgId, body) {
     return tx(() => {
       db.prepare('UPDATE nweb_chat_msg SET body = ?, edit_count = edit_count + 1, edited_ms = ? WHERE id = ?').run(body, now(), msgId);
@@ -496,12 +514,7 @@ export function createChatStore({ db, dataDir, now = Date.now }) {
   function recallMessage(msgId) {
     const files = [];
     const msg = tx(() => {
-      const r = getMsgById(msgId);
-      if (r.file_id !== null) {
-        const f = db.prepare('SELECT id, reference FROM nweb_chat_file WHERE id = ?').get(r.file_id);
-        if (f) files.push(f);
-        db.prepare('DELETE FROM nweb_chat_file WHERE id = ?').run(r.file_id);
-      }
+      files.push(...db.prepare('DELETE FROM nweb_chat_file WHERE msg_id = ? RETURNING id, reference').all(msgId));
       // 转写（v44）：文字、语言清空；排着队的改回 none（转写队列与重启续跑都不会再捡起它）。效果（v45）一并清空。
       db.prepare(`UPDATE nweb_chat_msg SET body = NULL, card = NULL, waveform = NULL, transcript = NULL, file_id = NULL, recalled_ms = ?, effect_kind = NULL, effect_name = NULL,
                     stt_lang = NULL, stt_next_ms = NULL, stt_state = CASE WHEN stt_state = 'pending' THEN 'none' ELSE stt_state END WHERE id = ?`).run(now(), msgId);
@@ -551,6 +564,18 @@ export function createChatStore({ db, dataDir, now = Date.now }) {
       const r = db.prepare(`UPDATE nweb_chat_msg SET stt_state = 'pending', stt_attempts = 0, stt_next_ms = ?, stt_error = NULL, stt_ms = ?
                             WHERE id = ? AND kind = 'voice' AND recalled_ms IS NULL AND (stt_state IS NULL OR stt_state IN ('none', 'failed', 'skipped'))`).run(t, t, msgId);
       return r.changes === 1 ? getMsgById(msgId) : null;
+    });
+  }
+  // T-357：收件这一环（PM 网关插件）在本机转好的一份写回来，作为这条语音唯一的转写。
+  // 已经 done 的不动（看板自己先转好了就用看板那份）；撤回的改不动。返回更新后的行，改不动返回 null。
+  function sttExternal(msgId, text, lang) {
+    return tx(() => {
+      const r = db.prepare(`UPDATE nweb_chat_msg SET transcript = ?, stt_state = 'done', stt_lang = ?, stt_ms = ?, stt_attempts = stt_attempts + 1,
+                              stt_next_ms = NULL, stt_error = NULL
+                            WHERE id = ? AND kind = 'voice' AND recalled_ms IS NULL AND (stt_state IS NULL OR stt_state IN ('pending', 'none', 'failed', 'skipped'))`).run(text, lang, now(), msgId);
+      if (r.changes !== 1) return null;
+      ftsPut(msgId);
+      return getMsgById(msgId);
     });
   }
   // 重启续跑：排着队的（按下次可以尝试的时间）。
@@ -613,7 +638,7 @@ export function createChatStore({ db, dataDir, now = Date.now }) {
     for (const f of rows) {
       const abs = resolveRef(f.reference);
       if (abs) try { unlinkSync(abs); } catch {}
-      removeThumbCache(root, `c${f.id}`);
+      if (f.id != null) removeThumbCache(root, `c${f.id}`);
     }
   }
 
@@ -689,13 +714,14 @@ export function createChatStore({ db, dataDir, now = Date.now }) {
   };
 
   return {
-    ftsOn, root,
+    ftsOn, root, tx,
     getConv, getConvById, member, members, membersFor, ensureSingleton, findOrCreateDm, findDm, assistantCount, createAssistant, purgeConv,
     listAssistants, listPeople, commonGroups, createGroup, setTitle, setSessionMeta, activeCount, addMembers, removeMember,
     setMuted, markRead, markUnread, hideConv, convForUser, unreadConvCount,
-    getMsg, getMsgById, getMsgByUid, findSystemClientId, setMeta, msgsByIds, findByClientId, lastCardBefore, insertMessage, listMessages, lastVisibleFor, editMessage, recallMessage, hideMessage, visibleTo,
-    sttDone, sttFailed, sttGiveUp, sttRequeue, sttPending,
+    getMsg, getMsgById, getMsgByUid, findSystemClientId, setMeta, msgsByIds, findByClientId, lastCardBefore, insertMessage, listMessages, lastVisibleFor, editMessage, maskBody, recallMessage, hideMessage, visibleTo,
+    sttDone, sttFailed, sttGiveUp, sttRequeue, sttPending, sttExternal,
     markHeard, heardFor, peerReadSeq,
+    videoUploads: videoUploadStore({ db, tx, now, resolveRef, getFile, sweepUnbound }),
     createFile, getFile, filesByIds, sweepUnbound, openFile, removeFiles,
     searchConvs, searchMessages, agentHistory, recentText,
     sessionAlive, contacts, activeUserIds, activeUsersAmong,

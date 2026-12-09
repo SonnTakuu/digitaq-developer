@@ -54,22 +54,40 @@
     "en": "Board push coalescing window in seconds (1–300)."
   },
   {
-    "name": "NWEB_COLLAB_DIGEST_PROJECTS",
-    "default": "",
-    "zh": "简报置顶项目，逗号分隔的 key:显示名（如 beta:项目乙,alpha:项目甲），按配置顺序显示；留空不置顶，其他有条目的项目按键名排序。",
-    "en": "Pinned digest projects as comma-separated key:label pairs (e.g. beta:Beta,alpha:Alpha), in configured order; empty pins none. Other projects with entries sort by key."
-  },
-  {
     "name": "NWEB_AI_USAGE_FILE",
     "default": "",
     "zh": "AI 额度快照文件（容器内只读，与额度快照服务同一份）；设置后看板顶部显示 AI 余量条，只给 Owner 看。",
     "en": "AI quota snapshot file (read-only, the same one the quota snapshot service reads); enables the quota strip at the top of the board, owner only."
   },
   {
+    "name": "NWEB_RULES_DIR",
+    "default": "",
+    "zh": "规则目录（容器内只读挂载，与各 agent 读的同一份）；设置后看板多一页「规则库」，只读，每次请求现读顶层 *.md。",
+    "en": "Rules directory (read-only mount, the same one the agents read); enables the read-only Rules page, top-level *.md read on every request."
+  },
+  {
     "name": "NWEB_AI_USAGE_NAMES",
     "default": "",
-    "zh": "AI 余量条里两个 Claude 账户的显示名，逗号分隔、按快照里账户顺序；缺的显示 Claude 1／Claude 2。",
-    "en": "Display names of the two Claude accounts in the quota strip, comma-separated, in snapshot order; missing ones show Claude 1 / Claude 2."
+    "zh": "旧配置，已不使用；Claude 显示名来自快照中各账户的 name。",
+    "en": "Deprecated and ignored; Claude display names come from each snapshot account's name."
+  },
+  {
+    "name": "NWEB_QUOTA_GUARD_FILE",
+    "default": "",
+    "zh": "额度守卫状态文件（容器内只读）；部署时把整个目录只读挂进去（宿主机 ~/DigitaqAgent/home/state/quota-guard:/run/quota-guard:ro），值填 /run/quota-guard/state.json；额度暂停且文件 10 分钟内更新过时，看板顶部显示「额度用完，HH:MM 恢复」，只给 Owner 看；不设置时只显示由执行线推算的暂停提示。",
+    "en": "Quota guard state file (read-only in the container); mount the whole directory read-only (host ~/DigitaqAgent/home/state/quota-guard:/run/quota-guard:ro) and set /run/quota-guard/state.json. While paused and the file was updated within 10 minutes, the top of the board shows the guard's banner (e.g. 额度用完，HH:MM 恢复), owner only; unset = only the lane-derived pause notice."
+  },
+  {
+    "name": "NWEB_SCHED_ETA_FILE",
+    "default": "",
+    "zh": "预计完成时间文件（容器内只读，排程程序每 10 分钟写一次，只读不改）；部署时把 ~/DigitaqAgent/home/state 里的 sched-eta.json 所在目录只读挂进去，值填挂载后的路径；版本页「待办清单」和首页「开发进度」小卡按工单号读它；不设置、文件缺失或超过 30 分钟没更新时，预计时间显示「预估暂缺」，不报错。",
+    "en": "Estimated-completion file written by the scheduler every 10 minutes (read-only in the container, never edited here); mount its directory read-only and set the mounted path. The release page to-do list and the home 'Development progress' card read it per ticket; unset, missing or older than 30 minutes shows 'estimate unavailable', no error."
+  },
+  {
+    "name": "NWEB_OPS_URL",
+    "default": "",
+    "zh": "运行管理的命令接口（本机 ops-ctl serve，菜单栏小工具用的同一个）；原生运行（CS）时填 http://127.0.0.1:18790；在容器里则填 http://host.docker.internal:18790。设置后 App「设置 › 运行管理」才有数据，只给 Owner 看；不设置则这页显示「未接入」。",
+    "en": "Command endpoint of the run-management service (the host's ops-ctl serve, the same one the menu-bar widget uses); native run (CS): http://127.0.0.1:18790; in a container use http://host.docker.internal:18790. Enables Settings > Run management in the app, owner only; unset = the page says not connected."
   },
   {
     "name": "NWEB_ASC_KEY_FILE",
@@ -92,8 +110,8 @@
   {
     "name": "NWEB_ASC_APPS",
     "default": "",
-    "zh": "TestFlight 反馈对应的项目，逗号分隔的 应用ID:项目，如 1234567890:example-app。",
-    "en": "Apps to watch, comma-separated appId:project, e.g. 1234567890:example-app."
+    "zh": "TestFlight 反馈对应的项目，逗号分隔的 应用ID:项目，如 6836793539:tydd。",
+    "en": "Apps to watch, comma-separated appId:project, e.g. 6836793539:tydd."
   },
   {
     "name": "NWEB_ASC_WEBHOOK_SECRET",

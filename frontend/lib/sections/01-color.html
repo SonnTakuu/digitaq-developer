@@ -16,7 +16,7 @@
 <button role="option" aria-selected="false">{{i:map-pin}}<span>Sample City · 难波</span><small>212</small></button>
 </div></div></article>
 
-<article class="demo"><h3>主文字和次要文字</h3><p class="note">标题和正文用 <code>var(--ink)</code>，时间、数量、说明这类辅助信息用 <code>var(--ink2)</code>（主文字的 60%）。切一下底色看两档怎么跟着变。</p>
+<article class="demo"><h3>主文字和次要文字</h3><p class="note">标题和正文用 <code>var(--ink)</code>，时间、数量、说明这类辅助信息用 <code>var(--ink2)</code>（浅色不透明度 73%，深色 60%）。切一下底色看两档怎么跟着变。</p>
 <div class="stage col"><div class="seg dq-c-seg" role="group" aria-label="底色"><button aria-pressed="true" data-bg="w">白底</button><button aria-pressed="false" data-bg="g">灰底</button><button aria-pressed="false" data-bg="d">深色</button></div>
 <div class="dq-c-ink" data-bg="w"><b>周末去Sample City看鹿</b><p>林美玲 · 3 小时前 · 浏览 2,431</p><span>早上八点从难波出发，坐近铁四十分钟就到。鹿饼一包两百日元，别举太高。</span></div></div></article>
 
@@ -37,12 +37,12 @@
 <div class="dq-c-msg" aria-live="polite">点上面任意一个按钮</div></div></article>
 
 <article class="demo"><h3>浅色一套</h3><p class="note">浅色模式的取值。舞台上把变量局部写死，系统是深色也能看到浅色效果。</p>
-<div class="stage dq-c-light" style="--ink:#000;--ink2:rgba(60,60,67,.6);--accent:#0a84ff;--sel:rgba(120,120,128,.16);--page:#fff">
+<div class="stage dq-c-light" style="--ink:#000;--ink2:rgba(60,60,67,.8);--red-ink:#b20900;--green-ink:#1a6630;--orange-ink:#8f4200;--accent:#0a84ff;--sel:rgba(120,120,128,.16);--page:#fff">
 <div class="dq-c-mini"><div class="dq-c-row"><b>下载原图</b><button class="sw" role="switch" aria-checked="true" aria-label="下载原图" data-dq-sw></button></div><p class="dq-c-sub">占用 12.4 GB</p><div class="dq-c-tags"><button aria-pressed="true">今天</button><button aria-pressed="false">本周</button><button aria-pressed="false">全部</button></div></div>
 <button class="glass round press" aria-label="收藏" data-dq-fav>{{i:heart}}</button></div></article>
 
 <article class="demo"><h3>深色一套</h3><p class="note">深色模式的取值：强调色提亮到 #3b9bff，选中底加深到 36%，次要文字换成浅灰的 60%。用 <code>.stage.dark</code> 加局部变量。</p>
-<div class="stage dark" style="--ink:#fff;--ink2:rgba(235,235,245,.6);--accent:#3b9bff;--sel:rgba(120,120,128,.36);--page:#000;--edge:rgba(255,255,255,.14)">
+<div class="stage dark" style="--ink:#fff;--ink2:rgba(235,235,245,.6);--red-ink:#ff6961;--green-ink:#30d158;--orange-ink:#ff9f0a;--accent:#3b9bff;--sel:rgba(120,120,128,.36);--page:#000;--edge:rgba(255,255,255,.14)">
 <div class="dq-c-mini"><div class="dq-c-row"><b>下载原图</b><button class="sw" role="switch" aria-checked="true" aria-label="下载原图" data-dq-sw></button></div><p class="dq-c-sub">占用 12.4 GB</p><div class="dq-c-tags"><button aria-pressed="true">今天</button><button aria-pressed="false">本周</button><button aria-pressed="false">全部</button></div></div>
 <button class="glass round press" aria-label="收藏" data-dq-fav style="background:rgba(58,58,62,.14)">{{i:heart}}</button></div></article>
 
@@ -51,11 +51,14 @@
 <button data-v="#0a84ff" data-d="#3b9bff"><i style="--a:#0a84ff;--b:#3b9bff"></i><b>强调色</b><small>#0a84ff / #3b9bff</small></button>
 <button data-v="rgba(120,120,128,.16)" data-d="rgba(120,120,128,.36)"><i style="--a:rgba(120,120,128,.16);--b:rgba(120,120,128,.36)"></i><b>选中底</b><small>灰 16% / 36%</small></button>
 <button data-v="#000000" data-d="#ffffff"><i style="--a:#000;--b:#fff"></i><b>主文字</b><small>#000 / #fff</small></button>
-<button data-v="rgba(60,60,67,.6)" data-d="rgba(235,235,245,.6)"><i style="--a:rgba(60,60,67,.6);--b:rgba(235,235,245,.6)"></i><b>次要文字</b><small>60% 透明</small></button>
+<button data-v="rgba(60,60,67,.73)" data-d="rgba(235,235,245,.6)"><i style="--a:rgba(60,60,67,.73);--b:rgba(235,235,245,.6)"></i><b>次要文字</b><small>浅 73% / 深 60%</small></button>
 <button data-v="rgba(120,120,128,.3)" data-d="rgba(120,120,128,.3)"><i style="--a:rgba(120,120,128,.3);--b:rgba(120,120,128,.3)"></i><b>分隔线</b><small>灰 30%</small></button>
 <button data-v="#34c759" data-d="#34c759"><i style="--a:#34c759;--b:#34c759"></i><b>成功绿</b><small>#34c759</small></button>
 <button data-v="#ff9500" data-d="#ff9500"><i style="--a:#ff9500;--b:#ff9500"></i><b>警告橙</b><small>#ff9500</small></button>
-<button data-v="#ff3b30" data-d="#ff3b30"><i style="--a:#ff3b30;--b:#ff3b30"></i><b>危险红</b><small>#ff3b30</small></button>
+<button data-v="#ff3b30" data-d="#ff3b30"><i style="--a:#ff3b30;--b:#ff3b30"></i><b>危险红</b><small>实心底 #ff3b30</small></button>
+<button data-v="#b20900" data-d="#ff6961"><i style="--a:#b20900;--b:#ff6961"></i><b>危险红字</b><small>浅 #b20900 / 深 #ff6961</small></button>
+<button data-v="#1a6630" data-d="#30d158"><i style="--a:#1a6630;--b:#30d158"></i><b>成功绿字</b><small>浅 #1a6630 / 深 #30d158</small></button>
+<button data-v="#8f4200" data-d="#ff9f0a"><i style="--a:#8f4200;--b:#ff9f0a"></i><b>警告橙字</b><small>浅 #8f4200 / 深 #ff9f0a</small></button>
 </div></div></article>
 
 <style>
@@ -73,9 +76,9 @@
 .dq-c-seg{align-self:center}
 .dq-c-ink{align-self:center;width:min(100%,360px);padding:16px 18px;border-radius:22px;transition:background .26s,color .26s}
 .dq-c-ink b{font-size:17px;display:block}.dq-c-ink p{margin:4px 0 8px;font-size:13px;color:var(--ink2)}.dq-c-ink span{font-size:15px;line-height:1.45}
-.dq-c-ink[data-bg=w]{background:#fff;color:#000;--ink2:rgba(60,60,67,.6)}
-.dq-c-ink[data-bg=g]{background:#f2f2f7;color:#000;--ink2:rgba(60,60,67,.6)}
-.dq-c-ink[data-bg=d]{background:#1c1c1e;color:#fff;--ink2:rgba(235,235,245,.6)}
+.dq-c-ink[data-bg=w]{background:#fff;color:#000;--ink2:rgba(60,60,67,.8)}
+.dq-c-ink[data-bg=g]{background:#f2f2f7;color:#000;--ink2:rgba(60,60,67,.8)}
+.dq-c-ink[data-bg=d]{background:#1c1c1e;color:#fff;--ink2:rgba(235,235,245,.6);--red-ink:#ff6961;--green-ink:#30d158;--orange-ink:#ff9f0a}
 .dq-c-list{align-self:center;width:min(100%,360px);border-radius:20px;background:var(--page);overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.08)}
 .dq-c-list div{display:flex;align-items:center;gap:12px;min-height:50px;padding:0 16px;position:relative}
 .dq-c-list div span{flex:1}.dq-c-list small{color:var(--ink2);font-size:15px}.dq-c-list .ic{width:20px;height:20px;color:var(--accent)}
@@ -90,7 +93,7 @@
 .dq-c-tags{display:flex;gap:6px}.dq-c-tags button{height:34px;padding:0 14px;border-radius:17px;font-size:15px;color:var(--ink)}
 .dq-c-tags button[aria-pressed=true]{background:var(--sel);color:var(--accent);font-weight:600}
 .dq-c-mini .sw[aria-checked=true]{background:#34c759}
-[data-dq-fav][aria-pressed=true]{color:#ff375f}[data-dq-fav][aria-pressed=true] .ic{fill:currentColor}
+[data-dq-fav][aria-pressed=true]{color:var(--red-ink)}[data-dq-fav][aria-pressed=true] .ic{fill:currentColor}
 .dq-c-pal{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;width:100%}
 .dq-c-pal button{display:grid;grid-template-columns:44px 1fr;grid-template-rows:auto auto;column-gap:10px;align-items:center;text-align:left;padding:8px;border-radius:16px;background:var(--page);min-height:60px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
 .dq-c-pal button:active{transform:scale(.97)}

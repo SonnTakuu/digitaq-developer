@@ -1,0 +1,74 @@
+{
+  "id": "oidc",
+  "version": "0.5.1",
+  "needs": [
+    "host.session",
+    "host.db"
+  ],
+  "note": "提供方：TYDD 当 OpenID 提供方（oidc/provider-routes.mjs），给别的 App 登录用；页面跳转与令牌接口，界面一般不直接绑。",
+  "mount": {
+    "nweb": ""
+  },
+  "data": {
+    "oidc.discovery": {
+      "read": "GET /.well-known/openid-configuration",
+      "perm": "public",
+      "auto": true
+    },
+    "oidc.jwks": {
+      "read": "GET /oauth/jwks",
+      "perm": "public",
+      "auto": true
+    },
+    "oidc.authorize": {
+      "read": "GET /oauth/authorize",
+      "perm": "public",
+      "note": "浏览器跳转",
+      "auto": true
+    },
+    "oidc.resume": {
+      "read": "GET /oauth/resume",
+      "perm": "public",
+      "note": "浏览器跳转",
+      "auto": true
+    },
+    "oidc.userinfo": {
+      "read": "GET /oauth/userinfo",
+      "perm": "token",
+      "auto": true
+    },
+    "oidc.logout": {
+      "read": "GET /oauth/logout",
+      "perm": "public",
+      "note": "浏览器跳转",
+      "auto": true
+    }
+  },
+  "actions": {
+    "oidc.login.submit": {
+      "call": "POST /oauth/login",
+      "perm": "public",
+      "auto": true
+    },
+    "oidc.consent.submit": {
+      "call": "POST /oauth/consent",
+      "perm": "login",
+      "auto": true
+    },
+    "oidc.token.issue": {
+      "call": "POST /oauth/token",
+      "perm": "public",
+      "auto": true
+    },
+    "oidc.userinfo.post": {
+      "call": "POST /oauth/userinfo",
+      "perm": "token",
+      "auto": true
+    },
+    "oidc.token.revoke": {
+      "call": "POST /oauth/revoke",
+      "perm": "public",
+      "auto": true
+    }
+  }
+}

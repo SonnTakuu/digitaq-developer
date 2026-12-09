@@ -1,0 +1,12 @@
+{
+  "profile": "outer",
+  "viewport": [466, 678],
+  "state": "ticket",
+  "scrollTop": 60,
+  "kind": "under-bar-legible",
+  "under": "button.cbb.pri.press \"通过\"",
+  "over": "textarea#cbsy \"就这张卡给 PM 留言…\"",
+  "measuredPixels": 21,
+  "limit": 20,
+  "decision": "按规则页第 1 条接受：压在文字上的浅底约 .74，下面的字是清晰淡影。来源：rules/设计规范.md 第 1 条（产品决定），T-207 的 PM 21:19 核图决定。仅登记此次测量，不更改检测阈值，不适用于其他位置。"
+}

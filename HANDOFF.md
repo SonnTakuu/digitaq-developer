@@ -37,6 +37,7 @@ docker compose -f compose.yaml -f compose.dev.yaml up -d
 - `modules/board/` 放看板的服务端路由、表和迁移、翻译、配置和测试。
 - `ios/` 是独立的 iOS 壳工程 `ios/DigitaqDev.xcodeproj`；主机地址等本机设置见 `ios/README.md`。
 - `tools/` 有 `build-web.sh`（构建网页）、`visual-check/`（界面缺陷检查，见其 README）、`nweb-pm/`（命令行）、`migration/`（离线 SQLite 副本迁移）、`scan.py`（开源自检）、`config-docs.mjs`（配置文档生成）。
+- `web/` 是拆分初期重写的界面，已不再使用，仅作参考；原 `modules/board/web/` 已于 T-284 删除（素材库计数角标、收单列表样式移到素材库，Developer 不再存副本（`frontend/kit/KIT_PIN` 钉版本））。
 - `config/` 定义宿主的环境项及启用的模块。变更配置定义后执行 `node tools/config-docs.mjs`，同步 README、AGENTS 与示例环境文件。
 - 部署私有的环境文件和数据卷独立于项目源码。不同服务目录应有不同的 Compose 项目名和本机端口。
 

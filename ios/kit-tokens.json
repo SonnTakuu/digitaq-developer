@@ -1,0 +1,82 @@
+{
+ "sdk": {
+  "commit": "b9f1ac9b0686a31bd66964865e066e3bdc825499",
+  "short": "b9f1ac9b",
+  "n": 303,
+  "date": "2026-12-02"
+ },
+ "color": {
+  "red-ink": {
+   "light": "#b20900",
+   "dark": "#ff6961"
+  },
+  "green-ink": {
+   "light": "#1a6630",
+   "dark": "#30d158"
+  },
+  "orange-ink": {
+   "light": "#8f4200",
+   "dark": "#ff9f0a"
+  },
+  "accent-ink": {
+   "light": "#0055c4",
+   "dark": "#3b9bff"
+  },
+  "accent-fill": {
+   "light": "#0055c4",
+   "dark": "#0062cc"
+  },
+  "av1a": {
+   "light": "#c25400"
+  },
+  "av1b": {
+   "light": "#9c3f00"
+  },
+  "av2a": {
+   "light": "#0071a4"
+  },
+  "av2b": {
+   "light": "#0058d0"
+  },
+  "av3a": {
+   "light": "#1a7f37"
+  },
+  "av3b": {
+   "light": "#0f6b2c"
+  },
+  "av4a": {
+   "light": "#8e44d0"
+  },
+  "av4b": {
+   "light": "#6a2fc0"
+  },
+  "av5a": {
+   "light": "#c8003a"
+  },
+  "av5b": {
+   "light": "#a00030"
+  },
+  "av6a": {
+   "light": "#5352d6"
+  },
+  "av6b": {
+   "light": "#3a36c4"
+  },
+  "av7a": {
+   "light": "#8a6100"
+  },
+  "av7b": {
+   "light": "#6e4d00"
+  },
+  "ink2-ink": {
+   "light": "rgba(60,60,67,.8)",
+   "dark": "rgba(235,235,245,.6)"
+  }
+ },
+ "shape": {
+  "r-card": "22px",
+  "r-menu": "24px",
+  "r-sheet": "30px",
+  "r-alert": "36px"
+ }
+}

@@ -76,6 +76,16 @@ export const COLLAB_MIGRATION_4 = Object.freeze({
   ],
 });
 
+// v63（T-088）：「看板进度」实时活动的推送令牌。kind=start 是 push-to-start 令牌（用来续开），
+// kind=activity 是某个正在显示的实时活动的更新令牌（started_ms 记开始时间，到期前续开）。
+export const COLLAB_MIGRATION_5 = Object.freeze({
+  version: 63,
+  tables: ['nweb_collab_live'],
+  statements: [
+    `CREATE TABLE nweb_collab_live (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, kind TEXT NOT NULL CHECK(kind IN ('start','activity')), token TEXT NOT NULL, env TEXT NOT NULL CHECK(env IN ('sandbox','production')), topic TEXT NOT NULL, activity_id TEXT, started_ms INTEGER NOT NULL, updated_ms INTEGER NOT NULL, UNIQUE(kind, token))`,
+  ],
+});
+
 // v64（T-092 进度简报；第 63 版归 T-088 实时活动）：只追加的工单变化日志、变化快照、简报存档（含已看过的历史）。
 export const COLLAB_MIGRATION_6 = Object.freeze({
   version: 64,
@@ -87,4 +97,48 @@ export const COLLAB_MIGRATION_6 = Object.freeze({
     `CREATE TABLE nweb_collab_digest (id TEXT PRIMARY KEY, acct TEXT NOT NULL, range TEXT NOT NULL, from_ms INTEGER NOT NULL, to_ms INTEGER NOT NULL, gen_ms INTEGER NOT NULL, body TEXT NOT NULL, seen_ms INTEGER)`,
     `CREATE INDEX nweb_collab_digest_seen ON nweb_collab_digest (acct, seen_ms)`,
   ],
+});
+
+// v65 (T-122): additive ticket scheduling and progress fields.
+const releaseColumns = ['release', 'release_from', 'workload', 'release_request', 'release_suggest'];
+export const COLLAB_MIGRATION_7 = Object.freeze({
+  version: 65,
+  tables: ['nweb_collab_ticket'],
+  verify: db => {
+    const columns = db.prepare('PRAGMA table_info(nweb_collab_ticket)').all().map(column => column.name);
+    return releaseColumns.every(column => columns.includes(column));
+  },
+  statements: releaseColumns.map(column => `ALTER TABLE nweb_collab_ticket ADD COLUMN ${column} TEXT`),
+});
+
+// v66 (T-122 follow-up): goal grouping, App build flag, the highest progress a ticket has reached.
+const progressColumns = [['goal', 'TEXT'], ['app_build', 'INTEGER'], ['progress_max', 'INTEGER']];
+export const COLLAB_MIGRATION_8 = Object.freeze({
+  version: 66,
+  tables: ['nweb_collab_ticket'],
+  verify: db => {
+    const columns = db.prepare('PRAGMA table_info(nweb_collab_ticket)').all().map(column => column.name);
+    return progressColumns.every(([column]) => columns.includes(column));
+  },
+  statements: progressColumns.map(([column, type]) => `ALTER TABLE nweb_collab_ticket ADD COLUMN ${column} ${type}`),
+});
+
+// v67 (T-243): absent provenance stays unknown; do not backfill from `said`.
+export const COLLAB_MIGRATION_9 = Object.freeze({
+  version: 67,
+  tables: ['nweb_collab_ticket'],
+  verify: db => db.prepare('PRAGMA table_info(nweb_collab_ticket)').all().some(c => c.name === 'source'),
+  statements: ["ALTER TABLE nweb_collab_ticket ADD COLUMN source TEXT NOT NULL DEFAULT 'unknown'"],
+});
+
+// v71 (T-333): which App and which screen a report is about; old tickets stay empty.
+const placeColumns = ['app', 'screen'];
+export const COLLAB_MIGRATION_10 = Object.freeze({
+  version: 71,
+  tables: ['nweb_collab_ticket'],
+  verify: db => {
+    const columns = db.prepare('PRAGMA table_info(nweb_collab_ticket)').all().map(column => column.name);
+    return placeColumns.every(column => columns.includes(column));
+  },
+  statements: placeColumns.map(column => `ALTER TABLE nweb_collab_ticket ADD COLUMN ${column} TEXT`),
 });

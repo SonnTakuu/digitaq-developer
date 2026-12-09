@@ -1,0 +1,698 @@
+[
+ {
+  "file": "frontend/pages/board-home.js",
+  "function": "cbSzMove",
+  "reason": "手势：拖动时把指针坐标换成对话栏宽（底座 Inspector 可拖宽的 DOM 迁移未做）",
+  "expires": "看板列容器迁完那一轮"
+ },
+ {
+  "file": "frontend/pages/board-home.js",
+  "function": "cbSwSet",
+  "reason": "手势：拖动时把指针坐标换成对话栏宽（底座 Inspector 可拖宽的 DOM 迁移未做）",
+  "expires": "看板列容器迁完那一轮"
+ },
+ {
+  "file": "frontend/pages/board-home.js",
+  "function": "cbSwMax",
+  "reason": "手势：拖动时把指针坐标换成对话栏宽（底座 Inspector 可拖宽的 DOM 迁移未做）；上限本应改 CSS clamp()",
+  "expires": "看板列容器迁完那一轮"
+ },
+ {
+  "file": "frontend/pages/board-home.js",
+  "function": "cbFoldCalc",
+  "reason": "看板列数／收「已结单」按列宽判断，状态机，待迁 ScrollView 分页＋@container（SV 05:39 批准登记）",
+  "expires": "看板列容器迁完那一轮"
+ },
+ {
+  "file": "frontend/pages/board-home.js",
+  "function": "cbApply",
+  "reason": "看板列状态机：按宽度给 #chat 写分栏类（待迁 NavigationSplitView／Inspector 容器）",
+  "expires": "看板列容器迁完那一轮"
+ },
+ {
+  "file": "frontend/pages/board-home.js",
+  "function": "cbPaint",
+  "reason": "看板列状态机：重画时读列宽、滚动位置并还原（待迁 ScrollView scrollPosition）",
+  "expires": "看板列容器迁完那一轮"
+ },
+ {
+  "file": "frontend/pages/board-home.js",
+  "function": "cbGoCol",
+  "reason": "一列模式翻页：按列宽 scrollTo（待迁 DQLayout.scrollTo）",
+  "expires": "看板列容器迁完那一轮"
+ },
+ {
+  "file": "frontend/pages/board-home.js",
+  "function": "cbFit",
+  "reason": "页首撞不撞顶栏→写 --cbth（待迁 Toolbar 固定高）",
+  "expires": "看板列容器迁完那一轮"
+ },
+ {
+  "file": "frontend/pages/board-home.js",
+  "function": "aiuFit",
+  "reason": "额度圈／页名胶囊放不放得下（待迁 ViewThatFits）",
+  "expires": "看板列容器迁完那一轮"
+ },
+ {
+  "file": "frontend/pages/board-home.js",
+  "function": "cut",
+  "reason": "aiuFit 内部：放不放得下",
+  "expires": "看板列容器迁完那一轮"
+ },
+ {
+  "file": "frontend/pages/board-home.js",
+  "function": "aiuBound",
+  "reason": "额度弹层躲页首底栏（待迁 Inspector／Sheet）",
+  "expires": "看板列容器迁完那一轮"
+ },
+ {
+  "file": "frontend/pages/board-home.js",
+  "function": "vis",
+  "reason": "aiuBound 内部：元素是否可见",
+  "expires": "看板列容器迁完那一轮"
+ },
+ {
+  "file": "frontend/pages/board-home.js",
+  "function": "cbRgFit",
+  "reason": "分组菜单躲页首底栏（待底座 ui.menu 取 inset 接入）",
+  "expires": "看板列容器迁完那一轮"
+ },
+ {
+  "file": "frontend/pages/board-home.js",
+  "function": "bnPlace",
+  "reason": "看板通知行量页首底边再定位（待迁 SafeAreaInset(top)）",
+  "expires": "看板列容器迁完那一轮"
+ },
+ {
+  "file": "frontend/pages/board-home.js",
+  "function": "cfNbPaint",
+  "reason": "通知权限条量高写 --cfnbh（待迁 SafeAreaInset）",
+  "expires": "看板列容器迁完那一轮"
+ },
+ {
+  "file": "frontend/pages/board-home.js",
+  "function": "cbPaintFlash",
+  "reason": "提示条判各列是否滚到底（待迁 SafeAreaInset(bottom)）",
+  "expires": "看板列容器迁完那一轮"
+ },
+ {
+  "file": "frontend/pages/board-home.js",
+  "function": "cbPaintChat",
+  "reason": "量对话钮宽写 --cbcw（待迁 HStack）",
+  "expires": "看板列容器迁完那一轮"
+ },
+ {
+  "file": "frontend/pages/board-home.js",
+  "function": "cbmPresent",
+  "reason": "换列动画先量矩形（待迁 View Transitions；动画不是手势）",
+  "expires": "看板列容器迁完那一轮"
+ },
+ {
+  "file": "frontend/pages/board-home.js",
+  "function": "cbmClip",
+  "reason": "换列动画先量矩形（待迁 View Transitions；动画不是手势）",
+  "expires": "看板列容器迁完那一轮"
+ },
+ {
+  "file": "frontend/pages/board-home.js",
+  "function": "cbmRect",
+  "reason": "换列动画先量矩形（待迁 View Transitions；动画不是手势）",
+  "expires": "看板列容器迁完那一轮"
+ },
+ {
+  "file": "frontend/pages/board-home.js",
+  "function": "cbmKeyOf",
+  "reason": "换列动画先量矩形（待迁 View Transitions；动画不是手势）",
+  "expires": "看板列容器迁完那一轮"
+ },
+ {
+  "file": "frontend/pages/board-home.js",
+  "function": "cbmSnap",
+  "reason": "换列动画先量矩形（待迁 View Transitions；动画不是手势）",
+  "expires": "看板列容器迁完那一轮"
+ },
+ {
+  "file": "frontend/pages/board-home.js",
+  "function": "cbmFlash",
+  "reason": "换列动画先量矩形（待迁 View Transitions；动画不是手势）",
+  "expires": "看板列容器迁完那一轮"
+ },
+ {
+  "file": "frontend/pages/board-home.js",
+  "function": "cbmFly",
+  "reason": "换列动画先量矩形（待迁 View Transitions；动画不是手势）",
+  "expires": "看板列容器迁完那一轮"
+ },
+ {
+  "file": "frontend/pages/board-home.js",
+  "function": "cbmPlay",
+  "reason": "换列动画先量矩形（待迁 View Transitions；动画不是手势）",
+  "expires": "看板列容器迁完那一轮"
+ },
+ {
+  "file": "frontend/pages/board-home.js",
+  "function": "cbSideAuto",
+  "reason": "T-382 项目侧栏默认收起的判断：按内容宽与两列共用值比，状态机，待迁 @container（同 cbFoldCalc）",
+  "expires": "看板列容器迁完那一轮"
+ },
+ {
+  "file": "frontend/pages/board-home.js",
+  "function": "cbColsMin",
+  "reason": "读共用令牌 --dq-cols2-min／--dq-cols3-min 的值（只读令牌，不是位置）；待底座给 JS 取令牌的接口",
+  "expires": "看板列容器迁完那一轮"
+ },
+ {
+  "file": "frontend/pages/ticket-window.js",
+  "function": "cbWinPull",
+  "reason": "手势：窄档窗口头往下拖，指针坐标换成位移，超 90 关闭。缺素材库参数：窗口外壳（#cbW）在首页模板里，还不是 Sheet 容器，Sheet data-dismiss=drag 用不上（要等首页那一轮把窗口外壳换成 Sheet／Inspector）",
+  "expires": "首页窗口外壳换成 Sheet 容器那一轮"
+ },
+ {
+  "file": "frontend/pages/ticket-window.js",
+  "function": "taGrow",
+  "reason": "输入框长高：量 scrollHeight 写 height。缺：素材库 ui.composer-grow（field-sizing）的网页实现已在底座，但 Developer 模板里 T-269 那一套（sizeSy／dqml 大编辑区）还没换成引用它，要和首页输入条一起换",
+  "expires": "首页输入条换成 ui.composer-grow 那一轮"
+ },
+ {
+  "file": "frontend/pages/ticket-window.js",
+  "function": "jbPh",
+  "reason": "输入条占位文字按框宽决定带不带提示（首页输入条同一处，ui.input-bar 未提供按宽度换占位的参数）",
+  "expires": "ui.input-bar 加占位自适应参数那一轮"
+ },
+ {
+  "file": "frontend/pages/ticket-window.js",
+  "function": "cbImgAr",
+  "reason": "图片加载后量 naturalWidth 写 --ar。缺：渲染端没接数据里的宽高（上传时已记 width/height），接上后改成写进生成的标记 style=\"--ar:…\" 就能删",
+  "expires": "卡面图片框改读数据宽高那一轮"
+ },
+ {
+  "file": "frontend/pages/release-page.js",
+  "function": "rvPick",
+  "reason": "手势：拖动改版本——按住后把被拖的卡片复制成跟手的卡片，按原卡位置与宽度起手、窄档时回到顶（底座 ui.task-drag／card-drag 的拖动容器做进来之前）",
+  "expires": "拖动卡片（ui.task-drag）容器做进素材库那一轮"
+ },
+ {
+  "file": "frontend/pages/release-page.js",
+  "function": "rvMove",
+  "reason": "手势：拖动改版本——把指针坐标换成跟手卡片的位置（同上）",
+  "expires": "拖动卡片（ui.task-drag）容器做进素材库那一轮"
+ },
+ {
+  "file": "frontend/pages/feed-digest.js",
+  "function": "fdnGo",
+  "reason": "动态页「待处理／已处理」固定条下的列表：固定条下沿裁切、滚动监视、跳到分组、重画后保位置、行移动的位移动画（FLIP），按固定条下沿坐标算（状态机；T-408 原样搬入，未改行为）：点行时记下该行位置，供行移动动画起点",
+  "expires": "素材库 ScrollView 固定条＋data-anchor=keep 保位＋滚动监视＋View Transitions 位移过渡进素材库那一轮"
+ },
+ {
+  "file": "frontend/pages/feed-digest.js",
+  "function": "fdnClip",
+  "reason": "动态页「待处理／已处理」固定条下的列表：固定条下沿裁切、滚动监视、跳到分组、重画后保位置、行移动的位移动画（FLIP），按固定条下沿坐标算（状态机；T-408 原样搬入，未改行为）：按固定条下沿裁切列表（clip-path）",
+  "expires": "素材库 ScrollView 固定条＋data-anchor=keep 保位＋滚动监视＋View Transitions 位移过渡进素材库那一轮"
+ },
+ {
+  "file": "frontend/pages/feed-digest.js",
+  "function": "fdnBind",
+  "reason": "动态页「待处理／已处理」固定条下的列表：固定条下沿裁切、滚动监视、跳到分组、重画后保位置、行移动的位移动画（FLIP），按固定条下沿坐标算（状态机；T-408 原样搬入，未改行为）：固定条裁切随窗口尺寸重算（resize 监听，待容器接管）",
+  "expires": "素材库 ScrollView 固定条＋data-anchor=keep 保位＋滚动监视＋View Transitions 位移过渡进素材库那一轮"
+ },
+ {
+  "file": "frontend/pages/feed-digest.js",
+  "function": "fdnBarBottom",
+  "reason": "动态页「待处理／已处理」固定条下的列表：固定条下沿裁切、滚动监视、跳到分组、重画后保位置、行移动的位移动画（FLIP），按固定条下沿坐标算（状态机；T-408 原样搬入，未改行为）：取固定条下沿坐标",
+  "expires": "素材库 ScrollView 固定条＋data-anchor=keep 保位＋滚动监视＋View Transitions 位移过渡进素材库那一轮"
+ },
+ {
+  "file": "frontend/pages/feed-digest.js",
+  "function": "fdnSpy",
+  "reason": "动态页「待处理／已处理」固定条下的列表：固定条下沿裁切、滚动监视、跳到分组、重画后保位置、行移动的位移动画（FLIP），按固定条下沿坐标算（状态机；T-408 原样搬入，未改行为）：滚动监视：哪个分组在固定条下",
+  "expires": "素材库 ScrollView 固定条＋data-anchor=keep 保位＋滚动监视＋View Transitions 位移过渡进素材库那一轮"
+ },
+ {
+  "file": "frontend/pages/feed-digest.js",
+  "function": "fdnJump",
+  "reason": "动态页「待处理／已处理」固定条下的列表：固定条下沿裁切、滚动监视、跳到分组、重画后保位置、行移动的位移动画（FLIP），按固定条下沿坐标算（状态机；T-408 原样搬入，未改行为）：跳到分组并扣掉固定条高",
+  "expires": "素材库 ScrollView 固定条＋data-anchor=keep 保位＋滚动监视＋View Transitions 位移过渡进素材库那一轮"
+ },
+ {
+  "file": "frontend/pages/feed-digest.js",
+  "function": "fdnRects",
+  "reason": "动态页「待处理／已处理」固定条下的列表：固定条下沿裁切、滚动监视、跳到分组、重画后保位置、行移动的位移动画（FLIP），按固定条下沿坐标算（状态机；T-408 原样搬入，未改行为）：重画前记各行位置",
+  "expires": "素材库 ScrollView 固定条＋data-anchor=keep 保位＋滚动监视＋View Transitions 位移过渡进素材库那一轮"
+ },
+ {
+  "file": "frontend/pages/feed-digest.js",
+  "function": "fdnCut",
+  "reason": "动态页「待处理／已处理」固定条下的列表：固定条下沿裁切、滚动监视、跳到分组、重画后保位置、行移动的位移动画（FLIP），按固定条下沿坐标算（状态机；T-408 原样搬入，未改行为）：找被固定条切住的那一行",
+  "expires": "素材库 ScrollView 固定条＋data-anchor=keep 保位＋滚动监视＋View Transitions 位移过渡进素材库那一轮"
+ },
+ {
+  "file": "frontend/pages/feed-digest.js",
+  "function": "fdnNote",
+  "reason": "动态页「待处理／已处理」固定条下的列表：固定条下沿裁切、滚动监视、跳到分组、重画后保位置、行移动的位移动画（FLIP），按固定条下沿坐标算（状态机；T-408 原样搬入，未改行为）：重画前记住阅读位置",
+  "expires": "素材库 ScrollView 固定条＋data-anchor=keep 保位＋滚动监视＋View Transitions 位移过渡进素材库那一轮"
+ },
+ {
+  "file": "frontend/pages/feed-digest.js",
+  "function": "fdnClear",
+  "reason": "动态页「待处理／已处理」固定条下的列表：固定条下沿裁切、滚动监视、跳到分组、重画后保位置、行移动的位移动画（FLIP），按固定条下沿坐标算（状态机；T-408 原样搬入，未改行为）：重画后把被切住的行挪出固定条",
+  "expires": "素材库 ScrollView 固定条＋data-anchor=keep 保位＋滚动监视＋View Transitions 位移过渡进素材库那一轮"
+ },
+ {
+  "file": "frontend/pages/feed-digest.js",
+  "function": "fdnHold",
+  "reason": "动态页「待处理／已处理」固定条下的列表：固定条下沿裁切、滚动监视、跳到分组、重画后保位置、行移动的位移动画（FLIP），按固定条下沿坐标算（状态机；T-408 原样搬入，未改行为）：重画后保住阅读位置",
+  "expires": "素材库 ScrollView 固定条＋data-anchor=keep 保位＋滚动监视＋View Transitions 位移过渡进素材库那一轮"
+ },
+ {
+  "file": "frontend/pages/feed-digest.js",
+  "function": "fdnSlide",
+  "reason": "动态页「待处理／已处理」固定条下的列表：固定条下沿裁切、滚动监视、跳到分组、重画后保位置、行移动的位移动画（FLIP），按固定条下沿坐标算（状态机；T-408 原样搬入，未改行为）：行移动位移动画（FLIP，应换 View Transitions）",
+  "expires": "素材库 ScrollView 固定条＋data-anchor=keep 保位＋滚动监视＋View Transitions 位移过渡进素材库那一轮"
+ },
+ {
+  "file": "frontend/pages/rules-page.js",
+  "function": "rulSel",
+  "reason": "选中一段文字后，浮在选区旁的「请 Supervisor 改」键：取选区矩形算位置。缺：素材库 Popover 没有「锚在选区」参数（data-anchor=selection）；加上后改成声明锚点、页面不算坐标",
+  "expires": "素材库 Popover 加选区锚点那一轮"
+ },
+ {
+  "file": "frontend/pages/kit-page.js",
+  "function": "kitSpecs",
+  "reason": "样例调参工具的本职：读样例舞台元素自己的计算样式（颜色、圆角、阴影等）来显示当前规格、做悬停对比，读的是样式值不是位置",
+  "expires": "素材库补出「样例调参」或「缩放贴合」参数那一轮"
+ },
+ {
+  "file": "frontend/pages/kit-page.js",
+  "function": "kitMaster",
+  "reason": "样例调参工具的本职：读样例舞台元素自己的计算样式（颜色、圆角、阴影等）来显示当前规格、做悬停对比，读的是样式值不是位置",
+  "expires": "素材库补出「样例调参」或「缩放贴合」参数那一轮"
+ },
+ {
+  "file": "frontend/pages/kit-page.js",
+  "function": "kitHvSnap",
+  "reason": "样例调参工具的本职：读样例舞台元素自己的计算样式（颜色、圆角、阴影等）来显示当前规格、做悬停对比，读的是样式值不是位置",
+  "expires": "素材库补出「样例调参」或「缩放贴合」参数那一轮"
+ },
+ {
+  "file": "frontend/pages/kit-page.js",
+  "function": "kitHvFill",
+  "reason": "样例调参工具的本职：读样例舞台元素自己的计算样式（颜色、圆角、阴影等）来显示当前规格、做悬停对比，读的是样式值不是位置",
+  "expires": "素材库补出「样例调参」或「缩放贴合」参数那一轮"
+ },
+ {
+  "file": "frontend/pages/kit-page.js",
+  "function": "set",
+  "reason": "样例调参工具的本职：拉条把值写成样例舞台的样式变量（--shadow、背景透明度等），写的是样式变量不是位置；缺：素材库没有「样例调参」容器，页面只能直接写样例元素",
+  "expires": "素材库补出「样例调参」或「缩放贴合」参数那一轮"
+ },
+ {
+  "file": "frontend/pages/kit-page.js",
+  "function": "kitApply",
+  "reason": "样例调参工具的本职：拉条把值写成样例舞台的样式变量，写的是样式变量不是位置；同 set",
+  "expires": "素材库补出「样例调参」或「缩放贴合」参数那一轮"
+ },
+ {
+  "file": "frontend/pages/kit-page.js",
+  "function": "kitFit",
+  "reason": "小样例比预览区高就整体缩小到放得下（量预览区高与样例高算缩放）。缺：素材库没有「按容器缩放贴合」参数（ViewThatFits 只选候选、不缩放）；window resize 监听已换成只看列表容器的 ResizeObserver",
+  "expires": "素材库补出「样例调参」或「缩放贴合」参数那一轮"
+ },
+ {
+  "file": "frontend/pages/quota.js",
+  "function": "aiuIconly",
+  "reason": "顶栏页名或项目名被截断时页面胶囊只留图标：按内容宽选候选，素材库 ViewThatFits 现只有固定台阶 380/220/160/120（缺 data-fit=content）",
+  "expires": "素材库补齐 ViewThatFits 内容宽自适应／Popover 锚点夹取那一轮（T-408 额度面板卡 t_18fe9387 已提卡）"
+ },
+ {
+  "file": "frontend/pages/quota.js",
+  "function": "aiuBound",
+  "reason": "额度弹层夹在顶栏和留言条之间：弹层容器（chmenu）没有「躲开兄弟控件」的参数，待素材库 Popover 锚点夹取",
+  "expires": "素材库补齐 ViewThatFits 内容宽自适应／Popover 锚点夹取那一轮（T-408 额度面板卡 t_18fe9387 已提卡）"
+ },
+ {
+  "file": "frontend/pages/quota.js",
+  "function": "vis",
+  "reason": "aiuBound 内部：元素是否可见",
+  "expires": "素材库补齐 ViewThatFits 内容宽自适应／Popover 锚点夹取那一轮（T-408 额度面板卡 t_18fe9387 已提卡）"
+ },
+ {
+  "file": "frontend/pages/pulse.js",
+  "function": "puBox",
+  "reason": "运行状况弹层在矮档的上下沿：量页首最低按钮底边、底栏最高上沿再写 --g-pu-t／--g-pu-b；待素材库 Popover 锚点夹取（data-avoid）",
+  "expires": "素材库补齐 ViewThatFits 内容宽自适应／Popover 锚点夹取／Inspector 窄档自动退成面板那一轮（T-408 额度面板卡 t_18fe9387 已提卡 t_84de4915）"
+ },
+ {
+  "file": "frontend/pages/pulse.js",
+  "function": "pulse",
+  "reason": "运行状况弹层贴着那一行弹出：量 .cbpurow 的左、下边写 --g-pu-l／--g-pu-t；待素材库 Popover data-anchor-to",
+  "expires": "素材库补齐 ViewThatFits 内容宽自适应／Popover 锚点夹取／Inspector 窄档自动退成面板那一轮（T-408 额度面板卡 t_18fe9387 已提卡 t_84de4915）"
+ },
+ {
+  "file": "frontend/pages/quota.js",
+  "function": "qSheet",
+  "reason": "额度检查器放不放得下：看板栏宽减检查器宽不到 280 就改用面板（状态机，写 html.g-q-sheet）；待 Inspector data-min-content 自动退成面板（首页树 B2.2）",
+  "expires": "素材库补齐 ViewThatFits 内容宽自适应／Popover 锚点夹取／Inspector 窄档自动退成面板那一轮（T-408 额度面板卡 t_18fe9387 已提卡 t_84de4915）"
+ },
+ {
+  "file": "frontend/pages/chat.js",
+  "function": "chmenu",
+  "reason": "读写：菜单贴着触发钮弹出并夹在屏内（待 Popover／Menu data-anchor-to 夹取）",
+  "expires": "对话页容器迁完那一轮（素材库 ScrollView 记锚／贴底、NavigationSplitView 分栏、textarea[data-autogrow]、Popover 夹取、键盘事件到位后）"
+ },
+ {
+  "file": "frontend/pages/chat.js",
+  "function": "end",
+  "reason": "手势：松手时把列表行左滑位移定到展开／收回",
+  "expires": "对话页容器迁完那一轮（素材库 ScrollView 记锚／贴底、NavigationSplitView 分栏、textarea[data-autogrow]、Popover 夹取、键盘事件到位后）"
+ },
+ {
+  "file": "frontend/pages/chat.js",
+  "function": "imAnchor",
+  "reason": "读：重画前后保住看着的那一条（待 ScrollView data-anchor=keep）",
+  "expires": "对话页容器迁完那一轮（素材库 ScrollView 记锚／贴底、NavigationSplitView 分栏、textarea[data-autogrow]、Popover 夹取、键盘事件到位后）"
+ },
+ {
+  "file": "frontend/pages/chat.js",
+  "function": "imAtB",
+  "reason": "读：消息区是否贴底（待 ScrollView data-anchor=bottom-if-at-end）",
+  "expires": "对话页容器迁完那一轮（素材库 ScrollView 记锚／贴底、NavigationSplitView 分栏、textarea[data-autogrow]、Popover 夹取、键盘事件到位后）"
+ },
+ {
+  "file": "frontend/pages/chat.js",
+  "function": "imBottom",
+  "reason": "读：滚到消息区底（待 ScrollView data-anchor=bottom-if-at-end）",
+  "expires": "对话页容器迁完那一轮（素材库 ScrollView 记锚／贴底、NavigationSplitView 分栏、textarea[data-autogrow]、Popover 夹取、键盘事件到位后）"
+ },
+ {
+  "file": "frontend/pages/chat.js",
+  "function": "imGesDown",
+  "reason": "手势：按下时清掉别行左滑留下的位移",
+  "expires": "对话页容器迁完那一轮（素材库 ScrollView 记锚／贴底、NavigationSplitView 分栏、textarea[data-autogrow]、Popover 夹取、键盘事件到位后）"
+ },
+ {
+  "file": "frontend/pages/chat.js",
+  "function": "imGesMove",
+  "reason": "手势：拖动时把指针坐标换成列表行左滑位移",
+  "expires": "对话页容器迁完那一轮（素材库 ScrollView 记锚／贴底、NavigationSplitView 分栏、textarea[data-autogrow]、Popover 夹取、键盘事件到位后）"
+ },
+ {
+  "file": "frontend/pages/chat.js",
+  "function": "imKbInit",
+  "reason": "读：初始键盘高度（visualViewport，待素材库键盘事件）",
+  "expires": "对话页容器迁完那一轮（素材库 ScrollView 记锚／贴底、NavigationSplitView 分栏、textarea[data-autogrow]、Popover 夹取、键盘事件到位后）"
+ },
+ {
+  "file": "frontend/pages/chat.js",
+  "function": "imKbWatch",
+  "reason": "读：键盘高度变化记时刻（visualViewport，待素材库键盘事件）",
+  "expires": "对话页容器迁完那一轮（素材库 ScrollView 记锚／贴底、NavigationSplitView 分栏、textarea[data-autogrow]、Popover 夹取、键盘事件到位后）"
+ },
+ {
+  "file": "frontend/pages/chat.js",
+  "function": "imMediaBottom",
+  "reason": "读：图片／视频载入后若原本贴底就跟到底（待 ScrollView data-anchor）",
+  "expires": "对话页容器迁完那一轮（素材库 ScrollView 记锚／贴底、NavigationSplitView 分栏、textarea[data-autogrow]、Popover 夹取、键盘事件到位后）"
+ },
+ {
+  "file": "frontend/pages/chat.js",
+  "function": "imPadT",
+  "reason": "读：消息区顶部留白（待 scroll-padding＝--dq-inset-top）",
+  "expires": "对话页容器迁完那一轮（素材库 ScrollView 记锚／贴底、NavigationSplitView 分栏、textarea[data-autogrow]、Popover 夹取、键盘事件到位后）"
+ },
+ {
+  "file": "frontend/pages/chat.js",
+  "function": "imScroll",
+  "reason": "读：滚动事件里判断到底／到顶分页（待 Sentinel dqnear 与 ScrollView data-anchor）",
+  "expires": "对话页容器迁完那一轮（素材库 ScrollView 记锚／贴底、NavigationSplitView 分栏、textarea[data-autogrow]、Popover 夹取、键盘事件到位后）"
+ },
+ {
+  "file": "frontend/pages/chat.js",
+  "function": "imVH",
+  "reason": "读：判断软键盘是否弹起（visualViewport），给选文件时机用（待素材库键盘事件）",
+  "expires": "对话页容器迁完那一轮（素材库 ScrollView 记锚／贴底、NavigationSplitView 分栏、textarea[data-autogrow]、Popover 夹取、键盘事件到位后）"
+ },
+ {
+  "file": "frontend/pages/chat.js",
+  "function": "imViewGo",
+  "reason": "读：回到上次看的位置（待 ScrollView scrollPosition／DQLayout.scrollTo）",
+  "expires": "对话页容器迁完那一轮（素材库 ScrollView 记锚／贴底、NavigationSplitView 分栏、textarea[data-autogrow]、Popover 夹取、键盘事件到位后）"
+ },
+ {
+  "file": "frontend/pages/chat.js",
+  "function": "imViewSave",
+  "reason": "读：存当前看到的位置（待 ScrollView scrollPosition）",
+  "expires": "对话页容器迁完那一轮（素材库 ScrollView 记锚／贴底、NavigationSplitView 分栏、textarea[data-autogrow]、Popover 夹取、键盘事件到位后）"
+ },
+ {
+  "file": "frontend/pages/chat.js",
+  "function": "imViewTop",
+  "reason": "读：当前看到的第一条（待 ScrollView scrollPosition）",
+  "expires": "对话页容器迁完那一轮（素材库 ScrollView 记锚／贴底、NavigationSplitView 分栏、textarea[data-autogrow]、Popover 夹取、键盘事件到位后）"
+ },
+ {
+  "file": "frontend/pages/chat.js",
+  "function": "imWatch",
+  "reason": "ResizeObserver：消息区尺寸变化时保持贴底（待 ScrollView data-anchor）",
+  "expires": "对话页容器迁完那一轮（素材库 ScrollView 记锚／贴底、NavigationSplitView 分栏、textarea[data-autogrow]、Popover 夹取、键盘事件到位后）"
+ },
+ {
+  "file": "frontend/pages/chat.js",
+  "function": "imclick",
+  "reason": "写：会话行左滑展开后点别处收回，清 transform（手势收尾）",
+  "expires": "对话页容器迁完那一轮（素材库 ScrollView 记锚／贴底、NavigationSplitView 分栏、textarea[data-autogrow]、Popover 夹取、键盘事件到位后）"
+ },
+ {
+  "file": "frontend/pages/chat.js",
+  "function": "imcw",
+  "reason": "读：窗口宽，定会话列表／对话三档（待 NavigationSplitView 按容器宽给档位）",
+  "expires": "对话页容器迁完那一轮（素材库 ScrollView 记锚／贴底、NavigationSplitView 分栏、textarea[data-autogrow]、Popover 夹取、键盘事件到位后）"
+ },
+ {
+  "file": "frontend/pages/chat.js",
+  "function": "imdone",
+  "reason": "读：语音播完后的位置校正（待 ScrollView scrollPosition）",
+  "expires": "对话页容器迁完那一轮（素材库 ScrollView 记锚／贴底、NavigationSplitView 分栏、textarea[data-autogrow]、Popover 夹取、键盘事件到位后）"
+ },
+ {
+  "file": "frontend/pages/chat.js",
+  "function": "imfill",
+  "reason": "读：列表是否填满一屏，不满继续拉下一页（待 Sentinel dqnear）",
+  "expires": "对话页容器迁完那一轮（素材库 ScrollView 记锚／贴底、NavigationSplitView 分栏、textarea[data-autogrow]、Popover 夹取、键盘事件到位后）"
+ },
+ {
+  "file": "frontend/pages/chat.js",
+  "function": "imfit",
+  "reason": "读：对话页头躲开顶栏按钮（待 Toolbar／ViewThatFits）",
+  "expires": "对话页容器迁完那一轮（素材库 ScrollView 记锚／贴底、NavigationSplitView 分栏、textarea[data-autogrow]、Popover 夹取、键盘事件到位后）"
+ },
+ {
+  "file": "frontend/pages/chat.js",
+  "function": "imgoto",
+  "reason": "读：跳到某条并居中（待 DQLayout.scrollTo）",
+  "expires": "对话页容器迁完那一轮（素材库 ScrollView 记锚／贴底、NavigationSplitView 分栏、textarea[data-autogrow]、Popover 夹取、键盘事件到位后）"
+ },
+ {
+  "file": "frontend/pages/chat.js",
+  "function": "imgrow",
+  "reason": "读写：输入框随文字长高（待 textarea[data-autogrow]）",
+  "expires": "对话页容器迁完那一轮（素材库 ScrollView 记锚／贴底、NavigationSplitView 分栏、textarea[data-autogrow]、Popover 夹取、键盘事件到位后）"
+ },
+ {
+  "file": "frontend/pages/chat.js",
+  "function": "iminh",
+  "reason": "读写：输入条高度写 --inh，消息区让位（待 SafeAreaInset data-edge=bottom 自量高）",
+  "expires": "对话页容器迁完那一轮（素材库 ScrollView 记锚／贴底、NavigationSplitView 分栏、textarea[data-autogrow]、Popover 夹取、键盘事件到位后）"
+ },
+ {
+  "file": "frontend/pages/chat.js",
+  "function": "imlayout",
+  "reason": "读写：窗口宽→会话列表宽 --imlw（待 NavigationSplitView 分栏）",
+  "expires": "对话页容器迁完那一轮（素材库 ScrollView 记锚／贴底、NavigationSplitView 分栏、textarea[data-autogrow]、Popover 夹取、键盘事件到位后）"
+ },
+ {
+  "file": "frontend/pages/chat.js",
+  "function": "imolder",
+  "reason": "读：往上翻旧消息时保持位置（待 ScrollView data-anchor=keep）",
+  "expires": "对话页容器迁完那一轮（素材库 ScrollView 记锚／贴底、NavigationSplitView 分栏、textarea[data-autogrow]、Popover 夹取、键盘事件到位后）"
+ },
+ {
+  "file": "frontend/pages/chat.js",
+  "function": "imseen",
+  "reason": "读：消息是否已看到，上报已读（待 IntersectionObserver／ScrollView）",
+  "expires": "对话页容器迁完那一轮（素材库 ScrollView 记锚／贴底、NavigationSplitView 分栏、textarea[data-autogrow]、Popover 夹取、键盘事件到位后）"
+ },
+ {
+  "file": "frontend/pages/chat.js",
+  "function": "imsplit",
+  "reason": "读：列表两块（Agent／成员）的高度分配（待 VStack 比例参数）",
+  "expires": "对话页容器迁完那一轮（素材库 ScrollView 记锚／贴底、NavigationSplitView 分栏、textarea[data-autogrow]、Popover 夹取、键盘事件到位后）"
+ },
+ {
+  "file": "frontend/pages/chat.js",
+  "function": "imsplitDrag",
+  "reason": "手势：拖分隔条时把指针坐标换成两块列表的高度比",
+  "expires": "对话页容器迁完那一轮（素材库 ScrollView 记锚／贴底、NavigationSplitView 分栏、textarea[data-autogrow]、Popover 夹取、键盘事件到位后）"
+ },
+ {
+  "file": "frontend/pages/chat.js",
+  "function": "imsrfill",
+  "reason": "读：搜索结果是否填满一屏（待 Sentinel dqnear）",
+  "expires": "对话页容器迁完那一轮（素材库 ScrollView 记锚／贴底、NavigationSplitView 分栏、textarea[data-autogrow]、Popover 夹取、键盘事件到位后）"
+ },
+ {
+  "file": "frontend/pages/chat.js",
+  "function": "imstack",
+  "reason": "读写：对话栏与列表栏是否并排、写 --imlw（待 NavigationSplitView）",
+  "expires": "对话页容器迁完那一轮（素材库 ScrollView 记锚／贴底、NavigationSplitView 分栏、textarea[data-autogrow]、Popover 夹取、键盘事件到位后）"
+ },
+ {
+  "file": "frontend/pages/chat.js",
+  "function": "imupprog",
+  "reason": "写：上传进度写进度条 --p（数据驱动的进度，待组件 progress 参数）",
+  "expires": "对话页容器迁完那一轮（素材库 ScrollView 记锚／贴底、NavigationSplitView 分栏、textarea[data-autogrow]、Popover 夹取、键盘事件到位后）"
+ },
+ {
+  "file": "frontend/pages/chat.js",
+  "function": "kb",
+  "reason": "读写：键盘出来时输入条跟着可视区域上移（visualViewport；--kb 在有底座时由 layout.js 写，原生壳下这里写；待素材库键盘事件）",
+  "expires": "对话页容器迁完那一轮（素材库 ScrollView 记锚／贴底、NavigationSplitView 分栏、textarea[data-autogrow]、Popover 夹取、键盘事件到位后）"
+ },
+ {
+  "file": "frontend/pages/chat.js",
+  "function": "key",
+  "reason": "读：选文件弹窗前后判断键盘与输入钮位置有没有稳定（待素材库键盘事件）",
+  "expires": "对话页容器迁完那一轮（素材库 ScrollView 记锚／贴底、NavigationSplitView 分栏、textarea[data-autogrow]、Popover 夹取、键盘事件到位后）"
+ },
+ {
+  "file": "frontend/pages/chat.js",
+  "function": "mv",
+  "reason": "手势：拖动语音波形时把指针坐标换成播放进度",
+  "expires": "对话页容器迁完那一轮（素材库 ScrollView 记锚／贴底、NavigationSplitView 分栏、textarea[data-autogrow]、Popover 夹取、键盘事件到位后）"
+ },
+ {
+  "file": "frontend/pages/popups.js",
+  "function": "jbPaint",
+  "reason": "跳转框的灰字叠层要和输入框同字体同内边距：读输入框的计算样式抄过去（ui.input-bar 未提供「输入框内联提示」参数）",
+  "expires": "ui.input-bar 加输入框内联提示参数那一轮"
+ },
+ {
+  "file": "frontend/pages/popups.js",
+  "function": "jbPlace",
+  "reason": "跳转框的灰字叠层盖在输入框上：读输入框矩形写叠层位置和滚动位移（同上，待 ui.input-bar 内联提示；与 jbPh 同一处）",
+  "expires": "ui.input-bar 加输入框内联提示参数那一轮"
+ },
+ {
+  "file": "frontend/pages/popups.js",
+  "function": "cfNbPaint",
+  "reason": "通知条（原生壳里「开启通知」）量自己高度写 --cfnbh，让看板底部输入条让位；待 SafeAreaInset(bottom) 同级让位",
+  "expires": "SafeAreaInset 底部同级让位接进首页那一轮"
+ },
+ {
+  "file": "frontend/lib/designer/designer.js",
+  "function": "fit",
+  "reason": "设备框缩放进画面区：取画面区宽高算比例写 --dq-dev-s（对照五档时按行高）。缺素材库「Canvas」容器参数：按容器自己的宽高给内容等比缩放（CSS 容器查询尺寸做不了无单位比例）。随设计器画布迁入容器时删",
+  "expires": "素材库补 Canvas／编辑器容器（设备框自动缩放、选中叠层）那一轮"
+ },
+ {
+  "file": "frontend/lib/designer/designer.js",
+  "function": "simFit",
+  "reason": "设备按钮排放不下收进「…」：按排宽对比画面栏宽。缺 ViewThatFits 对「一排按钮溢出收进菜单」的支持（结构树 B9.2.2 同类）",
+  "expires": "素材库补 Canvas／编辑器容器（设备框自动缩放、选中叠层）那一轮"
+ },
+ {
+  "file": "frontend/lib/designer/designer.js",
+  "function": "lift",
+  "reason": "窄档面板升起时选中块被盖住就整张画面上移：量选中块和面板位置写 --dz-lift。缺素材库 Sheet／ScrollView 的「让选中项露在面板上方」参数（scrollPosition＋safeAreaInset）",
+  "expires": "素材库补 Canvas／编辑器容器（设备框自动缩放、选中叠层）那一轮"
+ },
+ {
+  "file": "frontend/lib/designer/designer.js",
+  "function": "liftNow",
+  "reason": "读设备框当前 transform 的纵向位移（lift 的一部分，把上移量扣掉再量）",
+  "expires": "素材库补 Canvas／编辑器容器（设备框自动缩放、选中叠层）那一轮"
+ },
+ {
+  "file": "frontend/lib/designer/designer.js",
+  "function": "overlay",
+  "reason": "编辑器的选中框、把手、检查圈：量被编辑块的外框画叠层（编辑器本职：叠层坐标来自被编辑元素，不是页面摆放）。缺素材库「Canvas」叠层容器",
+  "expires": "素材库补 Canvas／编辑器容器（设备框自动缩放、选中叠层）那一轮"
+ },
+ {
+  "file": "frontend/lib/designer/designer.js",
+  "function": "rect",
+  "reason": "overlay 里把被编辑块的外框换成叠层坐标（同 overlay）",
+  "expires": "素材库补 Canvas／编辑器容器（设备框自动缩放、选中叠层）那一轮"
+ },
+ {
+  "file": "frontend/lib/designer/designer.js",
+  "function": "chatSlot",
+  "reason": "把主程序的对话栏（#imt）放进右栏对话格：量格子位置写 --dzcx/--dzcy/--dzcw/--dzch。缺素材库 Inspector 的「承载外来节点」参数；对话页整页迁底座时（t_27e0edb0）一起换",
+  "expires": "素材库补 Canvas／编辑器容器（设备框自动缩放、选中叠层）那一轮"
+ },
+ {
+  "file": "frontend/lib/designer/designer.js",
+  "function": "moreHint",
+  "reason": "滚得动的栏下面还有内容时底边淡出：读 scrollHeight 判断。缺 ScrollView 的 data-more-hint 参数（CSS 滚动驱动动画做不了「到底就不淡」的状态）",
+  "expires": "素材库补 Canvas／编辑器容器（设备框自动缩放、选中叠层）那一轮"
+ },
+ {
+  "file": "frontend/lib/designer/designer.js",
+  "function": "sheet",
+  "reason": "面板底用同色实底：读玻璃面板的背景色、把透明度加到 1 写回（读的是颜色不是位置）。缺素材库 ui.sheet 的实底变体参数",
+  "expires": "素材库补 Canvas／编辑器容器（设备框自动缩放、选中叠层）那一轮"
+ },
+ {
+  "file": "frontend/lib/designer/designer.js",
+  "function": "onload",
+  "reason": "导出 PNG：读页面背景色填底（读颜色不是位置）",
+  "expires": "素材库补 Canvas／编辑器容器（设备框自动缩放、选中叠层）那一轮"
+ },
+ {
+  "file": "frontend/lib/designer/designer.js",
+  "function": "ctxMenu",
+  "reason": "右键菜单锚点：把指针坐标包成菜单要的锚点对象（手势：指针坐标不是位置测量）",
+  "expires": "素材库补 DragDrop 手势容器（拖放命中、插入线）那一轮"
+ },
+ {
+  "file": "frontend/lib/designer/designer.js",
+  "function": "typeAt",
+  "reason": "手势：拖动素材时按指针坐标找落在哪个块里",
+  "expires": "素材库补 DragDrop 手势容器（拖放命中、插入线）那一轮"
+ },
+ {
+  "file": "frontend/lib/designer/designer.js",
+  "function": "dropAt",
+  "reason": "手势：拖动时按指针坐标找放置位置并画插入线",
+  "expires": "素材库补 DragDrop 手势容器（拖放命中、插入线）那一轮"
+ },
+ {
+  "file": "frontend/lib/designer/designer.js",
+  "function": "moveDrag",
+  "reason": "手势：拖动块时把指针坐标换成插入线位置",
+  "expires": "素材库补 DragDrop 手势容器（拖放命中、插入线）那一轮"
+ },
+ {
+  "file": "frontend/lib/designer/designer.js",
+  "function": "(顶层)",
+  "reason": "画面区尺寸变化时重新缩放（fit／chatSlot）：窗口、转屏、开合 Duo 后重算。随 fit、chatSlot 一起迁入容器后删",
+  "expires": "素材库补 Canvas／编辑器容器（设备框自动缩放、选中叠层）那一轮"
+ },
+ {
+  "file": "frontend/pages/settings.js",
+  "function": "sxoDown",
+  "reason": "手势：设置里排序行（服务顺序）拖动，指针坐标换成行位移；底座 List onMove 没做",
+  "expires": "List 拖动排序（onMove）进素材库那一轮"
+ },
+ {
+  "file": "frontend/pages/settings.js",
+  "function": "sxoDrag",
+  "reason": "手势：设置里排序行（服务顺序）拖动，指针坐标换成行位移；底座 List onMove 没做",
+  "expires": "List 拖动排序（onMove）进素材库那一轮"
+ },
+ {
+  "file": "frontend/pages/settings.js",
+  "function": "sxoEnd",
+  "reason": "手势：设置里排序行（服务顺序）拖动，指针坐标换成行位移；底座 List onMove 没做",
+  "expires": "List 拖动排序（onMove）进素材库那一轮"
+ }
+]

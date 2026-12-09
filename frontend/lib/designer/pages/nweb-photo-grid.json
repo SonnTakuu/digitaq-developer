@@ -1,0 +1,417 @@
+{
+ "v": 1,
+ "app": "NWEB",
+ "page": "photo-grid",
+ "root": {
+  "id": "nw-page",
+  "t": "NavigationStack",
+  "p": {},
+  "c": [
+   {
+    "id": "nw-top",
+    "t": "Toolbar",
+    "p": {
+     "place": "top"
+    },
+    "c": [
+     {
+      "id": "nw-view",
+      "t": "ui.capsule",
+      "p": {
+       "text": "网格",
+       "trail": "chevron-down"
+      }
+     },
+     {
+      "id": "nw-spacer",
+      "t": "Spacer"
+     },
+     {
+      "id": "nw-search",
+      "t": "ui.round-button",
+      "p": {
+       "icon": "search",
+       "text": "搜索"
+      }
+     },
+     {
+      "id": "nw-select",
+      "t": "ui.capsule",
+      "p": {
+       "text": "选择"
+      }
+     }
+    ]
+   },
+   {
+    "id": "nw-grid",
+    "t": "ui.photo-grid",
+    "p": {
+     "count": 60,
+     "items": [
+      {
+       "key": "p0",
+       "color": "c1",
+       "mark": "",
+       "dur": ""
+      },
+      {
+       "key": "p1",
+       "color": "c8",
+       "mark": "check",
+       "dur": ""
+      },
+      {
+       "key": "p2",
+       "color": "c6",
+       "mark": "",
+       "dur": ""
+      },
+      {
+       "key": "p3",
+       "color": "c5",
+       "mark": "",
+       "dur": ""
+      },
+      {
+       "key": "p4",
+       "color": "c3",
+       "mark": "",
+       "dur": "0:42"
+      },
+      {
+       "key": "p5",
+       "color": "c1",
+       "mark": "both",
+       "dur": ""
+      },
+      {
+       "key": "p6",
+       "color": "c9",
+       "mark": "",
+       "dur": ""
+      },
+      {
+       "key": "p7",
+       "color": "c7",
+       "mark": "",
+       "dur": ""
+      },
+      {
+       "key": "p8",
+       "color": "c5",
+       "mark": "",
+       "dur": ""
+      },
+      {
+       "key": "p9",
+       "color": "c4",
+       "mark": "check",
+       "dur": ""
+      },
+      {
+       "key": "p10",
+       "color": "c2",
+       "mark": "",
+       "dur": ""
+      },
+      {
+       "key": "p11",
+       "color": "c9",
+       "mark": "",
+       "dur": "1:35"
+      },
+      {
+       "key": "p12",
+       "color": "c8",
+       "mark": "",
+       "dur": ""
+      },
+      {
+       "key": "p13",
+       "color": "c6",
+       "mark": "check",
+       "dur": ""
+      },
+      {
+       "key": "p14",
+       "color": "c4",
+       "mark": "",
+       "dur": ""
+      },
+      {
+       "key": "p15",
+       "color": "c3",
+       "mark": "",
+       "dur": ""
+      },
+      {
+       "key": "p16",
+       "color": "c1",
+       "mark": "",
+       "dur": ""
+      },
+      {
+       "key": "p17",
+       "color": "c8",
+       "mark": "check",
+       "dur": "0:08"
+      },
+      {
+       "key": "p18",
+       "color": "c7",
+       "mark": "heart",
+       "dur": ""
+      },
+      {
+       "key": "p19",
+       "color": "c5",
+       "mark": "",
+       "dur": ""
+      },
+      {
+       "key": "p20",
+       "color": "c3",
+       "mark": "",
+       "dur": ""
+      },
+      {
+       "key": "p21",
+       "color": "c2",
+       "mark": "check",
+       "dur": ""
+      },
+      {
+       "key": "p22",
+       "color": "c9",
+       "mark": "",
+       "dur": ""
+      },
+      {
+       "key": "p23",
+       "color": "c7",
+       "mark": "",
+       "dur": "1:03"
+      },
+      {
+       "key": "p24",
+       "color": "c6",
+       "mark": "",
+       "dur": ""
+      },
+      {
+       "key": "p25",
+       "color": "c4",
+       "mark": "check",
+       "dur": ""
+      },
+      {
+       "key": "p26",
+       "color": "c2",
+       "mark": "",
+       "dur": ""
+      },
+      {
+       "key": "p27",
+       "color": "c1",
+       "mark": "",
+       "dur": ""
+      },
+      {
+       "key": "p28",
+       "color": "c8",
+       "mark": "",
+       "dur": ""
+      },
+      {
+       "key": "p29",
+       "color": "c6",
+       "mark": "check",
+       "dur": ""
+      },
+      {
+       "key": "p30",
+       "color": "c5",
+       "mark": "",
+       "dur": "0:21"
+      },
+      {
+       "key": "p31",
+       "color": "c3",
+       "mark": "heart",
+       "dur": ""
+      },
+      {
+       "key": "p32",
+       "color": "c1",
+       "mark": "",
+       "dur": ""
+      },
+      {
+       "key": "p33",
+       "color": "c9",
+       "mark": "check",
+       "dur": ""
+      },
+      {
+       "key": "p34",
+       "color": "c7",
+       "mark": "",
+       "dur": ""
+      },
+      {
+       "key": "p35",
+       "color": "c5",
+       "mark": "",
+       "dur": ""
+      },
+      {
+       "key": "p36",
+       "color": "c4",
+       "mark": "",
+       "dur": ""
+      },
+      {
+       "key": "p37",
+       "color": "c2",
+       "mark": "check",
+       "dur": ""
+      },
+      {
+       "key": "p38",
+       "color": "c9",
+       "mark": "",
+       "dur": "2:14"
+      },
+      {
+       "key": "p39",
+       "color": "c8",
+       "mark": "",
+       "dur": ""
+      },
+      {
+       "key": "p40",
+       "color": "c6",
+       "mark": "",
+       "dur": ""
+      },
+      {
+       "key": "p41",
+       "color": "c4",
+       "mark": "check",
+       "dur": ""
+      },
+      {
+       "key": "p42",
+       "color": "c3",
+       "mark": "",
+       "dur": ""
+      },
+      {
+       "key": "p43",
+       "color": "c1",
+       "mark": "",
+       "dur": ""
+      },
+      {
+       "key": "p44",
+       "color": "c8",
+       "mark": "heart",
+       "dur": ""
+      },
+      {
+       "key": "p45",
+       "color": "c7",
+       "mark": "check",
+       "dur": "0:17"
+      },
+      {
+       "key": "p46",
+       "color": "c5",
+       "mark": "",
+       "dur": ""
+      },
+      {
+       "key": "p47",
+       "color": "c3",
+       "mark": "",
+       "dur": ""
+      },
+      {
+       "key": "p48",
+       "color": "c2",
+       "mark": "",
+       "dur": ""
+      },
+      {
+       "key": "p49",
+       "color": "c9",
+       "mark": "check",
+       "dur": ""
+      },
+      {
+       "key": "p50",
+       "color": "c7",
+       "mark": "",
+       "dur": ""
+      },
+      {
+       "key": "p51",
+       "color": "c6",
+       "mark": "",
+       "dur": ""
+      },
+      {
+       "key": "p52",
+       "color": "c4",
+       "mark": "",
+       "dur": "0:36"
+      },
+      {
+       "key": "p53",
+       "color": "c2",
+       "mark": "check",
+       "dur": ""
+      },
+      {
+       "key": "p54",
+       "color": "c1",
+       "mark": "",
+       "dur": ""
+      },
+      {
+       "key": "p55",
+       "color": "c8",
+       "mark": "",
+       "dur": ""
+      },
+      {
+       "key": "p56",
+       "color": "c6",
+       "mark": "",
+       "dur": ""
+      },
+      {
+       "key": "p57",
+       "color": "c5",
+       "mark": "both",
+       "dur": ""
+      },
+      {
+       "key": "p58",
+       "color": "c3",
+       "mark": "",
+       "dur": ""
+      },
+      {
+       "key": "p59",
+       "color": "c1",
+       "mark": "",
+       "dur": ""
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

@@ -1,5 +1,5 @@
 import { DatabaseSync } from 'node:sqlite';
-import { COLLAB_MIGRATION, COLLAB_MIGRATION_2, COLLAB_MIGRATION_3, COLLAB_MIGRATION_4, COLLAB_MIGRATION_6 } from '../../server/collab/schema.mjs';
+import { COLLAB_MIGRATION, COLLAB_MIGRATION_2, COLLAB_MIGRATION_3, COLLAB_MIGRATION_4, COLLAB_MIGRATION_6, COLLAB_MIGRATION_7, COLLAB_MIGRATION_8, COLLAB_MIGRATION_9, COLLAB_MIGRATION_10 } from '../../server/collab/schema.mjs';
 import { createCollabStore } from '../../server/collab/store.mjs';
 import { createCollabService } from '../../server/collab/service.mjs';
 import { createCollabWriter } from '../../server/collab/writer.mjs';
@@ -18,6 +18,10 @@ export function openCollabDb({ upgrade = true } = {}) {
   for (const statement of COLLAB_MIGRATION_3.statements) db.exec(statement);
   for (const statement of COLLAB_MIGRATION_4.statements) db.exec(statement);
   for (const statement of COLLAB_MIGRATION_6.statements) db.exec(statement);
+  for (const statement of COLLAB_MIGRATION_7.statements) db.exec(statement);
+  for (const statement of COLLAB_MIGRATION_8.statements) db.exec(statement);
+  for (const statement of COLLAB_MIGRATION_9.statements) db.exec(statement);
+  for (const statement of COLLAB_MIGRATION_10.statements) db.exec(statement);
   return db;
 }
 
@@ -30,7 +34,7 @@ export function collabCore({ now = Date.parse('2026-11-18T00:00:00Z'), config = 
   const eventHub = hub ?? { publish: (...args) => events.push(args) };
   const service = createCollabService({ store, config: fullConfig, hub: eventHub });
   const writer = createCollabWriter({ store, service });
-  const digest = createDigest({ store, ownerId: fullConfig.collab.ownerId, projects: fullConfig.collab.digestProjects, now: () => clock, debounceMs: config.digestDebounceMs });
+  const digest = createDigest({ store, ownerId: fullConfig.collab.ownerId, now: () => clock, debounceMs: config.digestDebounceMs });
   const transfer = createTransfer({ store, service, writer, hub: eventHub, ownerId: fullConfig.collab.ownerId });
   return {
     db,
@@ -58,6 +62,7 @@ export function seedTicket(core, options = {}) {
     project,
     title: options.title ?? '测试工单',
     said: options.said ?? ['请做测试'],
+    source: options.said?.length === 0 ? 'unknown' : 'owner',
     result: options.result ?? '已完成',
     ...options,
   }, true).ticket;
@@ -85,3 +90,12 @@ export function replyCard(core, card, ok = true, extra = {}) {
   });
 }
 
+
+export function releaseCopy(core) {
+  const fileId = 'workflow-release-comparison';
+  core.db.prepare("INSERT OR IGNORE INTO nweb_collab_file(id,name,type,size,path,created_ms) VALUES(?,?,'image/png',1,?,?)")
+    .run(fileId, 'test-comparison.png', 'fixture-only', core.now());
+  return { see: { text: '左边改前，右边改后。', images: [{ fileId }] },
+    try: { steps: [{ do: '打开看板', expect: '数字居中', noShot: '测试卡' }] }, notVerified: '无',
+    more: [['结论','通过'],['验过什么、在什么环境','隔离环境'],['没验到','无'],['三步','修好／查类似／防再犯']] };
+}

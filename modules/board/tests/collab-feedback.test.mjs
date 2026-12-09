@@ -18,9 +18,9 @@ function setup() {
   const keyFile = join(dir, 'AuthKey_TEST.p8');
   writeFileSync(keyFile, generateKeyPairSync('ec', { namedCurve: 'P-256' }).privateKey.export({ type: 'pkcs8', format: 'pem' }), { mode: 0o600 });
   const asc = parseCollabConfig({ NWEB_COLLAB: 'on', NWEB_COLLAB_OWNER: '1', NWEB_PM_AGENT: 'pm', NWEB_ASC_KEY_FILE: keyFile, NWEB_ASC_KEY_ID: 'KID', NWEB_ASC_ISSUER: 'ISS',
-    NWEB_ASC_APPS: '111:alpha,222:developer', NWEB_ASC_WEBHOOK_SECRET: SECRET }).asc;
+    NWEB_ASC_APPS: '111:tydd,222:developer', NWEB_ASC_WEBHOOK_SECRET: SECRET }).asc;
   const core = collabCore();
-  seedProject(core, 'alpha', 'Alpha'); seedProject(core, 'developer', 'Developer');
+  seedProject(core, 'tydd', 'TYDD'); seedProject(core, 'developer', 'Developer');
   const config = { dataDir: dir, collab: { ownerId: 1, asc } };
   const files = createCollabFiles({ store: core.store, config, inbox: null, chatStore: null });
   const calls = [];
@@ -63,8 +63,10 @@ test('a signed feedback event builds one bug ticket, one attachment and one PM i
     const raw = t.event('s1');
     const r = await t.feedback.webhook(raw, t.sign(raw));
     const ticket = t.core.service.ticketView(r.ticket, { detail: true });
-    assert.equal(ticket.project, 'alpha');
+    assert.equal(ticket.project, 'tydd');
     assert.equal(ticket.type, 'bug');
+    assert.equal(ticket.app, 'TYDD');   // T-333: the App is the watched project's name
+    assert.equal(ticket.screen, null);
     assert.equal(ticket.title, '首页打不开');
     assert.match(ticket.understanding, /iPhone16,1 · IOS 26\.1/);
     assert.match(ticket.understanding, /1\.2\.3（build 45）/);

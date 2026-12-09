@@ -1,0 +1,204 @@
+{
+  "id": "app-base",
+  "version": "0.6.0",
+  "needs": [
+    "host.app",
+    "host.db",
+    "host.store",
+    "host.session",
+    "host.config",
+    "host.push",
+    "host.now"
+  ],
+  "note": "App 外壳的公共底座（登录、会话、账号与管理、初始化、实例设置、个人设置、附件）。路由由 mountAccounts(app, deps)、attachmentRoutes(deps)、prepareInstance(...).mount(app, …) 挂上，路径照 Sora／Developer 原样（写全路径，挂载点为空）。Sora／Developer 换用 core 的写法之前，同一组接口由各自 shell 模块描述。",
+  "mount": {
+    "sora": "",
+    "developer": ""
+  },
+  "data": {
+    "app-base.auth.me": {
+      "read": "GET /api/auth/me",
+      "pick": "user",
+      "shape": {
+        "obj": {
+          "id": "id",
+          "username": "text",
+          "displayName": "text",
+          "role": "enum",
+          "isAdmin": "bool",
+          "lang": "text",
+          "avatarUrl": "text"
+        }
+      },
+      "perm": "login"
+    },
+    "app-base.admin.diagnostics": {
+      "read": "GET /api/admin/diagnostics",
+      "perm": "admin",
+      "auto": true
+    },
+    "app-base.admin.instance.item": {
+      "read": "GET /api/admin/instance/:group",
+      "params": {
+        "group": {
+          "type": "text",
+          "required": true
+        }
+      },
+      "perm": "admin",
+      "auto": true
+    },
+    "app-base.admin.instance.schema": {
+      "read": "GET /api/admin/instance/schema",
+      "perm": "admin",
+      "auto": true
+    },
+    "app-base.admin.users": {
+      "read": "GET /api/admin/users",
+      "perm": "admin",
+      "auto": true
+    },
+    "app-base.attachments": {
+      "read": "GET /api/attachments",
+      "auto": true
+    },
+    "app-base.attachments.item": {
+      "read": "GET /api/attachments/:uid",
+      "params": {
+        "uid": {
+          "type": "id",
+          "required": true
+        }
+      },
+      "auto": true
+    },
+    "app-base.auth.profile": {
+      "read": "GET /api/auth/profile",
+      "auto": true
+    },
+    "app-base.auth.sessions": {
+      "read": "GET /api/auth/sessions",
+      "auto": true
+    },
+    "app-base.settings": {
+      "read": "GET /api/settings",
+      "auto": true
+    }
+  },
+  "actions": {
+    "app-base.auth.signout": {
+      "call": "POST /api/auth/signout",
+      "returns": {
+        "obj": {
+          "ok": "bool"
+        }
+      },
+      "touches": [
+        "app-base.auth.me"
+      ],
+      "perm": "login"
+    },
+    "app-base.admin.instance.delete": {
+      "call": "DELETE /api/admin/instance/:group/:key",
+      "params": {
+        "group": {
+          "type": "text",
+          "required": true
+        },
+        "key": {
+          "type": "text",
+          "required": true
+        }
+      },
+      "perm": "admin",
+      "auto": true
+    },
+    "app-base.admin.instance.set": {
+      "call": "PUT /api/admin/instance/:group",
+      "params": {
+        "group": {
+          "type": "text",
+          "required": true
+        }
+      },
+      "perm": "admin",
+      "auto": true
+    },
+    "app-base.admin.users.create": {
+      "call": "POST /api/admin/users",
+      "perm": "admin",
+      "auto": true
+    },
+    "app-base.admin.users.password": {
+      "call": "POST /api/admin/users/:id/password",
+      "params": {
+        "id": {
+          "type": "id",
+          "required": true
+        }
+      },
+      "perm": "admin",
+      "auto": true
+    },
+    "app-base.admin.users.update": {
+      "call": "PATCH /api/admin/users/:id",
+      "params": {
+        "id": {
+          "type": "id",
+          "required": true
+        }
+      },
+      "perm": "admin",
+      "auto": true
+    },
+    "app-base.attachments.create": {
+      "call": "POST /api/attachments",
+      "auto": true
+    },
+    "app-base.attachments.delete": {
+      "call": "DELETE /api/attachments/:uid",
+      "params": {
+        "uid": {
+          "type": "id",
+          "required": true
+        }
+      },
+      "auto": true
+    },
+    "app-base.auth.password": {
+      "call": "POST /api/auth/password",
+      "auto": true
+    },
+    "app-base.auth.profile.update": {
+      "call": "PATCH /api/auth/profile",
+      "auto": true
+    },
+    "app-base.auth.sessions.delete": {
+      "call": "DELETE /api/auth/sessions/:id",
+      "params": {
+        "id": {
+          "type": "id",
+          "required": true
+        }
+      },
+      "auto": true
+    },
+    "app-base.auth.sessions.revoke-others": {
+      "call": "POST /api/auth/sessions/revoke-others",
+      "auto": true
+    },
+    "app-base.auth.signin": {
+      "call": "POST /api/auth/signin",
+      "auto": true
+    },
+    "app-base.settings.set": {
+      "call": "PUT /api/settings",
+      "auto": true
+    },
+    "app-base.setup.run": {
+      "call": "POST /api/setup",
+      "perm": "public",
+      "auto": true
+    }
+  }
+}

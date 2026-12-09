@@ -5,5 +5,7 @@
 	<!-- Native push (APNs). Automatic signing switches this to production for App Store / TestFlight builds. -->
 	<key>aps-environment</key>
 	<string>development</string>
+	<key>com.apple.security.application-groups</key>
+	<array><string>group.$(PRODUCT_BUNDLE_IDENTIFIER)</string><string>group.life.digitaq.ideas</string></array>
 </dict>
 </plist>

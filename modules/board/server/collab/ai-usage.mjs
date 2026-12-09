@@ -4,7 +4,6 @@ import { readFileSync, lstatSync } from 'node:fs';
 // (codex-pool-data.php, written by the quota job); nothing is fetched upstream.
 // A row whose data is older than its limit is returned as unknown (windows: null), never as stale numbers.
 const OPENAI_MAX_AGE = 600, CLAUDE_MAX_AGE = 900, SKEW = 30;
-const CLAUDE = ['pro', 'ultra'];   // snapshot account ids, in display order; display names come from NWEB_AI_USAGE_NAMES
 const KEYS = { '5h': 18000, weekly: 604800, fable_weekly: 604800 };
 const num = n => typeof n === 'number' && Number.isFinite(n);
 const unknown = (id, name, sub) => ({ id, name, sub, until: null, windows: null });
@@ -32,9 +31,9 @@ export function readAiUsage(file, names, now = Date.now() / 1000) {
   } catch { /* missing or unreadable file: everything shows unknown */ }
   const rows = [];
   const stamp = data?.updated_at;
-  const openaiFresh = num(stamp) && now - stamp <= OPENAI_MAX_AGE && stamp - now <= SKEW && Array.isArray(data.accounts) && data.accounts.length === 2;
-  for (let i = 0; i < 2; i++) {
-    const a = Array.isArray(data?.accounts) ? data.accounts[i] : null;
+  const openaiFresh = num(stamp) && now - stamp <= OPENAI_MAX_AGE && stamp - now <= SKEW && Array.isArray(data.accounts);
+  for (const [i, a] of (Array.isArray(data?.accounts) ? data.accounts : []).entries()) {
+    if (!a || typeof a !== 'object' || Array.isArray(a)) continue;
     const name = typeof a?.username === 'string' ? a.username : `OpenAI ${i + 1}`;   // the name only; numbers need a fresh snapshot
     if (!openaiFresh) { rows.push(unknown(`openai${i}`, name, 'Reset=? · Auto=?')); continue; }
     const w = a.error ? null : windows(a.windows, x => ({ 604800: 'weekly', 18000: '5h' })[x?.seconds], false);
@@ -43,12 +42,13 @@ export function readAiUsage(file, names, now = Date.now() / 1000) {
     const sub = w ? `Reset=${Number.isSafeInteger(n) && n >= 0 ? n : '?'} · Auto=${auto}` : 'Reset=? · Auto=?';
     rows.push({ id: a.id, name, sub, until: w ? stamp + OPENAI_MAX_AGE : null, windows: w });
   }
-  const claude = Array.isArray(data?.claude?.accounts) && data.claude.accounts.length === 2 ? data.claude.accounts : null;
-  CLAUDE.forEach((id, i) => {
-    const name = names[i];
-    const a = claude?.[i];
+  const claude = Array.isArray(data?.claude?.accounts) ? data.claude.accounts : [];
+  claude.forEach((a, i) => {
+    if (!a || typeof a !== 'object' || Array.isArray(a)) return;
+    const id = a.id;
+    const name = typeof a.name === 'string' && a.name ? a.name : (id || `Claude ${i + 1}`);
     const f = a?.fetched_at;
-    const ok = a?.id === id && !a.error && num(f) && now - f <= CLAUDE_MAX_AGE && f - now <= SKEW;
+    const ok = !a.error && num(f) && now - f <= CLAUDE_MAX_AGE && f - now <= SKEW;
     const w = ok ? windows(a.windows, x => (KEYS[x?.key] === x?.seconds ? x.key : null), true) : null;
     rows.push(w ? { id, name, sub: 'Claude', until: f + CLAUDE_MAX_AGE, windows: w } : unknown(id, name, 'Claude'));
   });

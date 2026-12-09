@@ -42,7 +42,7 @@ The complete third-party license texts are kept as separate files under `license
 
 ## Memos-derived parts / Memos 衍生部分
 
-Source: Memos (https://github.com/usememos/memos), MIT, `Copyright (c) 2025 Memos`; the license text is `licenses/memos-MIT.txt`. Upstream version followed: 0.26.2, i.e. upstream tag `v0.26.2`, commit `71263736b017d9ae5e0ba326bd649dcc4fd7fdb2` (resolved from the tag via the GitHub API; this repository itself keeps no record of the commit that was actually read).
+Source: Memos (https://github.com/usememos/memos), MIT, `Copyright (c) 2025 Memos`; the license text is `licenses/memos-MIT.txt`. Upstream version followed: 0.26.2 (the exact upstream commit is not recorded in this repository).
 
 Scope. Digitaq Developer is not a fork of Memos and contains no Memos Go or web source files. It reuses Memos' data model and conventions so that databases and clients of the NWEB/Memos family stay compatible:
 
@@ -54,7 +54,7 @@ Scope. Digitaq Developer is not a fork of Memos and contains no Memos Go or web 
 
 The Developer board itself (tickets, cards, chat, inbox) is original and does not use Memos code. Names and places are marked in code comments with "Memos". The boundary between copied table definitions and original additions (NWEB tables such as `nweb_instance_setting`) is: tables whose names start with `nweb_` or that belong to the chat/board modules are original; the Memos tables `user`, `user_setting`, `system_setting` and `attachment` are derived.
 
-Memos 来源与范围：Memos（https://github.com/usememos/memos，MIT，`Copyright (c) 2025 Memos`），许可原文见 `licenses/memos-MIT.txt`；对照版本 0.26.2，即上游标签 `v0.26.2`，提交 `71263736b017d9ae5e0ba326bd649dcc4fd7fdb2`（由标签经 GitHub API 查得；本仓库自身未记录当时实际对照的提交）。本项目不是 Memos 的分支，不含 Memos 的 Go 或前端源码文件，只沿用其数据模型与约定以便与 NWEB/Memos 系的数据库和客户端互通：账号与实例设置的 SQLite 表结构（衍生自 Memos 模式，见上列 `server/store/` 文件）；protojson 取值格式与 `$2a$10$` 形式的 bcrypt 密码哈希；按 Memos 行为用 JavaScript 重写的校验规则（用户名/资源名、文件名、内容长度限制）；兼容 Memos 式个人访问令牌与 webhook 事件名。网页客户端（`frontend/`）是 NWEB 自己的代码，仅在行为上对照 Memos（动态、Markdown 扩展）。看板（工单、卡片、聊天、收件箱）为原创，不使用 Memos 代码。`nweb_` 开头的表和聊天/看板模块的表是原创，上列 Memos 表为衍生。
+Memos 来源与范围：Memos（https://github.com/usememos/memos，MIT，`Copyright (c) 2025 Memos`），许可原文见 `licenses/memos-MIT.txt`；对照版本 0.26.2（仓库未记录确切上游提交）。本项目不是 Memos 的分支，不含 Memos 的 Go 或前端源码文件，只沿用其数据模型与约定以便与 NWEB/Memos 系的数据库和客户端互通：账号与实例设置的 SQLite 表结构（衍生自 Memos 模式，见上列 `server/store/` 文件）；protojson 取值格式与 `$2a$10$` 形式的 bcrypt 密码哈希；按 Memos 行为用 JavaScript 重写的校验规则（用户名/资源名、文件名、内容长度限制）；兼容 Memos 式个人访问令牌与 webhook 事件名。网页客户端（`frontend/`）是 NWEB 自己的代码，仅在行为上对照 Memos（动态、Markdown 扩展）。看板（工单、卡片、聊天、收件箱）为原创，不使用 Memos 代码。`nweb_` 开头的表和聊天/看板模块的表是原创，上列 Memos 表为衍生。
 
 | Derived component / 衍生组件 | License / 许可证 | Attribution / 归属 | Original text / 原文 |
 | --- | --- | --- | --- |
@@ -62,31 +62,17 @@ Memos 来源与范围：Memos（https://github.com/usememos/memos，MIT，`Copyr
 
 ## Bundled web libraries / 随附网页库
 
-`frontend/vendor/` holds prebuilt third-party browser libraries (hls.js, Leaflet, JASSUB, KaTeX, Mermaid and its dependencies, highlight.js and the libraries inlined into the post editor). Their license texts ship next to them and apply to them: `frontend/vendor/hls.js-LICENSE.txt`, `frontend/vendor/leaflet-LICENSE.txt`, `frontend/vendor/jassub-LICENSES.txt`, `frontend/vendor/md-LICENSES.txt`, `frontend/vendor/nwedit-LICENSES.txt`. Redistribute those files with the libraries.
+`frontend/vendor/` holds prebuilt third-party browser libraries (hls.js, Leaflet, JASSUB, KaTeX, Mermaid and its dependencies, highlight.js and the libraries inlined into the post editor). Their license texts ship next to them and apply to them: `frontend/vendor/hls.js-LICENSE.txt`, `frontend/vendor/leaflet-LICENSE.txt`, `frontend/vendor/jassub-LICENSES.txt`, `frontend/vendor/md-LICENSES.txt`; the post-editor license text comes from the pinned Digitaq Kit (`components/md-editor/dist/LICENSES.txt`, fetched into `frontend/.kit` at build time and shipped as `/licenses/nwedit-LICENSES.txt`). Redistribute those files with the libraries.
 
 `frontend/vendor/` 内是预构建的第三方浏览器库（hls.js、Leaflet、JASSUB、KaTeX、Mermaid 及其依赖、highlight.js，以及内联进动态编辑器的库）。各库的许可原文随库存放，见上列文件；再分发时须一并保留。
 
-## Container base image / 容器基础镜像
-
-The `Dockerfile` builds on the official Docker image `node:22-bookworm-slim` (build argument `NODE_BASE` / `INSTALL_BASE`), which is Debian 12 "bookworm" slim plus Node.js 22. The image is pulled at build time and is not stored in this repository; a built Digitaq Developer image therefore redistributes its contents.
-
-| Component / 组件 | License / 许可证 | Where the notice is / 通知位置 |
-| --- | --- | --- |
-| Node.js 22 runtime | MIT, plus the licenses of its bundled dependencies | https://github.com/nodejs/node/blob/main/LICENSE |
-| Docker Official Image packaging `node` | MIT | https://github.com/nodejs/docker-node/blob/main/LICENSE |
-| Debian 12 "bookworm" slim userland (glibc, coreutils, bash, apt, ...) | Per package: mostly GPL/LGPL/BSD/MIT and others | `/usr/share/doc/<package>/copyright` inside the image; https://www.debian.org/legal/licenses/ |
-
-Debian ships the complete corresponding source for its packages (https://sources.debian.org/, https://snapshot.debian.org/). Digitaq Developer's own code does not modify these components and is not linked into them.
-
-Dockerfile 以官方 Docker 镜像 `node:22-bookworm-slim`（构建参数 `NODE_BASE` / `INSTALL_BASE`）为基础，即 Debian 12 “bookworm” slim 加 Node.js 22。镜像在构建时拉取，不存放在本仓库；构建出的 Digitaq Developer 镜像会随附其内容。Node.js 采用 MIT 许可（含其内置依赖的各自许可），Docker 官方镜像打包脚本为 MIT；Debian 用户空间按软件包分别授权（多为 GPL/LGPL/BSD/MIT 等），许可声明在镜像内 `/usr/share/doc/<软件包>/copyright`，对应源码见 Debian 源码站。本项目代码不修改这些组件。
-
 ## Pending verification / 待核
 
-- Memos: the repository records no commit of its own; the commit above is the one the upstream `v0.26.2` tag points to.
-- Base images: verify the exact image digest for each release (see "Container base image" above).
+- Memos: the exact upstream commit of the schema is not recorded; the version followed is 0.26.2.
+- Node.js and Debian bookworm-slim: verify the exact image digest and corresponding runtime/base-image notices for each release.
 
-- Memos：仓库自身未记录提交；上列提交即上游标签 `v0.26.2` 所指。
-- 基础镜像：每次发布核对确切镜像摘要（见上文“容器基础镜像”）。
+- Memos：未记录确切上游提交，对照版本为 0.26.2。
+- Node.js 与 Debian bookworm-slim：每次发布核对确切镜像摘要和对应运行时/基础镜像通知。
 
 The runtime/base-image notices are retained by their upstream distributions and are not represented by a project package license file.
 

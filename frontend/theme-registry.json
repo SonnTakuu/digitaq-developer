@@ -1,0 +1,24 @@
+{
+ "_about": "主题色默认值登记表（T-420）。tools/theme_registry_check.py 在每次构建末尾读它：下面任何一个值在代码里变了而这里没跟着改，构建失败；代码里新出现没登记的品牌文件、主题名也失败。改这里＝显式登记一次变更，写进 changes。Developer 系的主题色只此一处登记（#3159bc＝仓库 brand/brand.json 11-20 起；#5B33E8 紫是 12-06 产品负责人指出的错值，不得再出现）。",
+ "series": "developer",
+ "brandFiles": {
+  "brand/brand.json": "#3159bc",
+  "frontend/brands/developer/brand.json": "#3159bc"
+ },
+ "forbiddenColors": ["#5B33E8"],
+ "baseAccent": {"light": "#0a84ff", "dark": "#3b9bff"},
+ "instanceDefaultTheme": "default",
+ "themes": {
+  "pink": "#ff8ab5",
+  "sky": "#6cc6ff",
+  "lavender": "#b9a2ff",
+  "bluepurple": "#a39dff",
+  "mint": "#5fdcb3",
+  "peach": "#ffa07a",
+  "cream": "#f5c84c",
+  "pinkblue": "#8fb4ff"
+ },
+ "changes": [
+  {"date": "2026-12-06", "ticket": "T-420", "what": "Developer 品牌 themeColor #5B33E8 → #3159bc（两份品牌文件对齐）；自己发的气泡在主题色下文字钉白"}
+ ]
+}

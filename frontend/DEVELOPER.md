@@ -29,6 +29,21 @@ list's order as ids (`modules/board/server/collab/views.mjs` `boardSince`, chang
 server answers with the whole board when it cannot tell (restarted, older than its last 500 versions, a project change). `tools/board-update-check/check.py`
 checks it in a real browser against a seeded preview.
 
+## Activity log and run activity (T-096)
+
+Block `T-096` in `nweb.tpl.html` (before the `b102` block). Data contract: `docs/ACTIVITY-FEED.md`.
+
+- **Log (動態)**: the board window with `CB.det==="feed"` (same window, close key, history entry and native-chrome page as a ticket). Entry: a row "動態" at the end of the project menu
+  (`cbPjMenu`, native menu id `feed`) and of the project list (`cbPaintProjects`, wide screens). `fdLoad` reads `/api/collab/feed` (40 per page, `before=` for older, `project=` filter);
+  it catches up on `collab.update` / `collab.pm` / `collab.receipt` and every 30 s while open. Rows are keyed (`data-cbfe`, days `data-cbfday`, both added to `DQK`), so `dqMorph` keeps the
+  rows that did not change, a new row fades in once (`.cbfe-in`, timed from its first paint), and the window's scroll anchoring keeps his place. Rows with a body or a card are `<details>`
+  (`CB.exp["fe:<id>"]`); a card is drawn from `cardFull` with `cfCard` + `cbReply` in its answered form only (never the answering form). A number chip (`data-cbfo`) opens the ticket and
+  closing it returns to the log at the same scroll position (`CB.feedBack`). Nothing here sends a read mark or counts as unread.
+- **Run activity**: `taHtml(tk)` under the lane rows of the ticket window, from `tk.lanes[].activity` (only in the ticket detail): newest 3, the button (`data-cbexp="act:<ticket>"`) shows up to 30,
+  text in the same 12.5px as the card's "now" line. Items are keyed by time + lane + kind + text start; an item that was not there at the first paint fades in once.
+- Event text (`text`, `whoName`) comes from the server in Chinese; only the page's own words are translated.
+- `tools/activity-check/check.py` checks the above in a real browser against `tools/dev-seed` (rows kept, scroll kept, IME composition kept while a line arrives).
+
 ## Board motion (T-073)
 
 Block `CBM` / `cbm*` in `nweb.tpl.html` (next to the collab loader). No new events: `cfApply` (after every `collab.update` reload) diffs the new tickets against the old ones

@@ -1,0 +1,14 @@
+--- a/SKILL.md
++++ b/SKILL.md
+@@ -3,7 +3,10 @@
+ description: 产品负责人确认范围、准备建单派工时读。
+ ---
+
+-已有工单沿用；没有才用 ~/.local/bin/nweb-pm ticket new --project 项目标识 --title "标题" --said "他的原话" --ask "目标"，取返回的 T 编号；失败先查工单是否已建，不盲重试。
++已有工单沿用；没有才用 ~/.local/bin/nweb-pm ticket new --project 项目标识 --title "标题" --ask "目标"，按以下方法提交来源，再用 `ticket show` 核对 T 编号、来源和原话。失败先查工单是否已建，不盲重试；不改变已有建单政策。
++- 来自本人看板消息：用 `inbox show 收件号` 核对，建单时加 `--from-inbox 收件号 --op inbox-收件号-ticket`，由看板读取本人原话，不抄 PM 的复述。多条本人收件可重复传 `--from-inbox`。
++- 没有收件号且你已核实是本人说的：建单时加 `--source owner --said "核实过的本人原话"`。裸 `--said` 不证明来源。
++- 团队自查用 `--source internal --got "团队发现的现象"`；来源不明不填原话，不标本人。
+ 简报.md 只写三项：
+ 做什么：他点名的位置、动作和变化。
+ 做到什么算完：哪种形态，做哪个动作，看见什么结果。

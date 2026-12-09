@@ -124,9 +124,18 @@ export function toApns(message = {}) {
     sound: 'default',
   };
   if (collapseId) aps['thread-id'] = String(message.tag);
+  // Actionable notifications (T-088): `native.category` names the registered
+  // UNNotificationCategory; `native.mutable` lets the service extension build
+  // per-card buttons from `card`; `reply` tells the app where a typed reply goes.
+  const native = message.native;
+  if (native?.category) aps.category = String(native.category);
+  if (native?.mutable) aps['mutable-content'] = 1;
   const payload = { aps };
   for (const key of ['kind', 'url', 'tag', 'ts', 'testId']) {
     if (message[key] !== undefined) payload[key] = message[key];
+  }
+  for (const key of ['card', 'reply', 'watchMessage', 'watchCards']) {
+    if (native?.[key] !== undefined) payload[key] = native[key];
   }
   return { payload, collapseId };
 }
@@ -235,9 +244,12 @@ export function createApns({ config, now = Date.now, connect = (origin) => http2
     if (!APNS_ENDPOINTS[environment] || !/^[a-fA-F0-9]+$/.test(device?.token ?? '') || !c.topics.includes(device?.topic)) {
       return output('config', null, 'InvalidDevice');
     }
+    // Live Activity updates (ActivityKit push): the caller builds the `aps`
+    // dictionary; the topic gets the `.push-type.liveactivity` suffix.
+    const live = message?.pushType === 'liveactivity';
     let converted;
     try {
-      converted = toApns(message);
+      converted = live ? { payload: { aps: message.aps } } : toApns(message);
       converted.payload = JSON.stringify(converted.payload);
     } catch {
       return output('error', null, 'InvalidPayload');
@@ -250,8 +262,8 @@ export function createApns({ config, now = Date.now, connect = (origin) => http2
         ':method': 'POST',
         ':path': `/3/device/${device.token}`,
         authorization: `bearer ${getJwt(c, credential)}`,
-        'apns-topic': device.topic,
-        'apns-push-type': message?.silent === true || message?.pushType === 'background' ? 'background' : 'alert',
+        'apns-topic': live ? `${device.topic}.push-type.liveactivity` : device.topic,
+        'apns-push-type': live ? 'liveactivity' : message?.silent === true || message?.pushType === 'background' ? 'background' : 'alert',
         'apns-priority': String(message?.silent === true || message?.pushType === 'background' ? 5 : (message?.priority === 5 ? 5 : 10)),
         'apns-expiration': String(message?.expiration ?? 0),
         'apns-id': randomUUID(),
@@ -262,7 +274,7 @@ export function createApns({ config, now = Date.now, connect = (origin) => http2
     };
 
     const first = await attempt(environment);
-    if (message?.silent !== true && message?.pushType !== 'background' && !message?.noFallback
+    if (message?.silent !== true && message?.pushType !== 'background' && !live && !message?.noFallback
       && first.status === 400 && first.reason === 'BadDeviceToken') {
       const opposite = environment === 'sandbox' ? 'production' : 'sandbox';
       const second = await attempt(opposite);

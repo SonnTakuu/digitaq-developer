@@ -1,0 +1,43 @@
+--- a/nweb_pm.py
++++ b/nweb_pm.py
+@@ -473,7 +473,7 @@
+
+ def ticket_flag_body(a):
+     return {"project": a.project, "title": a.title, "type": a.type, "flow": a.flow,
+-            "said": a.said or None, "understanding": tx(a, "got"), "added": a.added or None,
++            "said": a.said or None, "source": a.source, "understanding": tx(a, "got"), "added": a.added or None,
+             "state": "queue" if a.queue else None, "fromIdea": a.from_idea,
+             "fromInbox": int_list(a.from_inbox), "asks": ask_texts(a)}
+
+@@ -484,6 +484,8 @@
+     p.add_argument("--type")
+     p.add_argument("--flow")
+     p.add_argument("--said", action="append")
++    p.add_argument("--source", choices=("owner", "internal", "external", "unknown"),
++                   help="owner only after PM verified the original words; use --from-inbox for board messages")
+     addtext(p, "got")
+     p.add_argument("--added", action="append")
+     p.add_argument("--queue", action="store_true")
+--- a/CL1-DELIVERY.md
++++ b/CL1-DELIVERY.md
+@@ -13,7 +13,7 @@
+
+ ## 每个子命令一行例子
+
+-所有写命令都可加 `--op <固定键>`；处理收件箱条目时必须给（`inbox-<seq>-<做了什么>`）。`--pretty` 放哪都行。
++所有写命令都可加 `--op <固定键>`；处理收件箱条目时必须给（`inbox-<seq>-<做了什么>`）。`--pretty` 放哪都行。建单有本人看板收件时用 `--from-inbox`，服务端沿收件号取原话；只有无收件号、PM 已亲自核实的渠道才用 `--source owner --said`。裸 `--said` 不证明来源。建单后 `ticket show` 读回来源与原话。
+
+ ```
+ nweb-pm me
+@@ -25,7 +25,10 @@
+ nweb-pm project set nweb --name NWEB2 --archive            # 或 --unarchive、--conv <uid>
+ nweb-pm ticket list --project nweb --state run --step plan -q 照片 --limit 20
+ nweb-pm ticket show T-014
+-nweb-pm ticket new --project nweb --title "照片编辑" --said "原话" --got "PM 的理解" --added "PM 补的" --from-inbox 131 --op inbox-131-ticket
++nweb-pm inbox show 131
++nweb-pm ticket new --project nweb --title "照片编辑" --from-inbox 131 --ask "照片可编辑" --op inbox-131-ticket
++nweb-pm ticket new --project nweb --title "照片编辑" --source owner --said "核实过的本人原话" --ask "照片可编辑"
++nweb-pm ticket new --project nweb --title "团队自查" --source internal --got "团队发现的现象"
+ nweb-pm ticket set T-014 --next "下一张找你的卡：Canary 验收" --waiting-on dev --waiting-note "Claude 子 agent" --if-rev 7
+ nweb-pm ticket set T-014 --add-said "他后来又说的一句"      # 会先读一次工单，把新句子接在后面，并带上读到的 rev
+ nweb-pm ticket step T-014 --done merge --by pm --summary "合进 0.6.28"   # 或 --to build、--skip a,b、--unskip a、--close

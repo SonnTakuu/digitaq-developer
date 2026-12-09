@@ -16,7 +16,7 @@ async function setup() {
   return { family, calls, ticket, enable };
 }
 
-test('collab card push batches after the fixed merge window and does not duplicate after restart', async (t) => {
+test('collab card push sends immediately and does not duplicate after restart', async (t) => {
   const { family, calls, ticket, enable } = await setup();
   t.mock.timers.enable({ apis: ['setTimeout'] });
   try {
@@ -25,9 +25,8 @@ test('collab card push batches after the fixed merge window and does not duplica
     });
     const first = await issue();
     assert.equal(first.status, 201);
-    t.mock.timers.tick(59999);
-    assert.equal(calls.length, 0);
-    t.mock.timers.tick(1);
+    assert.equal(calls.length, 1);
+    t.mock.timers.tick(60000);
     assert.equal(calls.length, 1);
     assert.equal(calls[0][0], 1);
     assert.equal(calls[0][1], 'collab.card');
@@ -45,13 +44,15 @@ test('collab card push batches after the fixed merge window and does not duplica
 test('pending unsent cards are recovered once on restart and imported cards remain silent', async () => {
   const { family, calls, ticket, enable } = await setup();
   try {
+    Object.defineProperty(family.app.push, 'enabled', { value: false, configurable: true });
     const pending = await family.pm('POST', '/cards', { opId: family.op(), ticket: ticket.id, kind: 'plan', todo: '等待确认', ifNot: '暂停', try: { none: '无需试' }, advance: false });
     assert.equal(pending.status, 201);
+    assert.equal(calls.length, 0);
     family.config.push.enabled = true;
     family.reopen();
     enable();
     await family.app.push.idle?.();
-    assert.equal(calls.length, 1);
+    assert.ok(family.db.prepare('SELECT push_handled_ms FROM nweb_collab_card WHERE id=?').get(pending.body.card.id).push_handled_ms != null);
     family.reopen();
     enable();
     await family.app.push.idle?.();

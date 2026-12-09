@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { collabCore } from './fixtures/collab.mjs';
+import { collabCore, releaseCopy } from './fixtures/collab.mjs';
 
 // These lists and state strings are contractual expectations, not workflow imports.
 const full = 'ask intake research plan proto trial split build review merge toProto toCanary canary integ toDev release close'.split(' ');
@@ -8,9 +8,9 @@ const full = 'ask intake research plan proto trial split build review merge toPr
 function setup(options = {}) {
   const core = collabCore();
   core.writer.project('nweb', { name: 'NWEB' }, true);
-  const id = core.writer.ticket(null, { project: 'nweb', title: '测试流程', result: '做完了', ...options }, true).ticket.id;
+  const id = core.writer.ticket(null, { project: 'nweb', title: '测试流程', source: 'owner', said: ['试这次流程'], result: '做完了', ...options }, true).ticket.id;
   const message = (kind) => core.writer.message({ ticket: id, kind, text: '说明' });
-  const card = (kind, extra = {}) => core.writer.card(null, { ticket: id, kind, todo: '确认', ifNot: '暂停', see: {}, try: { none: '不用试' }, ...extra }, true).card;
+  const card = (kind, extra = {}) => core.writer.card(null, { ticket: id, kind, todo: '确认', ifNot: '暂停', see: {}, try: { none: '不用试' }, ...(kind === 'release' ? releaseCopy(core) : {}), ...extra }, true).card;
   const reply = (cardValue, ok, extra = {}) => core.service.replyCard(cardValue.id, {
     clientId: `reply-${cardValue.id}`,
     rev: cardValue.rev,

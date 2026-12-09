@@ -10,9 +10,9 @@ const definitions = [
   ['build','制作','dev','internal',true,'build'],
   ['review','独立评审','review','internal',true,'build'],
   ['merge','合并','pm','internal',true,'build'],
-  ['toProto','放上 Proto','pm','message:ready',false,'build'],
-  ['toCanary','放上 Canary','pm','card:canary',false,'canary'],
-  ['canary','Canary 验收','owner','reply:canary',false,'canary'],
+  ['toProto','放上原型','pm','message:ready',false,'build'],
+  ['toCanary','放上测试通道','pm','card:canary',false,'canary'],
+  ['canary','测试通道验收','owner','reply:canary',false,'canary'],
   ['integ','整合测试','pm','message:integ',false,'canary'],
   ['toDev','放上 Dev','pm,ops','card:dev',false,'dev'],
   ['release','衍生为正式服务','pm,ops','card:release',false,'dev'],
@@ -27,7 +27,7 @@ export const workflowV1 = Object.freeze({
   cardKinds: [
     ['plan','方案 卡','decide','pass','plan','research','research'],
     ['proto','原型设计方案 卡','trial','pass','trial','proto','proto'],
-    ['canary','Canary 验收 卡','trial','pass','canary','toCanary','build'],
+    ['canary','测试通道验收 卡','trial','pass','canary','toCanary','build'],
     ['dev','Dev 放出 卡','release','approve',null,null,null],
     ['release','正式发布 卡','release','approve',null,null,null],
     ['close','结单 卡','release','close','close',null,'build'],
@@ -35,6 +35,8 @@ export const workflowV1 = Object.freeze({
   ].map(([key,name,group,mode,opensStep,producerStep,fixBackTo]) => ({key,name,group,mode,opensStep,producerStep,fixBackTo})),
   messageKinds: [['intake','收单 消息','intake'],['start','开工 消息','split'],['ready','成品 消息','toProto'],['integ','整合测试 消息','integ'],['info','消息',null]].map(([key,name,completes]) => ({key,name,completes})),
   segments: ['plan','proto','build','canary','dev','use'],
+  // t_25034c45: card kinds whose every try step needs a screenshot (image) or a one-line reason (noShot). Clients read it from /workflow.
+  stepShots: ['proto','close','release'],
 });
 
 export function makeSteps(flow) {

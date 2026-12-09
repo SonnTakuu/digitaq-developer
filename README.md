@@ -42,6 +42,10 @@ Open http://127.0.0.1:18746 and create the first administrator. The volume holds
 
 After editing `.env`, run `docker compose up -d` to recreate the service. The generator reads the host schema and the registered modules.
 
+规则库和素材库共用设计规范正本。容器用 `NWEB_RULES_DIR=/rules` 时，把 Kit 的 `design/` 目录另以只读方式挂到 `/digitaq-kit/design`；两个目录在容器内同级。从源码直接运行时，规则目录与 `digitaq-kit` 仓库同级即可。
+
+The libraries share the canonical Kit design spec. With `NWEB_RULES_DIR=/rules`, mount Kit's `design/` directory read-only at `/digitaq-kit/design`. When running from source, keep the rules directory next to the `digitaq-kit` repository.
+
 <!-- generated configuration -->
 
 | Option / 配置项 | Default / 默认 | Purpose / 用途 |
@@ -75,6 +79,10 @@ After editing `.env`, run `docker compose up -d` to recreate the service. The ge
 | `NWEB_PUSH_MOCK` | `off` | 使用本机 Web Push 发送替身。 / Use a local Web Push transport stub. |
 | `NWEB_APNS_MOCK` | `off` | 使用本机 APNs 发送替身。 / Use a local APNs transport stub. |
 | `NWEB_STT_MOCK` | `off` | 使用合成转写结果验证录音链路。 / Use synthetic transcription for integration tests. |
+| `DEV_TYDD_LOGIN` | `off` | 用 TYDD 登录（家庭中心 login-hub）总开关：on 且下面三项齐全才出现登录按钮；默认关。回调地址在 TYDD 那边登记为 <NWEB_PUBLIC_ORIGIN>/api/auth/sso/callback。 / Sign in with TYDD (family hub) master switch: the login button appears only when this is on and the three options below are set; off by default. Register <NWEB_PUBLIC_ORIGIN>/api/auth/sso/callback as the callback at TYDD. |
+| `DEV_TYDD_URL` | 空 / empty | TYDD 登录中心的地址（http(s)://…）。 / Base URL of the TYDD login hub (http(s)://…). |
+| `DEV_TYDD_CLIENT_ID` | 空 / empty | 在 TYDD 登记的客户端标识。 / Client ID registered at TYDD. |
+| `DEV_TYDD_CLIENT_SECRET` | 空 / empty | 在 TYDD 登记的客户端密钥；只放部署配置，不进代码。 / Client secret registered at TYDD; keep it in deployment config only, never in code. |
 | `NWEB_COLLAB` | `on` | 开启或关闭协作功能。 / Enable or disable collaboration. |
 | `NWEB_COLLAB_OWNER` | `1` | 看板 Owner 的原始账号数字 ID。 / Numeric account ID of the board owner. |
 | `NWEB_PM_AGENT` | `pm` | 项目经理聊天标识；接管时保留原值。 / Project manager chat identity; preserve it on takeover. |
@@ -84,13 +92,16 @@ After editing `.env`, run `docker compose up -d` to recreate the service. The ge
 | `NWEB_COLLAB_INTAKE` | `inbox` | Owner 消息的接收模式，inbox 或 agent。 / Owner message intake mode, inbox or agent. |
 | `NWEB_COLLAB_LEASE_SEC` | `600` | 收件箱领取租约秒数（60–3600）。 / Inbox lease duration in seconds (60–3600). |
 | `NWEB_COLLAB_PUSH_MERGE_SEC` | `60` | 合并看板推送的时间窗秒数（1–300）。 / Board push coalescing window in seconds (1–300). |
-| `NWEB_COLLAB_DIGEST_PROJECTS` | 空 / empty | 简报置顶项目，逗号分隔的 key:显示名（如 beta:项目乙,alpha:项目甲），按配置顺序显示；留空不置顶，其他有条目的项目按键名排序。 / Pinned digest projects as comma-separated key:label pairs (e.g. beta:Beta,alpha:Alpha), in configured order; empty pins none. Other projects with entries sort by key. |
 | `NWEB_AI_USAGE_FILE` | 空 / empty | AI 额度快照文件（容器内只读，与额度快照服务同一份）；设置后看板顶部显示 AI 余量条，只给 Owner 看。 / AI quota snapshot file (read-only, the same one the quota snapshot service reads); enables the quota strip at the top of the board, owner only. |
-| `NWEB_AI_USAGE_NAMES` | 空 / empty | AI 余量条里两个 Claude 账户的显示名，逗号分隔、按快照里账户顺序；缺的显示 Claude 1／Claude 2。 / Display names of the two Claude accounts in the quota strip, comma-separated, in snapshot order; missing ones show Claude 1 / Claude 2. |
+| `NWEB_RULES_DIR` | 空 / empty | 规则目录（容器内只读挂载，与各 agent 读的同一份）；设置后看板多一页「规则库」，只读，每次请求现读顶层 *.md。 / Rules directory (read-only mount, the same one the agents read); enables the read-only Rules page, top-level *.md read on every request. |
+| `NWEB_AI_USAGE_NAMES` | 空 / empty | 旧配置，已不使用；Claude 显示名来自快照中各账户的 name。 / Deprecated and ignored; Claude display names come from each snapshot account's name. |
+| `NWEB_QUOTA_GUARD_FILE` | 空 / empty | 额度守卫状态文件（容器内只读）；部署时把整个目录只读挂进去（宿主机 ~/DigitaqAgent/home/state/quota-guard:/run/quota-guard:ro），值填 /run/quota-guard/state.json；额度暂停且文件 10 分钟内更新过时，看板顶部显示「额度用完，HH:MM 恢复」，只给 Owner 看；不设置时只显示由执行线推算的暂停提示。 / Quota guard state file (read-only in the container); mount the whole directory read-only (host ~/DigitaqAgent/home/state/quota-guard:/run/quota-guard:ro) and set /run/quota-guard/state.json. While paused and the file was updated within 10 minutes, the top of the board shows the guard's banner (e.g. 额度用完，HH:MM 恢复), owner only; unset = only the lane-derived pause notice. |
+| `NWEB_SCHED_ETA_FILE` | 空 / empty | 预计完成时间文件（容器内只读，排程程序每 10 分钟写一次，只读不改）；部署时把 ~/DigitaqAgent/home/state 里的 sched-eta.json 所在目录只读挂进去，值填挂载后的路径；版本页「待办清单」和首页「开发进度」小卡按工单号读它；不设置、文件缺失或超过 30 分钟没更新时，预计时间显示「预估暂缺」，不报错。 / Estimated-completion file written by the scheduler every 10 minutes (read-only in the container, never edited here); mount its directory read-only and set the mounted path. The release page to-do list and the home 'Development progress' card read it per ticket; unset, missing or older than 30 minutes shows 'estimate unavailable', no error. |
+| `NWEB_OPS_URL` | 空 / empty | 运行管理的命令接口（本机 ops-ctl serve，菜单栏小工具用的同一个）；原生运行（CS）时填 http://127.0.0.1:18790；在容器里则填 http://host.docker.internal:18790。设置后 App「设置 › 运行管理」才有数据，只给 Owner 看；不设置则这页显示「未接入」。 / Command endpoint of the run-management service (the host's ops-ctl serve, the same one the menu-bar widget uses); native run (CS): http://127.0.0.1:18790; in a container use http://host.docker.internal:18790. Enables Settings > Run management in the app, owner only; unset = the page says not connected. |
 | `NWEB_ASC_KEY_FILE` | 空 / empty | App Store Connect API 私钥文件（容器内只读）；设置后启用 TestFlight 反馈收取。 / App Store Connect API private key file (read-only); enables TestFlight feedback intake. |
 | `NWEB_ASC_KEY_ID` | 空 / empty | App Store Connect API 密钥标识。 / App Store Connect API key ID. |
 | `NWEB_ASC_ISSUER` | 空 / empty | App Store Connect API Issuer ID。 / App Store Connect API issuer ID. |
-| `NWEB_ASC_APPS` | 空 / empty | TestFlight 反馈对应的项目，逗号分隔的 应用ID:项目，如 1234567890:example-app。 / Apps to watch, comma-separated appId:project, e.g. 1234567890:example-app. |
+| `NWEB_ASC_APPS` | 空 / empty | TestFlight 反馈对应的项目，逗号分隔的 应用ID:项目，如 6836793539:tydd。 / Apps to watch, comma-separated appId:project, e.g. 6836793539:tydd. |
 | `NWEB_ASC_WEBHOOK_SECRET` | 空 / empty | App Store Connect webhook 的签名密钥；不设则不开 webhook 入口。 / Signing secret of the App Store Connect webhook; without it the webhook endpoint stays off. |
 | `NWEB_ASC_POLL_SEC` | `900` | 补漏轮询间隔秒数（60–86400）。 / Catch-up polling interval in seconds (60–86400). |
 | `NWEB_ASC_API` | `https://api.appstoreconnect.apple.com` | App Store Connect 接口地址；只在测试时换成替身。 / App Store Connect API base URL; override only to point tests at a stand-in. |

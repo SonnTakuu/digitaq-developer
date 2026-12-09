@@ -1,0 +1,35 @@
+{
+ "v": 1,
+ "pages": [
+  {
+   "app": "Developer",
+   "name": "看板首页",
+   "file": "developer-board-home.json",
+   "path": "design/pages/board-home.json"
+  },
+  {
+   "app": "Developer",
+   "name": "对话页",
+   "file": "developer-chat.json",
+   "path": "design/pages/chat.json"
+  },
+  {
+   "app": "Sora",
+   "name": "今天页",
+   "file": "sora-today.json",
+   "path": "design/pages/today.json"
+  },
+  {
+   "app": "Sora",
+   "name": "任务页",
+   "file": "sora-tasks.json",
+   "path": "design/pages/tasks.json"
+  },
+  {
+   "app": "NWEB",
+   "name": "相册页（照片网格）",
+   "file": "nweb-photo-grid.json",
+   "path": "design/pages/photo-grid.json"
+  }
+ ]
+}

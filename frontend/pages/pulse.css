@@ -1,0 +1,80 @@
+/* 运行状况（pulse，看板顶部一行＋弹层）：从 nweb.tpl.html、board-home.js、board-home.css 原样搬出（t_18fe9387）；BPQ 占位在原位换回，产物与抽出前逐字节相同。 */
+/*@@seg:p1*/
+/* board pulse (v1): one row of fixed icons + numbers above the release block; same ground as .rvtop */
+.cbpurow{box-sizing:border-box;display:flex;align-items:center;gap:8px;width:100%;min-height:44px;margin:8px 0 0;padding:0 14px;border-radius:999px;background:linear-gradient(var(--cbcard),var(--cbcard)),var(--page);color:var(--ink);text-align:left;font-size:calc(14.5px*var(--fz,1));font-weight:600;line-height:1.3;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.cbkcs>.cbpurow{width:calc(100% - 24px);margin:0 12px 8px}
+.cbpurow.press:active,.cbpurow.press.on{transform:none!important;opacity:.7}   /* a full-width row must not grow when pressed (it poked out of the content area on Duo) */
+.cbpurow>span{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:14px;white-space:nowrap;overflow:hidden;font-variant-numeric:tabular-nums}
+.cbpurow em{min-width:0;overflow:hidden;text-overflow:ellipsis;font-style:normal;font-weight:500;color:var(--ink2)}
+.cbpurow em b{font-weight:600}
+.cbpurow b.w{min-width:0;overflow:hidden;text-overflow:ellipsis;color:#c25e00}
+.cbpurow>.ic{flex:none;width:14px;height:14px;opacity:.5}
+.cbpud{flex:none;width:9px;height:9px;fill:currentColor}.cbpud.ok{color:var(--green-ink)}.cbpud.w{color:var(--orange-ink)}
+.cbpuw{display:inline-flex;width:16px;height:16px;fill:none}.cbpuw .ic{width:16px;height:16px}
+.cbpuk{display:inline-flex;align-items:center;gap:5px;flex:none}
+.cbpuk .ic{width:17px;height:17px;color:var(--ink2)}
+.cbpuk.you,.cbpuk.you .ic{color:#c25e00}
+.cbpuver .cbpuk:first-child .ic{color:var(--accent)}
+/*@@seg:p2*/
+.cbpufold{grid-column:1/-1;display:flex;align-items:center;justify-content:center;width:100%;min-height:44px;font-size:calc(13px*var(--fz,1));font-weight:600;color:var(--accent);border-radius:999px}
+.cbpurow:focus-visible,.cbpufold:focus-visible,.cbpuli:focus-visible,.cbpual:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/*@@seg:p3*/
+/* the pulse sheet */
+.cbpusb{padding:2px 20px 8px;text-align:left}
+.cbpusb h4{display:flex;align-items:center;gap:6px;margin:18px 0 6px;font-size:calc(13px*var(--fz,1));font-weight:600;color:var(--ink2)}
+.cbpusb h4:first-child{margin-top:4px}
+.cbpusb h4 .ic{width:15px;height:15px}
+.cbpubig{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 14px}
+.cbpubig>b{font-size:calc(30px*var(--fz,1));font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
+.cbpubig>span{font-size:calc(14px*var(--fz,1));color:var(--ink2)}
+.cbpup{margin:6px 0 0;font-size:calc(14px*var(--fz,1));line-height:1.5;color:var(--ink2)}
+.cbpual{margin:0 0 8px;padding:12px 14px;border-radius:999px;background:rgba(255,149,0,.16);font-size:calc(14px*var(--fz,1));line-height:1.5;cursor:pointer}
+.cbpual b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cbpual span{color:var(--ink2)}
+.cbpual.you{background:var(--sel)}
+.cbpual em{display:block;font-style:normal;font-weight:600;color:#c25e00}
+.cbpual.you b{font-weight:500}
+.cbpupark{justify-content:flex-start;gap:6px;margin-top:14px;color:var(--ink2)}
+.cbpupark .ic{width:14px;height:14px;margin-left:auto;transition:transform .2s}.cbpupark[aria-expanded=true] .ic{transform:rotate(180deg)}
+.cbpuhold{color:var(--ink2)}.cbpuhold>b{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cbpuli{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;min-height:44px;padding:6px 0;font-size:calc(14px*var(--fz,1));line-height:1.35}
+.cbpuli[role=button]{cursor:pointer}
+.cbpuli>b{min-width:0;font-weight:600}
+.cbpuli>u{text-decoration:none;font-weight:500;color:var(--ink2);white-space:nowrap}
+.cbpuli>.ic{width:14px;height:14px;opacity:.5}
+.cbpuli>span{grid-column:1/3;font-size:calc(12.5px*var(--fz,1));color:var(--ink2)}
+.cbpuleg{display:flex;flex-wrap:wrap;gap:6px 14px;margin:0;font-size:calc(12.5px*var(--fz,1));color:var(--ink2)}
+.cbpuleg span{display:inline-flex;align-items:center;gap:4px}.cbpuleg .ic{width:14px;height:14px}
+/* board pulse (v2): snapshot from the Mac running the team (lane limit, his recent words, expected delivery, quota, system) */
+.cbpud.d{color:var(--red-ink)}
+/*@@seg:p4*/
+.cbpurow b.d{min-width:0;overflow:hidden;text-overflow:ellipsis;color:#d70015}
+.cbpual.d{background:rgba(255,59,48,.14)}
+.cbpubig>b small{font-size:calc(15px*var(--fz,1));font-weight:600;color:var(--ink2)}
+.cbpusb h4 small{margin-left:auto;font-size:calc(12px*var(--fz,1));font-weight:500;color:#c25e00}
+.cbpuli>b small{margin-right:6px;font:inherit;font-weight:500;color:var(--ink2);font-variant-numeric:tabular-nums}
+.cbpuli>b.cut{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cbpuli>u{font-variant-numeric:tabular-nums}
+.cbpuli>u.late{color:#d70015;font-weight:600}.cbpuli>u.no{font-weight:500;color:var(--ink2)}
+.cbpuli+.cbpuli{box-shadow:inset 0 .5px 0 var(--imsep)}
+.cbpuc{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 9px;border-radius:999px;background:rgba(120,120,128,.14);color:var(--ink2);text-decoration:none;font-size:calc(12.5px*var(--fz,1));font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;align-self:center}
+.cbpuli>u.cbpuc{font-weight:600}
+.cbpuc .ic{width:15px;height:15px;opacity:1}
+.cbpuc.run{background:rgba(10,132,255,.14);color:var(--cbb,#0a84ff)}.cbpuc.you{background:rgba(255,149,0,.18);color:#c25e00}.cbpuc.late{background:rgba(255,59,48,.14);color:#d70015}
+.cbpusub{display:flex;align-items:center;gap:8px;min-width:0;margin-top:3px}
+.cbpusub .cbpuc{height:22px;padding:0;background:none}
+.cbpusub .cbpuc.late{padding:0 7px;background:rgba(255,59,48,.14)}
+.cbpusub>i{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-style:normal}
+.cbpusub.late>i{color:#d70015}
+/*@@seg:p5*/
+html.g293 #cbPuS .sheet>header{display:flex;align-items:center;justify-content:space-between;gap:8px}
+html.g293 #cbPuS .g-x{flex:none;display:grid;place-items:center;padding:0;border-radius:50%;width:var(--ctl,44px);height:var(--ctl,44px)}
+html.g293 #cbPuS .g-x svg{width:20px;height:20px}
+/* 中宽档：贴着内容区那一行弹出，不盖遮罩（ui.run-status-panel：iPad／电脑＝弹出面板） */
+html.g293:not(.g-bot) #cbPuS{background:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html.g293:not(.g-bot) #cbPuS .sheet{position:fixed!important;top:var(--g-pu-t,120px)!important;left:var(--g-pu-l,24px)!important;right:auto!important;bottom:auto!important;width:min(400px,calc(100vw - var(--g-pu-l,24px) - 16px))!important;max-height:calc(100vh - var(--g-pu-t,120px) - 16px)!important;transform:none!important;margin:0!important;border-radius:var(--r-menu,22px)!important;overflow:auto;box-shadow:0 0 0 .5px rgba(127,127,127,.35),0 16px 48px rgba(0,0,0,.28)!important}
+/*@@seg:p6*/
+/* 第 4 轮返修：下沿落在底部标签栏／对话钮上沿之上（--g-pu-b＝它们最高上沿到屏底的距离＋8，由脚本量），放不下的在面板里滚动 */
+/* 第 3 轮返修 1：矮档（横屏 iPhone）运行状况、自你上次看面板上沿让开页首按钮那一行（--g-pu-t＝页首最低一枚按钮的下沿＋8，由脚本量），不再压住搜索／「⋯」／「＋」 */
+html.g293.tier-short #cbPuS,html.g293.tier-short #reportS{background:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html.g293.tier-short #cbPuS .sheet,html.g293.tier-short #reportS .sheet{position:fixed!important;top:var(--g-pu-t,72px)!important;bottom:auto!important;left:50%!important;right:auto!important;transform:translateX(-50%)!important;width:min(420px,calc(100vw - 2*var(--g-in,16px)))!important;max-height:calc(100vh - var(--g-pu-t,72px) - var(--g-pu-b,12px))!important;margin:0!important;border-radius:var(--r-menu,22px)!important;overflow:auto;box-shadow:0 0 0 .5px rgba(127,127,127,.35),0 16px 48px rgba(0,0,0,.28)!important}

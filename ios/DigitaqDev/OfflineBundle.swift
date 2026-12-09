@@ -5,18 +5,30 @@ import DigitaqShellKit
 
 /// Offline fallback: `web/` in the app bundle is the frontend build copied in at build time
 /// (Run Script phase `scripts/copy-web.sh`, from `frontend/serve` of this repository).
-/// Without network it is opened as `nweb-offline://app/`; `/api/*` always answers 503 `{"error":"offline"}`.
+/// Requests on the offline scheme stay in the bundle; `/api/*` still answers 503.
 final class OfflineBundle: BundledWebHandler {
     static let shared = OfflineBundle()
     static let scheme = "nweb-offline"
 
+    // Use the configured app-bound host with our local scheme, not HTTPS.
+    static var entryURL: URL? {
+        ShellConfig.host.flatMap { URL(string: "\(scheme)://\($0)/") }
+    }
+
+    static func isOrigin(scheme: String, host: String, port: Int?) -> Bool {
+        scheme == Self.scheme && host == ShellConfig.host && port == nil
+    }
+
     private init() { super.init(scheme: Self.scheme) }
 
     override func webView(_ webView: WKWebView, start task: WKURLSchemeTask) {
-        // nweb-offline://chrome-demo/: debug page for the native-controls bridge (contract 31)
-        if let url = task.request.url, url.host == NativeChromeDemo.host {
+        guard let url = task.request.url, let host = url.host,
+              Self.isOrigin(scheme: url.scheme ?? "", host: host, port: url.port) else { return fail(task) }
+        #if DEBUG
+        if url.path == NativeChromeDemo.path {
             return respond(task, url: url, status: 200, mime: "text/html", data: Data(NativeChromeDemo.html.utf8))
         }
+        #endif
         super.webView(webView, start: task)
     }
 }

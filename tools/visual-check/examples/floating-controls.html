@@ -1,0 +1,32 @@
+<!doctype html>
+<html data-glass lang="en"><meta charset="utf-8"><title>Floating controls: good and bad pairs</title>
+<style>
+:root{--ncr:84px} body{margin:0;font:16px sans-serif}
+button{height:44px} .dock{position:fixed;left:24px;width:140px;height:48px}
+.glass{width:100%;height:100%;background:#ffffff66;backdrop-filter:blur(3px)}
+#opaque{top:80px;background:white} #clear{top:144px}
+main{position:absolute;left:24px;top:144px;width:140px;height:48px;overflow:auto} main p{height:100px}
+.tools{position:absolute;left:24px;display:flex;align-items:start;gap:8px}
+#aligned{top:220px} #aligned button+button{height:45px;margin-top:1px}
+#misaligned{top:280px} #misaligned button+button{height:46px;margin-top:2px}
+.column{position:absolute;right:var(--ncr)} #at-limit{top:355px} #over-limit{top:410px;right:calc(var(--ncr) - 1px)}
+h3{position:absolute;margin:0} #safe{left:8px;top:500px} #unsafe{left:7px;top:545px}
+#col-own{position:fixed;right:8px;top:600px;width:60px}
+#login{position:absolute;left:24px;top:470px;display:flex;align-items:center;gap:8px} #login input{height:48px;width:120px} #login button{height:32px}
+#scroller{position:absolute;left:0;top:590px;width:200px;height:50px;overflow:auto} #scroller p{height:120px;margin:0;padding-left:2px}
+</style>
+<main><p>Scrolling page content under glass</p></main>
+<div class="dock" id="opaque"><button class="glass" id="bad-glass">Opaque backing</button></div>
+<div class="dock" id="clear"><button class="glass" id="good-glass">Scrolling backing</button></div>
+<div class="tools" id="aligned" role="toolbar"><button>A</button><button>B</button></div>
+<div class="tools" id="misaligned" role="toolbar"><button>A</button><button>B</button></div>
+<div class="tools" style="top:360px" id="wrapped-good" role="toolbar"><span><button>A</button></span><span><button>B</button></span></div>
+<div class="tools" style="top:420px" id="wrapped-bad" role="toolbar"><span><button style="height:56px">A</button></span><span><button>B</button></span></div>
+<button class="column" id="at-limit">At limit</button><button class="column" id="over-limit">Past limit</button>
+<h3 id="safe">Safe</h3><h3 id="unsafe">Too close</h3>
+<!-- the column's own control (good where the page draws the column, bad where native controls own it) -->
+<button id="col-own">Column</button>
+<!-- a login field and its show button is a form row, not a toolbar -->
+<label id="login"><input type="password" aria-label="Password"><button>Show</button></label>
+<!-- a card scrolled to the screen edge inside a scroll area is clipped, not a pinned control -->
+<div id="scroller"><p><button id="clipped-card">Card</button></p></div>

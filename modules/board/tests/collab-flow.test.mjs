@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { collabCore } from './fixtures/collab.mjs';
+import { collabCore, releaseCopy } from './fixtures/collab.mjs';
 
 test('full 17-step path with card modes, internal steps, channels, and Owner close', () => {
   const core = collabCore();
@@ -10,6 +10,7 @@ test('full 17-step path with card modes, internal steps, channels, and Owner clo
     let ticket = writer.ticket(null, {
       project: 'nweb',
       title: '编辑协作流程',
+      source: 'owner',
       said: ['请做编辑'],
       result: '已完成，在 Proto 上看',
     }, true).ticket;
@@ -45,7 +46,7 @@ test('full 17-step path with card modes, internal steps, channels, and Owner clo
       todo: '请试',
       ifNot: '不放出',
       see: {},
-      try: { steps: [{ do: '打开', expect: '能用' }] },
+      try: { steps: [{ do: '打开', expect: '能用', noShot: '测试卡' }] },
     }, true).card;
     service.replyCard(canary.id, { clientId: 'canary-reply-ok', rev: 1, ok: true });
     writer.message({ ticket: ticket.id, kind: 'integ', text: '测试过了' });
@@ -57,6 +58,7 @@ test('full 17-step path with card modes, internal steps, channels, and Owner clo
         ifNot: '不放',
         see: {},
         try: { none: '不用试' },
+        ...(key === 'release' ? releaseCopy(core) : {}),
       }, true).card;
       service.replyCard(card.id, { clientId: `reply-${card.id}-ok`, rev: 1, ok: true });
       writer.step(ticket.id, { done: { key } });

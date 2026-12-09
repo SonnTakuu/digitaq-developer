@@ -1,0 +1,2 @@
+"NSMicrophoneUsageDescription" = "PM への話や、カードを差し戻すときの声を録音し、元の音声をボードに送ります。";
+"NSLocationWhenInUseUsageDescription" = "共有を開始すると、現在のチャットのメンバーに位置情報を共有します。";

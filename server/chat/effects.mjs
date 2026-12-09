@@ -20,7 +20,7 @@ export const HIDDEN_EFFECTS = Object.freeze(['invisible']);
 
 // 校验请求里的 effect。返回 { effect: {kind, name} | null } 或 { error: 'bad_effect' | 'effect_not_allowed' }。
 //   undefined / null → 没有效果；形状不对、kind / name 不认识 → bad_effect；这种消息类型不能带这种效果 → effect_not_allowed。
-export function checkEffect(raw, msgKind) {
+export function checkEffect(raw, msgKind, { watchVoice = false } = {}) {
   if (raw === undefined || raw === null) return { effect: null };
   if (typeof raw !== 'object' || Array.isArray(raw)) return { error: 'bad_effect' };
   const keys = Object.keys(raw);
@@ -28,7 +28,8 @@ export function checkEffect(raw, msgKind) {
   const { kind, name } = raw;
   if (typeof kind !== 'string' || !Object.hasOwn(EFFECTS, kind)) return { error: 'bad_effect' };
   if (typeof name !== 'string' || !EFFECTS[kind].includes(name)) return { error: 'bad_effect' };
-  if (!(EFFECT_KINDS_BY_MSG[msgKind] ?? []).includes(kind)) return { error: 'effect_not_allowed' };
+  const watchScreen = watchVoice && msgKind === 'voice' && kind === 'screen';
+  if (!watchScreen && !(EFFECT_KINDS_BY_MSG[msgKind] ?? []).includes(kind)) return { error: 'effect_not_allowed' };
   return { effect: { kind, name } };
 }
 

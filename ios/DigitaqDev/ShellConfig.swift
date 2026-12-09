@@ -4,7 +4,7 @@
 import Foundation
 
 /// Configuration sources (highest first):
-/// 1. Launch argument `-NWEBPath "/some/path"` (opens a path under the server).
+/// 1. Debug builds: launch argument `-NWEBPath "/some/path"` (opens a path under the server).
 /// 2. Debug builds on the simulator only: `-NWEBDevOrigin http://127.0.0.1:18751` points the shell at a local backend.
 /// 3. Info.plist `DDHost` (from Config/Host.xcconfig `DD_HOST`): the server host, without https://.
 enum ShellConfig {
@@ -37,13 +37,27 @@ enum ShellConfig {
         #endif
     }
 
+    /// Simulator-only Debug sign-in for the loopback backend. The cookie file is never logged.
+    static var devCookie: String? {
+        #if DEBUG && targetEnvironment(simulator)
+        guard devOrigin != nil, let p = launchArgument("NWEBDevCookieFile"),
+              let s = try? String(contentsOfFile: p, encoding: .utf8) else { return nil }
+        let c = s.trimmingCharacters(in: .whitespacesAndNewlines)
+        return c.contains("=") ? c : nil
+        #else
+        return nil
+        #endif
+    }
+
     /// The server this shell talks to. Notification deep links may only open pages under it.
     static var serverOrigin: URL { devOrigin ?? releaseOrigin }
 
     static var startURL: URL {
         let base = serverOrigin
-        guard let p = launchArgument("NWEBPath"), !p.isEmpty, let u = URL(string: p, relativeTo: base) else { return base }
-        return u.absoluteURL
+        #if DEBUG
+        if let p = launchArgument("NWEBPath"), !p.isEmpty, let u = URL(string: p, relativeTo: base) { return u.absoluteURL }
+        #endif
+        return base
     }
 
     /// Whether this origin is the app's own page (the server, or the local debug backend). The bridge trusts only these.
@@ -53,29 +67,46 @@ enum ShellConfig {
         return false
     }
 
+    static var limitsAppBoundNavigation: Bool {
+        #if DEBUG
+        launchArgument("NWEBAppBound") != "0"
+        #else
+        true
+        #endif
+    }
+
+    static var forceOffline: Bool {
+        #if DEBUG
+        launchArgument("NWEBOffline") == "1"
+        #else
+        false
+        #endif
+    }
+
+    #if DEBUG
     /// `-NWEBDiag 1`: write measurements to Documents/nweb-diag.json every 5 seconds.
     static var diagEnabled: Bool { launchArgument("NWEBDiag") == "1" }
     /// `-NWEBDebugMenu 1`: open the debug menu right after launch (the simulator cannot do a three-finger press).
     static var debugMenuAtLaunch: Bool { launchArgument("NWEBDebugMenu") == "1" }
-    /// `-NWEBOffline 1`: start with the bundled frontend (tests the offline fallback).
-    static var forceOffline: Bool { launchArgument("NWEBOffline") == "1" }
     /// `-NWEBEval "<js>"`: run a script 4 seconds after the page finished loading (bridge automation).
     static var evalAtLaunch: String? { launchArgument("NWEBEval") }
+    #endif
 
     static var allowedHosts: Set<String> { host.map { [$0] } ?? [] }
 
     static func isAllowed(_ url: URL?) -> Bool {
         guard let url else { return false }
         if url.scheme == "about" || url.scheme == "blob" || url.scheme == "data" { return true }
-        if url.scheme == OfflineBundle.scheme { return true }
         guard let scheme = url.scheme, let h = url.host else { return false }
-        return isAppOrigin(scheme: scheme, host: h, port: url.port)
+        return OfflineBundle.isOrigin(scheme: scheme, host: h, port: url.port) || isAppOrigin(scheme: scheme, host: h, port: url.port)
     }
 
+    #if DEBUG
     /// Read from the process arguments only (not the UserDefaults argument domain).
     static func launchArgument(_ name: String) -> String? {
         let args = ProcessInfo.processInfo.arguments
         guard let i = args.firstIndex(of: "-" + name), i + 1 < args.count else { return nil }
         return args[i + 1]
     }
+    #endif
 }

@@ -18,7 +18,7 @@ html=f'''<!DOCTYPE html>
 <title>NWEB Glass 素材库</title>
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>
-{open("lib/core.css").read()}
+{open("lib/core.css").read().replace("/*{{KIT:color.css}}*/",open(".kit/web/color.css").read())}
 {open("lib/site.css").read()}
 </style></head><body>
 <div id="app">
@@ -36,7 +36,6 @@ html=f'''<!DOCTYPE html>
 <main id="view">
 {secs}
 </main>
-<div class="edge bot">{E4}</div>
 <div class="bar"><div class="glass cap tabs" role="tablist" id="tabs" style="--n:5"><span class="pill"></span></div></div>
 <div class="glass cap tbar" role="tablist" id="tbar"></div>
 <div class="shade" id="shade"></div>

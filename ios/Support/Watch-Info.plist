@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>NSUserActivityTypes</key>
+	<array><string>life.digitaq.developer.chat.continue</string></array>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>zh-Hans</string>
+		<string>ja</string>
+		<string>en</string>
+	</array>
+	<!-- T-394 ⑥: Siri 说法必须含 App 名；别名「PM」让「说给 \(.applicationName)」可以念成「说给 PM」。 -->
+	<key>INAlternativeAppNames</key>
+	<array>
+		<dict>
+			<key>INAlternativeAppName</key>
+			<string>PM</string>
+		</dict>
+	</array>
+	<key>CFBundleDisplayName</key>
+	<string>Digitaq Dev</string>
+	<key>DDKeychainGroup</key>
+	<string>$(DD_KEYCHAIN_GROUP)</string>
+	<key>WKApplication</key>
+	<true/>
+	<key>WKSupportsLiveActivityLaunchAttributeTypes</key>
+	<array>
+		<string>BoardActivityAttributes</string>
+	</array>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>digitaq-dev-watch</string>
+			</array>
+		</dict>
+	</array>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Shares your location with members of this chat when you choose Start sharing.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Records what you say to the PM or when sending a card back; the original audio goes to your board.</string>
+	<!-- Per language in DigitaqDevWatch/*.lproj/InfoPlist.strings. -->
+	<!-- Installed with the iPhone app (a dependent companion: it signs in with the iPhone app's login). -->
+	<key>WKCompanionAppBundleIdentifier</key>
+	<string>$(DD_BUNDLE_ID)</string>
+	<key>WKRunsIndependentlyOfCompanionApp</key>
+	<false/>
+</dict>
+</plist>

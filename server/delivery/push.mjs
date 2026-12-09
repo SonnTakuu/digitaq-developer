@@ -128,6 +128,8 @@ export function buildPayload({ kind = DEFAULT_KIND, lang = 'en', preview = true,
     ts: event.ts ?? now(),
   };
   if (event.testId !== undefined) payload.testId = event.testId;
+  // Native-only extras (APNs category, card buttons, reply target); web push drops them.
+  if (event.native !== undefined) payload.native = event.native;
   return payload;
 }
 
@@ -374,16 +376,24 @@ export function createPush({
       db.prepare(`DELETE FROM ${webTable} WHERE id=?`).run(row.id);
       return 'removed';
     }
+    const { native, ...webPayload } = payload;
     try {
       await withTimeout((webProvider?.send ?? send)(
         { endpoint: row.endpoint, keys: { p256dh: row.p256dh, auth: row.auth } },
-        JSON.stringify(payload),
+        JSON.stringify(webPayload),
         { TTL: meta.ttl ?? 3600, urgency: meta.urgency ?? 'normal', timeout: timeoutMs, vapidDetails: pushConfig().enabled ? { subject: pushConfig().subject, publicKey: pushConfig().publicKey, privateKey: pushConfig().privateKey } : null },
       ), timeoutMs);
       db.prepare(`UPDATE ${webTable} SET fail_count=0,last_ok_at=? WHERE id=?`).run(safeNow(now), row.id);
       return 'ok';
     } catch (error) {
       const status = error?.statusCode;
+      // Retry an explicit temporary refusal only for this destination, never an ambiguous timeout.
+      if (meta.retryRefusal && status === 503) {
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        const same = db.prepare(`SELECT 1 FROM ${webTable} WHERE id=? AND ${webOwner}=? AND endpoint=? AND auth=? AND p256dh=?`).get(row.id, row[webOwner], row.endpoint, row.auth, row.p256dh);
+        if (!same) return 'skipped';
+        return sendWeb(row, payload, { ...meta, retryRefusal: false });
+      }
       if (status === 404 || status === 410) {
         db.prepare(`DELETE FROM ${webTable} WHERE id=?`).run(row.id);
         return 'removed';
@@ -492,6 +502,18 @@ export function createPush({
     return deliver(accountId, payload);
   }
 
+  // Live Activity push (ActivityKit). The caller owns the activity tokens and
+  // acts on the provider result (`remove` = token gone); nothing is retried here.
+  async function sendLive(device, aps, { priority = 5 } = {}) {
+    if (!nativeEnabled() || !nativeTopics().includes(device?.topic)) return { result: 'disabled' };
+    try {
+      return await nativeProvider.send({ token: device.token, env: device.env, topic: device.topic },
+        { pushType: 'liveactivity', aps, priority: priority === 10 ? 10 : 5 });
+    } catch {
+      return { result: 'retry', status: null, reason: 'TransportError' };
+    }
+  }
+
   function background(fn) {
     const promise = Promise.resolve().then(fn).catch(() => {
       log(JSON.stringify({ time: new Date(now()).toISOString(), event: 'push_error' }));
@@ -517,6 +539,7 @@ export function createPush({
     removeDevice,
     notify,
     sendTest,
+    sendLive,
     deliver,
     background,
     idle,

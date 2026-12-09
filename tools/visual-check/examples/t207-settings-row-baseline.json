@@ -1,0 +1,46 @@
+{
+  "scrollTop": 60,
+  "viewports": {
+    "outer": [
+      466,
+      678
+    ],
+    "inner": [
+      951,
+      669
+    ]
+  },
+  "decision": "按设计规范第 1、2 条及 T-207 PM 21:42 决定，仅接受切换用户首行在返回键下的淡影和首行选中态的具名比较；首行副文案对比度由 t_15200f15 处理。不改阈值，不接受其他位置或检查。",
+  "observations": [
+    "ERROR   outer / settings  [selected-distinct] button.li \"Demo 管理员 · 中文\" vs button.li \"DemoMemberB 成员 · 日本語\": background Δ0%, text Δ0%, same weight (400)",
+    "ERROR   outer / settings  [selected-distinct] button.li \"Demo 管理员 · 中文\" vs button.li \"DemoMemberG 成员 · English\": background Δ0%, text Δ0%, same weight (400)",
+    "ERROR   outer / settings  [selected-distinct] button.li \"Demo 管理员 · 中文\" vs button.li \"DemoMemberD 成员 · 中文 · 已停用\": background Δ0%, text Δ0%, same weight (400)",
+    "ERROR   outer / settings  [selected-distinct] button.li \"Demo 管理员 · 中文\" vs button.li \"DemoMemberA 成员 · 中文\": background Δ0%, text Δ0%, same weight (400)",
+    "ERROR   outer / settings  [selected-distinct] button.li \"Demo 管理员 · 中文\" vs button.li \"DemoMemberE 成员 · 中文\": background Δ0%, text Δ0%, same weight (400)",
+    "ERROR   outer / settings  [selected-distinct] button.li \"Demo 管理员 · 中文\" vs button.li \"DemoMemberC 成员 · 日本語\": background Δ0%, text Δ0%, same weight (400)",
+    "ERROR   outer / settings  [selected-distinct] button.li \"Demo 管理员 · 中文\" vs button.li \"青山 成员 · 中文\": background Δ0%, text Δ0%, same weight (400)",
+    "ERROR   outer / settings  [selected-distinct] button.li \"Demo 管理员 · 中文\" vs button.li \"林间 成员 · 中文\": background Δ0%, text Δ0%, same weight (400)",
+    "ERROR   outer / settings  [selected-distinct] button.li \"Demo 管理员 · 中文\" vs button.li \"北辰 成员 · 中文\": background Δ0%, text Δ0%, same weight (400)",
+    "ERROR   outer / settings  [selected-distinct] button.li \"Demo 管理员 · 中文\" vs button.li \"星野 成员 · 中文\": background Δ0%, text Δ0%, same weight (400)",
+    "ERROR   outer / settings  [selected-distinct] button.li \"Demo 管理员 · 中文\" vs button.li \"远川 成员 · 中文\": background Δ0%, text Δ0%, same weight (400)",
+    "ERROR   outer / settings  [selected-distinct] button.li \"Demo 管理员 · 中文\" vs button.li \"南溪 成员 · 中文\": background Δ0%, text Δ0%, same weight (400)",
+    "ERROR   outer / settings  [selected-distinct] button.li \"Demo 管理员 · 中文\" vs button.li \"山川 成员 · 中文\": background Δ0%, text Δ0%, same weight (400)",
+    "ERROR   outer / settings  [text-contrast] 文字对比度 3.26:1 < 4.5:1（底色 #efefef）：#sx > div.sxp:nth-child(1 of div.sxp) > div.sxs:nth-child(1 of div.sxs) > div.sxw:nth-child(1 of div.sxw) > div.sxg:nth-child(1 of div.sxg) > div.grp:nth-child(1 of div.grp) > button.li:nth-child(1 of button.li) > small:nth-child(1 of small)",
+    "ERROR   outer / settings  [under-bar-legible] button.li \"Demo 管理员 · 中文\"  readable under  button.glass.round.press \"返回\"  (143 px of sharp glyph edges, limit 20)",
+    "ERROR   inner / settings  [selected-distinct] button.li \"Demo 管理员 · 中文\" vs button.li \"DemoMemberB 成员 · 日本語\": background Δ0%, text Δ0%, same weight (400)",
+    "ERROR   inner / settings  [selected-distinct] button.li \"Demo 管理员 · 中文\" vs button.li \"DemoMemberG 成员 · English\": background Δ0%, text Δ0%, same weight (400)",
+    "ERROR   inner / settings  [selected-distinct] button.li \"Demo 管理员 · 中文\" vs button.li \"DemoMemberD 成员 · 中文 · 已停用\": background Δ0%, text Δ0%, same weight (400)",
+    "ERROR   inner / settings  [selected-distinct] button.li \"Demo 管理员 · 中文\" vs button.li \"DemoMemberA 成员 · 中文\": background Δ0%, text Δ0%, same weight (400)",
+    "ERROR   inner / settings  [selected-distinct] button.li \"Demo 管理员 · 中文\" vs button.li \"DemoMemberE 成员 · 中文\": background Δ0%, text Δ0%, same weight (400)",
+    "ERROR   inner / settings  [selected-distinct] button.li \"Demo 管理员 · 中文\" vs button.li \"DemoMemberC 成员 · 日本語\": background Δ0%, text Δ0%, same weight (400)",
+    "ERROR   inner / settings  [selected-distinct] button.li \"Demo 管理员 · 中文\" vs button.li \"青山 成员 · 中文\": background Δ0%, text Δ0%, same weight (400)",
+    "ERROR   inner / settings  [selected-distinct] button.li \"Demo 管理员 · 中文\" vs button.li \"林间 成员 · 中文\": background Δ0%, text Δ0%, same weight (400)",
+    "ERROR   inner / settings  [selected-distinct] button.li \"Demo 管理员 · 中文\" vs button.li \"北辰 成员 · 中文\": background Δ0%, text Δ0%, same weight (400)",
+    "ERROR   inner / settings  [selected-distinct] button.li \"Demo 管理员 · 中文\" vs button.li \"星野 成员 · 中文\": background Δ0%, text Δ0%, same weight (400)",
+    "ERROR   inner / settings  [selected-distinct] button.li \"Demo 管理员 · 中文\" vs button.li \"远川 成员 · 中文\": background Δ0%, text Δ0%, same weight (400)",
+    "ERROR   inner / settings  [selected-distinct] button.li \"Demo 管理员 · 中文\" vs button.li \"南溪 成员 · 中文\": background Δ0%, text Δ0%, same weight (400)",
+    "ERROR   inner / settings  [selected-distinct] button.li \"Demo 管理员 · 中文\" vs button.li \"山川 成员 · 中文\": background Δ0%, text Δ0%, same weight (400)",
+    "ERROR   inner / settings  [text-contrast] 文字对比度 3.26:1 < 4.5:1（底色 #efefef）：#sx > div.sxr:nth-child(1 of div.sxr) > div.sxp:nth-child(1 of div.sxp) > div.sxs:nth-child(1 of div.sxs) > div.sxw:nth-child(1 of div.sxw) > div.sxg:nth-child(1 of div.sxg) > div.grp:nth-child(1 of div.grp) > button.li:nth-child(1 of button.li) > small:nth-child(1 of small)",
+    "ERROR   inner / settings  [under-bar-legible] button.li \"Demo 管理员 · 中文\"  readable under  button.glass.round.press \"返回\"  (143 px of sharp glyph edges, limit 20)"
+  ]
+}

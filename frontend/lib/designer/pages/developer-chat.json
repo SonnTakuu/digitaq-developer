@@ -1,0 +1,90 @@
+{
+ "v": 1,
+ "app": "Developer",
+ "page": "chat",
+ "root": {
+  "id": "dc-page",
+  "t": "NavigationStack",
+  "p": {},
+  "c": [
+   {
+    "id": "dc-top",
+    "t": "Toolbar",
+    "p": {
+     "place": "top"
+    },
+    "c": [
+     {
+      "id": "dc-scope",
+      "t": "ui.capsule",
+      "p": {
+       "text": "全部项目",
+       "trail": "chevron-down",
+       "tiers": [
+        "n"
+       ]
+      }
+     },
+     {
+      "id": "dc-spacer",
+      "t": "Spacer"
+     },
+     {
+      "id": "dc-board",
+      "t": "ui.capsule",
+      "p": {
+       "text": "看板",
+       "icon": "square-kanban"
+      }
+     },
+     {
+      "id": "dc-settings",
+      "t": "ui.round-button",
+      "p": {
+       "icon": "settings",
+       "text": "设置"
+      }
+     }
+    ]
+   },
+   {
+    "id": "dc-body",
+    "t": "VStack",
+    "p": {
+     "spacing": "s",
+     "pad": "0",
+     "align": "leading",
+     "justify": "bottom"
+    },
+    "c": [
+     {
+      "id": "dc-b1",
+      "t": "ui.chat-bubble",
+      "p": {
+       "text": "这是一个示例需求。",
+       "from": "me",
+       "time": "今天 7:59",
+       "read": true
+      }
+     }
+    ]
+   },
+   {
+    "id": "dc-bar",
+    "t": "Toolbar",
+    "p": {
+     "place": "bottom"
+    },
+    "c": [
+     {
+      "id": "dc-input",
+      "t": "ui.input-bar",
+      "p": {
+       "placeholder": "发消息给PM"
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

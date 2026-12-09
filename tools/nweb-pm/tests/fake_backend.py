@@ -20,22 +20,25 @@ def F(names, nested=None):
 
 _TRY = F("do expect")
 _LOOK = F("text path link label report images", {"link": F("url channel query hash"), "images": [F("fileId caption")]})
-_PARTS = {"see": _LOOK, "try": F("steps none", {"steps": [_TRY]}),
-          "reply": F("mode items options accept max secret label", {"items": [F("key q rec")], "options": [F("key title sub rec")]}),
+_STEP = F("do expect image noShot", {"image": F("fileId caption")})   # t_25034c45: card steps
+_PARTS = {"see": _LOOK, "try": F("steps none", {"steps": [_STEP]}),
+          "reply": F("mode items options accept max secret label", {"items": [F("key q rec image")], "options": [F("key title sub rec image")]}),
           "after": F("ok fix", {"ok": F("step"), "fix": F("step")})}
-_TCREATE = "project type title said understanding added flow state fromIdea fromInbox asks result"
+_TCREATE = "project type title said source understanding added flow state fromIdea fromInbox asks result"
 _CCREATE = "ticket kind notify advance todo ifNot see try reply more after"
 SCHEMAS = [
     ("POST", r"/projects", F("opId id name note sort")),
     ("PATCH", r"/projects/[^/]+", F("opId name note sort archived convUid")),
     ("POST", r"/tickets", F("opId " + _TCREATE)),
-    ("PATCH", r"/tickets/[^/]+", F("opId ifRev title type project understanding said added nextNote waitingOn dependsOn state askAdd askMark result",
+    ("PATCH", r"/tickets/[^/]+", F("opId ifRev title type project understanding said fromInbox added nextNote waitingOn dependsOn state askAdd askMark result via release",
                                     {"waitingOn": F("who note"), "askMark": [F("n state note")]})),
-    ("POST", r"/tickets/[^/]+/step", F("opId ifRev done to skip unskip close", {"done": F("key by summary")})),
+    ("POST", r"/tickets/[^/]+/step", F("opId ifRev done to skip unskip close via", {"done": F("key by summary")})),
     ("PUT", r"/tickets/[^/]+/steps", F("opId steps", {"steps": [F("key name owners")]})),
     ("PUT", r"/tickets/[^/]+/reach/[^/]+", F("opId state version look howto lock", {"look": _LOOK, "howto": [_TRY]})),
     ("PUT", r"/tickets/[^/]+/lanes/[^/]+", F("opId kind ref title assignee state note deliverable")),
+    ("PUT", r"/tickets/[^/]+/lanes/[^/]+/activity", F("opId items", {"items": [F("at kind who text")]})),
     ("POST", r"/ideas", F("opId title text said project fromInbox")),
+    ("POST", r"/ideas/return", F("opId ticket note")),
     ("PATCH", r"/ideas/[^/]+", F("opId ifRev title text said project state")),
     ("POST", r"/ideas/[^/]+/convert", F("opId tickets", {"tickets": [F(_TCREATE)]})),
     ("POST", r"/cards", F("opId " + _CCREATE, _PARTS)),
@@ -43,8 +46,9 @@ SCHEMAS = [
     ("POST", r"/cards/[^/]+/withdraw", F("opId reason")),
     ("POST", r"/messages", F("opId kind ticket project text advance")),
     ("POST", r"/messages/[^/]+/retract", F("opId")),
-    ("POST", r"/say", F("opId text replyTo ctx", {"ctx": F("kind id")})),
+    ("POST", r"/say", F("opId text replyTo ctx restate", {"ctx": F("kind id")})),
     ("PUT", r"/channels/[^/]+", F("opId name what base addr note empty")),
+    ("POST", r"/sv/say", F("opId kind text options topic ticket bounce link refs replyTo restate", {"options": [F("key label")]})),
     ("POST", r"/inbox/ack", F("seqs result", {"result": F("tickets ideas cards messages note")})),
     ("POST", r"/inbox/release", F("seqs")),
 ]

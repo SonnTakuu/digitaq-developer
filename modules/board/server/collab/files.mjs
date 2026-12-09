@@ -5,15 +5,19 @@ import { AppError } from '../../../../server/errors.mjs';
 import { sniff, sanitizeFilename } from '../store/filetype.mjs';
 import { missing, badField } from './views.mjs';
 import { scanSecrets, text } from './validate.mjs';
+import { sniffVoice } from '../../../../server/chat/voice.mjs';
+import { decideType } from '../../../../server/store/filetype.mjs';
 
 export const FILE_LIMIT = 10 * 1024 * 1024;
 export function createCollabFiles({ store, config, inbox, chatStore }) {
   const { db, now } = store;
   const root = resolve(join(config.dataDir, 'collab'));
-  function put(bytes, claimed, name = 'screenshot.png', ticketId = null) {
-    if (bytes.length > FILE_LIMIT) throw new AppError(413, 'too_large', '图片最多 10 MiB');
-    const type = sniff(bytes);
-    if (!['image/png', 'image/jpeg', 'image/webp'].includes(type) || claimed !== type) throw badField('file', '只接受内容类型一致的 PNG/JPEG/WebP');
+  // kind 'file'（tg-parity，PM 回话带文件）：除图片外还收 PDF、文本等聊天允许的类型（按内容判定，与聊天上传同一套）；默认只收图片。
+  function put(bytes, claimed, name = 'screenshot.png', ticketId = null, kind = 'image') {
+    if (bytes.length > FILE_LIMIT) throw new AppError(413, 'too_large', kind === 'file' ? '文件最多 10 MiB' : '图片最多 10 MiB');
+    if (kind === 'file' && !bytes.length) throw badField('file', '文件是空的');
+    const type = kind === 'file' ? decideType({ claimed, filename: name, bytes }) : sniff(bytes);
+    if (kind === 'file' ? !type : (!['image/png', 'image/jpeg', 'image/webp'].includes(type) || claimed !== type)) throw badField('file', kind === 'file' ? '不支持这种文件' : '只接受内容类型一致的 PNG/JPEG/WebP');
     text(name, 'name', 200, true); scanSecrets(name, 'name');
     const id = `cf_${randomBytes(16).toString('hex')}`;
     mkdirSync(root, { recursive: true });
@@ -62,6 +66,22 @@ export function createCollabFiles({ store, config, inbox, chatStore }) {
     } catch (error) { discard(saved.map(f => f.id)); throw error; }
     return saved.map(f => f.id);
   }
+  // T-136: the original recording of one item's note on a yesno card, kept with the card and handed to the PM with the reply.
+  function saveVoice(cardId, bytes) {
+    const row = db.prepare('SELECT * FROM nweb_collab_card WHERE id=?').get(cardId);
+    if (!row) throw missing();
+    if (row.state !== 'pending' || JSON.parse(row.body).reply?.mode !== 'yesno') throw new AppError(409, 'card_not_pending', '这张卡现在不收录音');
+    const type = sniffVoice(bytes);
+    if (!type) throw badField('file', '录音格式不受支持');
+    const id = `cf_${randomBytes(16).toString('hex')}`;
+    mkdirSync(root, { recursive: true });
+    const path = join(root, id);
+    writeFileSync(path, bytes, { flag: 'wx', mode: 0o600 });
+    try {
+      db.prepare('INSERT INTO nweb_collab_file(id,name,type,size,path,created_ms,card_id,secret) VALUES(?,?,?,?,?,?,?,0)').run(id, `voice.${type.slice(6)}`, type, bytes.length, path, now(), cardId);
+    } catch (error) { unlinkSync(path); throw error; }
+    return id;
+  }
   function discard(ids) {
     for (const id of ids) {
       const r = db.prepare('SELECT path FROM nweb_collab_file WHERE id=?').get(id);
@@ -92,7 +112,7 @@ export function createCollabFiles({ store, config, inbox, chatStore }) {
   function attachment(seq, n) {
     const item = inbox.get(seq).item;
     if (item.kind === 'card_reply') {
-      const f = /^\d{1,2}$/.test(String(n)) ? item.reply?.files?.find(x => x.n === Number(n)) : null;
+      const f = /^\d{1,2}$/.test(String(n)) ? (item.reply?.files?.find(x => x.n === Number(n)) ?? Object.values(item.reply?.notes ?? {}).map(v => v.voice).find(v => v?.n === Number(n))) : null;
       const r = f && !f.deleted ? db.prepare('SELECT * FROM nweb_collab_file WHERE id=? AND card_id=?').get(f.id, item.ctx.id) : null;
       if (!r || !inside(r.path)) throw missing();
       return { opened: { size: r.size, read: (start, end) => createReadStream(r.path, { start, end }) }, type: r.type, name: r.name };
@@ -100,8 +120,11 @@ export function createCollabFiles({ store, config, inbox, chatStore }) {
     if (!['say', 'say_edit'].includes(item.kind) || !/^\d{1,2}$/.test(String(n))) throw missing();
     if (!item.say?.files?.some(f => f.n === Number(n))) throw missing();
     const msg = chatStore.getMsgByUid(item.say.msgUid);
-    if (!msg || msg.recalled_ms != null || msg.file_id == null) throw missing();
-    const r = db.prepare('SELECT * FROM nweb_chat_file WHERE id=? AND conv_id=? AND msg_id=?').get(msg.file_id, msg.conv_id, msg.id);
+    if (!msg || msg.recalled_ms != null) throw missing();
+    const ids = JSON.parse(msg.meta ?? '{}').attachmentIds ?? [msg.file_id];
+    const id = ids[Number(n)];
+    if (id == null) throw missing();
+    const r = db.prepare('SELECT * FROM nweb_chat_file WHERE id=? AND conv_id=? AND msg_id=?').get(id, msg.conv_id, msg.id);
     if (!r) throw missing();
     const opened = chatStore.openFile(r);
     if (!opened) throw missing();
@@ -110,12 +133,17 @@ export function createCollabFiles({ store, config, inbox, chatStore }) {
   function sweep() {
     const rows = db.prepare('SELECT * FROM nweb_collab_file WHERE card_id IS NULL AND ticket_id IS NULL AND created_ms<? ORDER BY created_ms LIMIT 1000').all(now() - 7 * 86400_000);
     for (const r of rows) {
-      const used = db.prepare("SELECT 1 FROM nweb_collab_card c,json_each(c.body,'$.see.images') image WHERE json_extract(image.value,'$.fileId')=? LIMIT 1").get(r.id);
-      if (!used && resolve(r.path).startsWith(`${root}/`)) {
+      const used = db.prepare("SELECT 1 FROM nweb_collab_card c,json_each(c.body,'$.see.images') image WHERE json_extract(image.value,'$.fileId')=? LIMIT 1").get(r.id)
+        || db.prepare("SELECT 1 FROM nweb_collab_card c,json_each(c.body,'$.reply.items') x WHERE json_extract(x.value,'$.image')=? LIMIT 1").get(r.id)
+        || db.prepare("SELECT 1 FROM nweb_collab_card c,json_each(c.body,'$.reply.options') x WHERE json_extract(x.value,'$.image')=? LIMIT 1").get(r.id)
+        || db.prepare("SELECT 1 FROM nweb_collab_card c,json_each(c.body,'$.try.steps') x WHERE json_extract(x.value,'$.image.fileId')=? LIMIT 1").get(r.id);
+      const rollback = !used && db.prepare(`SELECT 1 FROM nweb_collab_state s,json_each(s.value,'$.body.see.images') image
+        WHERE s.key GLOB 'releaseCopyUndo:*' AND json_extract(image.value,'$.fileId')=? LIMIT 1`).get(r.id);
+      if (!used && !rollback && resolve(r.path).startsWith(`${root}/`)) {
         try { unlinkSync(r.path); } catch (error) { if (error.code !== 'ENOENT') throw error; }
         db.prepare('DELETE FROM nweb_collab_file WHERE id=?').run(r.id);
       }
     }
   }
-  return { put, owner, attachment, sweep, saveUploads, discard, hash: bytes => createHash('sha256').update(bytes).digest('hex') };
+  return { put, owner, attachment, sweep, saveUploads, saveVoice, discard, hash: bytes => createHash('sha256').update(bytes).digest('hex') };
 }

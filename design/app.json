@@ -1,0 +1,23 @@
+{
+  "v": 1,
+  "app": "developer",
+  "root": {
+    "id": "app",
+    "t": "TabView",
+    "c": [
+      {
+        "id": "tab-ideas-dropped",
+        "t": "Tab",
+        "p": {
+          "title": {
+            "k": "cb.archive.ideas"
+          },
+          "icon": "archive-restore"
+        },
+        "b": {
+          "page": "ideas-dropped"
+        }
+      }
+    ]
+  }
+}

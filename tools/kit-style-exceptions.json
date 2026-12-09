@@ -1,0 +1,8 @@
+[
+ {"file":"frontend/pages/board-home.css","selector":".impl::before","kit":"ui.input-bar","reason":"只把「加号／计划」钮的可点范围向外扩到 44 点，外观不变；ui.input-bar 目前没有点按区参数，不是自写一套输入条样式"},
+ {"file":"frontend/pages/board-home.css","selector":":is(.imstop,#imrs)::after","kit":"ui.input-bar","reason":"录音停止键点按区扩到 44 点（T-064）；::before 已被红方块占用，所以用 ::after；外观不变"},
+ {"file":"frontend/pages/board-home.css","selector":".imadd2::after","kit":"ui.input-bar","reason":"附件钮上下扩点按区，外观不变"},
+ {"file":"frontend/pages/board-home.css","selector":"#imir>:is(#baSendB,#imgo.go)","kit":"ui.input-bar","reason":"发送钮取 --ctl 正圆尺寸，与库内发送钮同值，仅在首页输入条的 grid 里补宽高；等 ui.input-bar 加 hitSize 参数后并入"},
+ {"file":"frontend/pages/board-home.css","selector":".imir{flex:1;min-width:0}","kit":"ui.input-bar","reason":"输入行在 .im-composer-row 里伸展，是容器内布局，不改组件外观"},
+ {"note":"共同去向：素材库给 ui.input-bar 加通用「点按区 44 点」参数后，五条一并删（下一轮或工单窗口卡）"}
+]

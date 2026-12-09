@@ -1,0 +1,27 @@
+/* 工单窗口样式：从 nweb.tpl.html、board-legacy.css 搬出并把读外壳原始变量的几处换成 --cbT0／--cbSl／--cbSr（board-home.css 里由 --dq-inset-* 推出，等价）；TW 占位原位换回，层叠顺序不变。 */
+/*@@seg:c103*/
+html.rail.natchrome:not(.dqcb) main #chat:not(.cbwc) .cbW{right:var(--cbSr);padding-right:0;--cbpr:0px}
+/*@@seg:c12*/
+.cbW{position:absolute;z-index:21;left:0;right:0;bottom:0;top:calc(var(--cbT0) + 72px);display:none;flex-direction:column;overflow:hidden;border-radius:var(--r-sheet) var(--r-sheet) 0 0;background:transparent;isolation:isolate;box-shadow:0 -6px 40px rgba(0,0,0,.22),inset 0 0 0 .5px var(--edge);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:transform .22s cubic-bezier(.3,.9,.3,1)}
+/*@@seg:c15*/
+#chat:not(.cbwc) .cbW{padding-left:var(--cbSl);padding-right:var(--cbSr);--cbpl:var(--cbSl);--cbpr:var(--cbSr);box-sizing:border-box}
+/*@@seg:t1*/
+html.g293.g-top #cbW{top:calc(var(--cbT0) + var(--ctl,44px) + 8px)!important}
+/*@@seg:t2*/
+html.g293.g-top:not(.g-bot) #cbW{top:calc(var(--cbT0) + var(--ctl,44px) + 8px)!important}
+/*@@seg:c200*/
+/* 工单窗口里的容器：顶上、两边都不留 inset（顶栏在流里，左右边距由各块自己的 margin 给；底边的回复条按下面这行把 inset 让给自己的内边距） */
+#cbW [data-c]{--dq-inset-top:0px;--dq-inset-leading:0px;--dq-inset-trailing:0px;--dq-inset-bottom:0px}
+/* 卡号胶囊永远一行、不被标签行（ViewThatFits，flex:1 1 0）挤窄折成「T-」「001」 */
+#cbW .cbwh .cbid{flex:none;white-space:nowrap}
+/* 滚动区只借容器的锚点、滚动位置和标题跟随；排版沿用原来的块流（不是 flex、不加缝、不蒙边缘渐隐，工单卡自己的间距不变） */
+#cbW #cbwv.cbwv{display:block;padding:2px 0 0;-webkit-mask-image:none;mask-image:none}
+#cbW .cbwend{height:18px}   /* 滚动区底上那 18 的留白（滚到底的落点：cbToEnd） */
+#cbW #cbwv.cbwv::before,#cbW #cbwv.cbwv::after{display:none}
+/* NavigationStack 的大标题：沿用窗口原来的 21px 粗体、一行 27.3 */
+#cbW [data-c=NavTitle]{font-size:21px;line-height:27.3px;font-weight:700;letter-spacing:0;white-space:normal;overflow-wrap:anywhere}
+#cbW [data-c=NavTitleInline]{font-size:17px;line-height:var(--ctl,44px);font-weight:590}
+/* 回复条（SafeAreaInset）：容器自己给键盘让位（margin-bottom＝键盘高＋8），原来的底部内边距减 8 抵掉，静止时位置不变 */
+#cbW .cbsayw{flex-direction:column;align-items:stretch;justify-content:flex-end}
+#cbW .cbsayw .cbsay{padding-bottom:max(0px,calc(var(--cb-composer-bottom) - 8px))}
+#cbW .cbsayw .cbrec{align-self:stretch}

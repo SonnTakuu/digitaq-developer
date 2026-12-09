@@ -1,0 +1,156 @@
+{
+ "v": 1,
+ "app": "Sora",
+ "page": "tasks",
+ "root": {
+  "id": "sk-page",
+  "t": "NavigationStack",
+  "p": {},
+  "c": [
+   {
+    "id": "sk-top",
+    "t": "Toolbar",
+    "p": {
+     "place": "top"
+    },
+    "c": [
+     {
+      "id": "sk-list",
+      "t": "ui.capsule",
+      "p": {
+       "text": "全部列表",
+       "icon": "layout-grid",
+       "after": "chevron-right",
+       "tiers": [
+        "n"
+       ]
+      }
+     },
+     {
+      "id": "sk-spacer",
+      "t": "Spacer"
+     },
+     {
+      "id": "sk-filter",
+      "t": "ui.round-button",
+      "p": {
+       "icon": "list-filter",
+       "text": "筛选",
+       "tiers": [
+        "n"
+       ]
+      }
+     },
+     {
+      "id": "sk-more",
+      "t": "ui.round-button",
+      "p": {
+       "icon": "ellipsis",
+       "text": "更多",
+       "tiers": [
+        "n"
+       ]
+      }
+     },
+     {
+      "id": "sk-add",
+      "t": "ui.round-button",
+      "p": {
+       "icon": "plus",
+       "text": "添加"
+      }
+     }
+    ]
+   },
+   {
+    "id": "sk-body",
+    "t": "VStack",
+    "p": {
+     "spacing": "s",
+     "pad": "0",
+     "align": "leading",
+     "justify": "top"
+    },
+    "c": [
+     {
+      "id": "sk-note",
+      "t": "HStack",
+      "p": {
+       "spacing": "s",
+       "align": "top",
+       "justify": "leading"
+      },
+      "c": [
+       {
+        "id": "sk-hint",
+        "t": "ui.list-row",
+        "p": {
+         "text": "只显示现在能做的。准备期只做标记，设成「先不显示」才会藏起来",
+         "look": "note"
+        }
+       },
+       {
+        "id": "sk-all",
+        "t": "ui.text-button",
+        "p": {
+         "text": "看全部"
+        }
+       }
+      ]
+     },
+     {
+      "id": "sk-h1",
+      "t": "ui.list-row",
+      "p": {
+       "text": "进行中",
+       "value": "0",
+       "look": "heading"
+      }
+     },
+     {
+      "id": "sk-e1",
+      "t": "ui.list-row",
+      "p": {
+       "text": "这里是空的",
+       "look": "note"
+      }
+     },
+     {
+      "id": "sk-h2",
+      "t": "ui.list-row",
+      "p": {
+       "text": "待办",
+       "value": "0",
+       "look": "heading"
+      }
+     },
+     {
+      "id": "sk-e2",
+      "t": "ui.list-row",
+      "p": {
+       "text": "没有待办。点「添加」，或者对 Sora 说。",
+       "look": "note"
+      }
+     },
+     {
+      "id": "sk-h3",
+      "t": "ui.list-row",
+      "p": {
+       "text": "等待",
+       "value": "0",
+       "look": "heading"
+      }
+     },
+     {
+      "id": "sk-e3",
+      "t": "ui.list-row",
+      "p": {
+       "text": "这里是空的",
+       "look": "note"
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

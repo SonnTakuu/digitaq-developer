@@ -19,6 +19,19 @@ export function oneOf(value, choices, field) {
   if (!choices.includes(value)) throw badField(field);
   return value;
 }
+// T-393: new numbers (0.<SDK gen>.<feature>, gen 2 only for now; add gen 3 here) read smaller than the old ones,
+// so recognise the boundary first: key = (new ? 1 : 0, [x, y, z]), the bigger key is later.
+const isNewVersion = ([x, y]) => x === 0 && y === 2;
+export const versionLaterOrSame = (a, b) => {
+  const [x, y] = [a, b].map(v => v.split('.').map(Number));
+  return ((isNewVersion(x) - isNewVersion(y)) || (x[0] - y[0]) || (x[1] - y[1]) || (x[2] - y[2])) >= 0;
+};
+export const isReleaseVersion = value => typeof value === 'string' && /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(value);
+export function releaseVersion(value, field, optional = false) {
+  if (optional && (value == null || value === '')) return null;
+  if (!isReleaseVersion(value)) throw badField(field, '须为 X.Y.Z');
+  return value;
+}
 export function scanSecrets(value, field = '') {
   if (typeof value === 'string') {
     // work/redact masks local paths too; refusal is reserved for secret substitutions.

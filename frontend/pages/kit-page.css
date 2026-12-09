@@ -1,0 +1,156 @@
+/* 素材库页（cbpage=kit）样式：素材卡、新建面板、样例舞台（t_7752f8fd，T-408）。从 nweb.tpl.html 原样抽出，长相不改；KP 占位原位换回。结构树：kit-staging/handover/sdk-round-1206/Developer-素材库页/结构树.md */
+/*@@seg:k1*/
+/*KIT{*/
+/* ================= KIT 素材库（T-162）：看板页面胶囊里的「素材库」页 =================
+   页面自身只用现成部件：.cbdt/.cbnote 标题、.sxq 搜索框、.glass.cap 胶囊（kit-zones／kit-idx／kit-compose 只排版）、.grp/.li 列表行、.glass.sheet 面板、
+   .li.sxrng 滑块行、.sw 开关、.cbs 分节、.cbb/.svbt 按钮。这里新增的只有：素材卡网格（.kit-g/.kit-t）、
+   样例舞台（.kit-stage，底图沿用设置里的 .glpvbg）和滑块行尾的规范值键（.kit-sp）。 */
+/* 形状法则（设计规范 §0，T-162 返修）：素材库自己的控件一律胶囊；容器只用 --r-card／--r-menu／--r-sheet／--r-alert（Kit tokens/shape.css）；
+   面板里的子块＝面板圆角减去 16px 内边距、不小于 12（--kit-in）。样例舞台里画的是各组件的现状，不在此列。 */
+.kit-q{margin:0 0 12px;border-radius:999px}.kit-f{margin:0 0 14px}.kit-f button{border-radius:999px}
+.kitsh{--kit-in:max(12px,calc(var(--r-sheet) - 16px))}.kitsh>header button.round{border-radius:50%}
+.cb-projects :is(.imr,.imrc){border-radius:999px}   /* 侧栏的项目和全局页面行是能点的控件：胶囊（选中时看得出形状） */
+#chat.cbglob #cbPageBtn{display:none}   /* 全局页面不属于某个项目：只留项目胶囊（显示这一页的名字），不挂项目的页面胶囊 */
+.kit-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:12px;margin:0 0 22px}
+.kit-t{position:relative;display:flex;flex-direction:column;min-width:0;border-radius:var(--r-card);background:var(--cbcard);overflow:hidden}
+.kit-tb{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:44px;padding:9px 12px 11px;text-align:left;min-width:0}
+.kit-tb:before{content:"";position:absolute;inset:0;border-radius:var(--r-card)}
+.kit-tb:focus-visible:before{outline:2px solid var(--accent);outline-offset:-2px}
+.kit-tb b{font-size:15px;font-weight:600;line-height:1.25;overflow-wrap:anywhere}
+.kit-tb small{font-size:12px;line-height:1.3;color:var(--ink);overflow-wrap:anywhere}
+.kit-tb code,.kit-id{font:500 11.5px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink2);overflow-wrap:anywhere}
+.kit-tb code{color:var(--ink)}
+.kit-gt{margin:0 0 8px;font-size:13.5px;font-weight:700;color:var(--ink)}
+.kit-l{margin:0 0 22px;border-radius:var(--r-card)}#kitlist{padding-bottom:28px}.kit-l .li{width:100%;text-align:left;padding-top:7px;padding-bottom:7px}.kit-l .sxt{display:flex;flex-direction:column;gap:1px;min-width:0}
+.kit-l .sxt small{font-size:12.5px}.kit-l .li>small{flex:none;max-width:46%;text-align:right;overflow-wrap:anywhere;font:500 11.5px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace}
+.kit-l .li small{color:var(--ink)}
+/* 样例舞台：contain 让样例里绝对/固定定位的部件以舞台为参照；玻璃材质变量在舞台上重新声明，滑块只改这一块 */
+.kit-stage{position:relative;display:grid;place-items:center;min-height:190px;border-radius:var(--kit-in,var(--r-card));overflow:hidden;contain:layout paint;background:var(--sxbg);color:var(--ink);
+  --glass-optics:blur(var(--glass-blur)) brightness(var(--glass-light)) saturate(var(--glass-sat))}
+.kit-stage>.glpvbg{font-size:15px}
+.kit-stage[data-bg=text]>.glpvbg{background:var(--page);color:var(--ink);font-weight:500}
+.kit-stage[data-bg=light]>.glpvbg{background:#f2f2f7;color:transparent}
+.kit-stage[data-bg=dark]>.glpvbg{background:#111114;color:transparent}
+.kit-stage.kit-dk{--glass-theme-base:25,25,28;--red-ink:#ff6961;--green-ink:#30d158;--orange-ink:#ff9f0a;--ink:#fff;--ink2:rgba(235,235,245,.6);--page:#000;--imo:#262629;--shadow:0 2px 12px rgba(0,0,0,.5);--cbcard:rgba(120,120,128,.24);color:#fff}
+.kit-sm{position:relative;z-index:1;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:12px;width:100%;padding:18px 14px;box-sizing:border-box;min-width:0}
+.kit-sm.col{flex-direction:column;align-items:stretch}
+.kit-stage:has(.kit-sm>[data-kit-composer]){--kit-in:var(--r-card)}
+.kit-sm>[data-kit-composer]{width:100%}
+.kit-sm :is(.sheetwrap,.sheet,.alert,.bar,.menu,.find,.edge,.side,.tbar,.toast,.selbar,.pbar,.imin,.title,.top,.tabs){position:relative;inset:auto;transform:none;animation:none;opacity:1;pointer-events:auto;margin:0;z-index:auto}
+.kit-sm .sheetwrap{background:none;width:100%}.kit-sm .sheet{width:min(100%,360px);max-height:none;margin:0 auto;border-radius:30px;padding-bottom:16px}.kit-sm .imin{width:100%}
+.kit-sm .grp{margin:0;width:min(100%,340px)}.kit-sm :disabled{opacity:.35}
+.kit-pane{display:flex;flex-direction:column;gap:4px;width:min(100%,250px);padding:16px 18px;border-radius:24px;box-sizing:border-box}
+.kit-pane b{font-size:17px}.kit-pane small{font-size:13.5px;line-height:1.4;opacity:.8}
+.kit-chat{display:flex;flex-direction:column;width:min(100%,340px);font-size:var(--body)}
+.kit-mini{height:118px;min-height:0;border-radius:0;pointer-events:none}   /* 同一区的预览区同高：样例放不下由 kitFit 在预览区里缩小，不把卡片撑高（标题才对得齐） */
+.kit-mini>.kit-sm{zoom:.62;padding:12px 10px}.kit-mini>.glpvbg p{display:none}
+/* 「形状」卡（token.shape）：四档容器圆角和胶囊控件的活样例，圆角全部读变量，拉条只改舞台上的变量 */
+.kit-shp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:min(100%,420px)}
+.kit-shp>div{display:flex;flex-direction:column;justify-content:center;gap:2px;min-height:80px;padding:10px 16px;box-sizing:border-box;font-size:12.5px;line-height:1.3}
+.kit-shp b{font-size:14px}.kit-shp small{opacity:.7}
+.kit-shp .ks-card{border-radius:var(--r-card);background:var(--page);box-shadow:0 0 0 .5px rgba(120,120,128,.35),0 1px 4px rgba(0,0,0,.06)}
+.kit-shp .ks-menu,.kit-shp .ks-sheet,.kit-shp .ks-alert{background:rgba(246,246,248,.86);-webkit-backdrop-filter:blur(18px) saturate(1.8);backdrop-filter:blur(18px) saturate(1.8);box-shadow:var(--shadow)}
+.kit-stage.kit-dk .kit-shp :is(.ks-menu,.ks-sheet,.ks-alert){background:rgba(40,40,44,.88)}
+.kit-shp .ks-menu{border-radius:var(--r-menu)}.kit-shp .ks-sheet{border-radius:var(--r-sheet)}.kit-shp .ks-alert{border-radius:var(--r-alert);text-align:center;align-items:center}
+.kit-shp .ks-ctl{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;min-height:0;padding:4px 0}
+/* 名称表：每行一个组件；宽屏五列，手机上英文名一行、中日文一行、叫法一行 */
+/* 玻璃上次要字提向墨色，非压暗，保留（t_27b10df5 PM 裁定） */
+.kit-nn{margin:0 4px 8px}.kit-nt{overflow:hidden;--ink2:color-mix(in srgb,var(--ink) 75%,transparent)}.kit-nh{display:none}
+.kit-nt .kit-nr{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"en id" "zh id" "ja ja" "al al";gap:1px 10px;align-items:baseline;min-height:44px;padding-top:9px;padding-bottom:9px}
+.kit-nr .kn-en{grid-area:en;font-size:15px;font-weight:600;overflow-wrap:anywhere}.kit-nr .kn-zh{grid-area:zh;font-size:14px}.kit-nr .kn-ja{grid-area:ja;font-size:13px;color:var(--ink2)}
+.kit-nr .kn-al{grid-area:al;font-size:13px;color:var(--ink2);overflow-wrap:anywhere}.kit-nr .kn-al:before{content:"“";opacity:.6}.kit-nr .kn-al:after{content:"”";opacity:.6}
+.kit-nr .kn-id{grid-area:id;font:500 11.5px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink2);text-align:right;overflow-wrap:anywhere;max-width:44vw}
+@media (min-width:760px){.kit-nh{display:grid;grid-template-columns:1.2fr 1fr 1.1fr 1.7fr 1.5fr;gap:12px;padding:10px 16px;font-size:12px;font-weight:700;color:var(--ink2)}
+.kit-nt .kit-nr{grid-template-columns:1.2fr 1fr 1.1fr 1.7fr 1.5fr;grid-template-areas:"en zh ja al id";gap:12px;align-items:center}.kit-nr .kn-id{text-align:left;max-width:none}}
+/* 详情面板 */
+/* 标题和样例固定在上面，下面的拉条和说明单独滚动：内容不会从标题栏底下透出来，拉的时候样例一直看得见 */
+.kitsh{display:flex;flex-direction:column;overflow:hidden;padding-bottom:0}.kitsh>header,.kitsh>.kit-stage,.kitsh>.kit-bgf{flex:none}.kitsh>.kit-bgf{margin-bottom:10px}
+.kit-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-bottom:16px}
+.kitsh>.kit-foot{flex:none;margin:10px 16px calc(var(--dq-sheet-bottom) + 14px)}.kitsh:not(:has(.kit-foot)) .kit-body{padding-bottom:calc(var(--dq-sheet-bottom) + 16px)}
+#kitapply{position:fixed;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0}
+#kitapply::backdrop{background:transparent}
+#kitapply .alert{border-radius:var(--r-alert);max-height:calc(100% - 32px);overflow:auto}
+#kitapply .alert p{overflow-wrap:anywhere;color:var(--ink)}
+#kitapply .alert button{flex:1 1 0;min-width:0;padding:0 8px}
+#kitapply .alert button,#kitreceipt button{border-radius:999px}
+.kitsh>#kitreceipt{position:relative;inset:auto;flex:none;margin:0 16px}
+#kitreceipt::before{display:none}
+#kitreceipt .cbF1{position:relative;border-radius:var(--r-sheet);padding:8px}
+#kitreceipt .cbF1>span{flex:0 1 auto}
+.kitsh .cbnote{margin:0 20px 10px}.kitsh>.kit-stage{margin:0 16px 10px}
+.kitsh .kit-f{margin:0 16px 12px}.kitsh .cbs{margin:12px 16px 0}.kitsh .cbs p,.kitsh .cbs li{margin:0;font-size:14.5px;line-height:1.5}.kitsh .cbs ul{margin:0;padding-left:18px}
+.kitsh .cbs pre{margin:0;padding:10px 12px;border-radius:max(12px,calc(var(--r-sheet) - 30px));background:rgba(120,120,128,.14);overflow-x:auto;font:12.5px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.kitsh .kit-grp{border-radius:var(--kit-in)}.kit-grp .li.sxrng{display:block;padding:12px 16px 14px}.kit-grp .rngh>span{min-width:0}
+.kit-var{display:block;font:500 12px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink2);overflow-wrap:anywhere}
+.kit-grp .rngv{flex:none;font-weight:600;font-variant-numeric:tabular-nums}.kit-grp .rngv.kit-ch{color:var(--thd,var(--ink))}
+.kit-grp .rngv.kit-ch:after{content:"";display:inline-block;width:7px;height:7px;margin-left:6px;border-radius:50%;background:var(--accent);vertical-align:1px}
+.kit-grp .rngd{justify-content:flex-start}.kit-grp .rngd i{position:absolute;top:-3px;width:2px;height:12px;margin-left:-1px;border-radius:1px;background:var(--ink2)}
+.kit-sp{flex:none;min-width:58px;height:44px;padding:0 10px;border-radius:999px;background:rgba(120,120,128,.16);font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--ink)}
+.kit-sp small{display:block;font-size:10.5px;font-weight:500;color:var(--ink2)}
+/* 素材库面板压在玻璃上的次要字（说明、分节标题、变量名、滑块读数、「规范」键、悬停说明）：默认 --ink2 在浅色玻璃上只有 3.6–4.5:1，同 #cbwv .cbs h4 提到墨色 75% */
+/* 玻璃上次要字提向墨色，非压暗，保留（t_27b10df5 PM 裁定） */
+.kitsh .cbnote,.kitsh .cbs h4,#kithvr,.kit-var,.kit-grp .rngv,.kit-sp small{--ink2:color-mix(in srgb,var(--ink) 75%,transparent)}
+/* 「相关规则」的链接是主题色，在浅色玻璃上只有 2.8:1（0.84.0 比对）：浅色加深一档（--thd，没设主题时 #005aa8），深色不变 */
+@media (prefers-color-scheme:light){html:not(.th-d) .kitsh .cbs a:not(.cbgo){color:var(--thd,#005aa8)}}html.th-l .kitsh .cbs a:not(.cbgo){color:var(--thd,#005aa8)}
+.kit-act{margin:12px 16px 0;width:auto}.kit-sw{display:flex;gap:8px;align-items:center}.kit-sw .thsw{margin:0;width:22px;height:22px}
+.kit-grp .sxin input{font-size:16px}
+
+@media (max-height:720px){.kitsh>.kit-stage{min-height:132px}.kitsh>.kit-stage>.kit-sm{padding:10px 14px}.kitsh:has(#kitreceipt button) .ks-ctl{flex-direction:row}}
+.kit-body>.kit-grp{margin-top:12px}
+.kit-zone{margin-bottom:22px}
+/* 区和组：区是一行平行的胶囊（一次只看一个区），组是区内一行能跳转的胶囊加各组的标题；都换行排，一屏里看得全 */
+.kit-zones,.kit-idx{flex-wrap:wrap;overflow:visible}.kit-zones{display:flex;gap:8px}.kit-zones button.cap{height:44px;padding:0 16px}.kit-zones button.cap[aria-pressed=true]{background:var(--sel);font-weight:700;box-shadow:none}.kit-idx{margin:0 0 16px}.kit-idx button.cap{height:36px;padding:0 14px}.kit-zones button.txt,.kit-idx button.txt{display:inline-flex;align-items:center;gap:4px}.kit-sel{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.kit-zones button b,.kit-idx button b,.kit-gt b{font-weight:600;font-variant-numeric:tabular-nums}
+.kit-zones button b,.kit-idx button b{opacity:.7}
+.kit-gt[tabindex]{scroll-margin-top:calc(var(--dq-inset-top) + 10px);outline:none}
+.kit-compose{display:flex;flex-wrap:wrap;gap:8px}
+.kit-compose button.cap{border-radius:999px;color:var(--ink);white-space:normal;text-align:left}
+.kit-layout-demo{width:min(100%,340px);min-width:0;display:flex;flex-direction:column;gap:8px}
+.kit-layout-demo :is(.dz-List,.dz-Grid,.dz-Toolbar){margin:0;padding-inline:0}
+.kit-layout-demo .dz-ScrollView{max-height:85px;flex:none;gap:8px;padding-block:0}
+.kit-layout-demo .dz-ScrollView[data-axis=horizontal]{padding-inline:16px}
+.kit-layout-demo .dz-Toolbar{min-height:0;padding:0}
+.kit-layout-demo .dz-Sidebar{width:42%;padding:8px;overflow-wrap:anywhere}
+.kit-layout-demo .dz-Detail{padding:8px;overflow-wrap:anywhere}
+.kit-layout-demo .dz-NavigationSplitView:has(.kit-split-toggle){position:relative;min-height:80px}
+.kit-layout-demo .dz-NavigationSplitView:has(.kit-split-toggle) .dz-Sidebar{position:absolute;inset:var(--ctl) auto 0 0;z-index:2;background:var(--page);width:60%}
+.kit-layout-demo .dz-List .li{justify-content:flex-start;min-height:32px}
+.kit-layout-demo .dz-Grid>.li{min-height:32px;justify-content:center;padding:0;background:var(--page);border-radius:var(--r-card)}
+.kit-layout-demo .dz-ZStack{min-height:64px;min-width:100px}
+.kit-layout-demo .dz-ZStack .kit-img{width:96px}
+.kit-layout-demo .dz-ZStack .sxbd{z-index:1}
+.kit-layout-demo .dz-TabView{gap:8px}
+.kit-layout-demo .title b{font-size:34px}
+.kit-layout-demo .sheet{border-radius:var(--r-sheet)}
+.kit-layout-demo [hidden],.kit-part [hidden]{display:none!important}
+.kit-copy{font-size:17px;line-height:1.3;margin:0}
+.kit-copy small{display:block;font-size:14px;color:var(--ink2)}
+.kit-img{display:block;width:min(100%,144px);height:auto;object-fit:contain}
+.kit-divider{width:min(100%,220px);display:flex;flex-direction:column;gap:8px}
+.kit-divider hr{height:0;margin:0;border:0;border-top:1px solid var(--sxsep)}
+.kit-part .pbar button{width:var(--ctl);height:var(--ctl);border-radius:50%}
+.kit-part .pbar button[aria-pressed=true]{background:var(--sel)}
+.kit-part .find{width:100%;box-sizing:border-box}
+.kit-part .sxin{display:flex;align-items:center;gap:8px}
+.kit-part input:not([type=range]){min-width:0;font-size:17px;height:100%;border-radius:999px}
+.kit-part input.kit-field{height:var(--ctl);padding:0 18px;text-align:start}
+.kit-part input.kit-field[aria-invalid=true]{box-shadow:inset 0 0 0 1px #ff3b30}
+.kit-part .sw,.kit-part .sxbd,.kit-part .dz-note{border-radius:999px}
+.kit-part .dz-note{position:static}
+.kit-part .imav{background:var(--thd,var(--accent))}
+.kit-part .imav .kit-img{width:100%;height:100%;object-fit:cover}
+.kit-part .tabs{flex:none}
+.kit-part .tabs button:only-of-type{width:76px}
+.cbseg.kit-segment{--seg-inset:3px;height:calc(var(--ctl) + 2 * var(--seg-inset));padding:var(--seg-inset)}
+.kit-segment button{min-width:var(--ctl);justify-content:center}
+.glass.cap.kit-segment button[aria-selected=true]{background:var(--sel);font-weight:700;box-shadow:none}
+.kit-part .cbSz{position:relative;display:block;width:12px;height:44px}
+.kit-part .cbSz::after{left:calc(50% - 1px)}
+.kit-part .offb{flex-direction:column;width:100%;margin:0;border-radius:var(--r-card)}
+.kit-part .offb div{width:100%}
+.kit-part .dz-Placeholder{min-width:0;min-height:50px}
+.kit-part .dz-Placeholder[data-size=s]{min-height:44px}
+.kit-part :is(button,input):focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+/* 样例里的分段切换：选中第二枚时指示块滑到第二格（原来由脚本写 --i，改由选择器给；--n、--i 仍是 .tabs 自己的变量） */
+[data-kit-group] .tabs:has(>button[data-kitpick="1"][aria-selected=true]){--i:1}
+/*}KIT*/

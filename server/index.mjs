@@ -10,6 +10,7 @@ import { loadRuntime } from '../config/runtime.mjs';
 import { openDb, migrate, HOST_MIGRATION } from './db.mjs';
 import { createSessions, GLASSES_HEADER } from './session.mjs';
 import { glassesRoutes, PAIR_PAGE } from './glasses.mjs';
+import { embedCheckRoutes } from './embed-check.mjs';
 import { createStore } from './store/index.mjs';
 import { CHAT_MIGRATIONS } from './store/chat-schema.mjs';
 import { AppError, apiError } from './errors.mjs';
@@ -20,7 +21,9 @@ import { createBoardChat } from './chat/index-board.mjs';
 import { boardChatRoutes } from './routes/chat-board.mjs';
 import { requireAdmin, requireLogin } from './auth.mjs';
 import { mountStatic } from './static.mjs';
+import { MAX_VIDEO_BYTES } from './chat/config.mjs';
 import { prepareInstance, INSTANCE_MIGRATION } from './instance.mjs';
+import { mountTyddLogin, tyddLoginConfig, TYDD_LOGIN_MIGRATION } from './tydd-login.mjs';
 
 const version = JSON.parse(readFileSync(new URL('../package.json', import.meta.url))).version;
 const registered = await Promise.all(modules.map(name => import(`../modules/${name}/server/index.mjs`)));
@@ -38,7 +41,7 @@ function instanceKey(config) {
 
 export function createApp({ config = loadRuntime(), db = openDb(config.dbPath), now = Date.now, pushSend, ...chatOptions } = {}) {
   mkdirSync(config.dataDir, { recursive: true });
-  migrate(db, [HOST_MIGRATION, INSTANCE_MIGRATION, ...CHAT_MIGRATIONS, deliveryMigration(59), ...registered.flatMap(m => m.migrations)]);
+  migrate(db, [HOST_MIGRATION, INSTANCE_MIGRATION, ...CHAT_MIGRATIONS, deliveryMigration(59), TYDD_LOGIN_MIGRATION, ...registered.flatMap(m => m.migrations)]);
   const instance = prepareInstance(db, { ...config, secretKey: instanceKey(config) }, { now,
     ...(config.env ? {} : { loadRuntime: () => config }),
   });
@@ -87,7 +90,7 @@ export function createApp({ config = loadRuntime(), db = openDb(config.dbPath), 
   });
   app.get('/api/config', c => c.json({ version, langs: ['en','zh','ja'], defaultLang: config.defaultLang,
     needsSetup: !store.users.count(), push: { enabled: push.enabled, vapidPublicKey: config.push?.publicKey },
-    theme: (t => ({ ...t, name: t.name ?? t.theme ?? 'default' }))(store.instanceSettings.get('instance.appearance')?.value ?? { theme: 'default', glass: 15 }),
+    theme: (t => ({ ...t, name: t.name ?? t.theme ?? 'default' }))(store.instanceSettings.get('instance.appearance')?.value ?? { theme: 'default', glass: 5 }),
     // Fields the original single-file web client reads at start-up to decide it is talking to a real backend.
     routing: 'path',
     services: Object.fromEntries(['photos','videos','posts','chat'].map(id => [id, { slug: id, names: null }])),
@@ -97,21 +100,24 @@ export function createApp({ config = loadRuntime(), db = openDb(config.dbPath), 
     geo: { enabled: false, map: false }, publicMedia: { photos: false, videos: false },
     video: { upload: { enabled: false }, clip: { enabled: false }, capture: { enabled: false, capsuleSec: 0 }, embed: { enabled: false } },
     instance: { description: '', logoUrl: '', weekStartDayOffset: 0, disallowChangeUsername: false, disallowChangeNickname: false },
-    auth: { idps: [], passwordAuthForUsers: true, rss: false },
+    auth: { idps: host.authIdps ?? [], passwordAuthForUsers: true, rss: false }, // 「用 TYDD 登录」：配了才有（server/tydd-login.mjs）
     chat: { enabled: true, stt: { enabled: Boolean(config.stt?.url || config.stt?.mock) },
       transcription: Boolean(config.stt?.url || config.stt?.mock),
       assistant: { icons: [], iconColors: [], enabled: false, available: false, name: { en: '', zh: '', ja: '' }, avatarUrl: '', intro: { en: '', zh: '', ja: '' }, mode: 'off' },
-      maxVoiceSec: Number(config.stt?.maxSeconds) || 300, maxVoiceBytes: 25 * 1024 * 1024, maxUploadBytes: 25 * 1024 * 1024,
+      maxVoiceSec: Number(config.stt?.maxSeconds) || 300, maxVoiceBytes: 25 * 1024 * 1024, maxUploadBytes: store.instance.storage().uploadSizeLimitMb * 1024 * 1024, maxVideoBytes: MAX_VIDEO_BYTES,
       voiceMimes: ['audio/webm','audio/mp4','audio/mpeg','audio/ogg','audio/wav'], notifyInbound: false, liveLocation: false, liveLocationMap: null } }));
   app.route('/api/chat', boardChatRoutes(host));
   app.route('/api/attachments', attachmentRoutes(host));
   app.route('/api/push', deliveryRoutes(host));
   app.route('/api/glasses', glassesRoutes(host));
   app.get('/glasses', c => c.html(PAIR_PAGE));
+  app.route('/api/embed-check', embedCheckRoutes(host));
   instance.mount(app, { requireLoginMiddleware: requireLogin(host), requireAdminMiddleware: requireAdmin() });
   instance.onChange(() => chatModule.reconfigure?.());
+  // 用 TYDD 登录＋跨 App 的 /api/connect/v1/my-due（login-hub）；没配就什么都不挂。
+  mountTyddLogin(host, { cfg: tyddLoginConfig(process.env, { publicOrigin: config.publicOrigin }), log: (l) => console.log(l) });
   mountAccounts(app, host);
-  mountStatic(app);
+  mountStatic(app, modules);
   const { app: routeApp, ...services } = host;
   Object.assign(app, services, { chatModule, collab: running.find(m => m.id === 'board')?.collab });
   app.close = () => {
@@ -126,7 +132,9 @@ export function createApp({ config = loadRuntime(), db = openDb(config.dbPath), 
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   const config = loadRuntime();
-  const app = createApp({ config });
+  // T-357: the per-request STT lines (message id, attempt, ok/reason, source; never the words) go to the container log,
+  // so "this voice was transcribed once" can be read back. Other chat log lines stay off as before.
+  const app = createApp({ config, log: line => { if (String(line).includes('"event":"chat_stt')) console.log(line); } });
   const server = serve({ fetch: app.fetch, port: config.port });
   console.log(`Digitaq Developer ${version} listening on port ${config.port}`);
   const stop = () => { app.close(); server.close(() => { app.db.close(); process.exit(0); }); };

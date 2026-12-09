@@ -40,3 +40,6 @@ compose.override.yaml
 .developer-key
 /frontend/out/
 /frontend/serve/
+
+# 素材库固定版本的取出物（frontend/kit_fetch.py 按 KIT_PIN 生成）
+frontend/.kit/

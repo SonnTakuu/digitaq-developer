@@ -1,0 +1,22 @@
+--- a/nweb_pm.py
++++ b/nweb_pm.py
+@@ -501,6 +501,11 @@
+ def cmd_ticket_new(ctx, a):
+     # type / flow are left to the backend: it defaults type=feature and derives flow from type
+     body = compose(a, ticket_flag_body(a), require=("project", "title"))
++    reason = a.separate_ok
++    if reason is not None:
++        if not reason.strip():
++            raise usage("--separate-ok 需要填写单独建单的理由")
++        body['separateReason'] = reason.strip()
+     return write(ctx, a, "POST", "/tickets", body)
+ 
+ 
+@@ -1707,6 +1712,7 @@
+     p = leaf(tg, "show", cmd_ticket_show)
+     p.add_argument("id")
+     p = leaf(tg, "new", cmd_ticket_new)
++    p.add_argument('--separate-ok', metavar='理由', help='同一界面仍需单独建单的理由，记入创建事件')
+     add_ticket_new_args(p)
+     add_json_op(p)
+     p = leaf(tg, "set", cmd_ticket_set)

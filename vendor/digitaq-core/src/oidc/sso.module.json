@@ -1,0 +1,65 @@
+{
+  "id": "sso",
+  "version": "0.5.1",
+  "needs": [
+    "host.session",
+    "host.db"
+  ],
+  "note": "登录方：「用 TYDD 登录」与账号绑定（oidc/client-routes.mjs）。路径相对挂载点。",
+  "mount": {
+    "sora": "/api/auth/sso"
+  },
+  "data": {
+    "sso.bindings": {
+      "read": "GET /bindings",
+      "pick": "items",
+      "shape": {
+        "list": {
+          "idpId": "id",
+          "title": "text",
+          "subjectHint": "text",
+          "createdAt": "datetime",
+          "lastLoginAt": "datetime"
+        }
+      },
+      "perm": "login"
+    },
+    "sso.tydd.status": {
+      "read": "GET /tydd/status",
+      "perm": "login",
+      "auto": true
+    },
+    "sso.tydd.start": {
+      "read": "GET /tydd/start",
+      "perm": "public",
+      "note": "浏览器跳转，不是数据接口",
+      "auto": true
+    },
+    "sso.callback": {
+      "read": "GET /callback",
+      "perm": "public",
+      "note": "浏览器跳转，不是数据接口",
+      "auto": true
+    }
+  },
+  "actions": {
+    "sso.tydd.bind": {
+      "call": "POST /tydd/bind",
+      "perm": "login",
+      "auto": true
+    },
+    "sso.bindings.unbind": {
+      "call": "DELETE /bindings/tydd",
+      "returns": {
+        "obj": {
+          "ok": "bool"
+        }
+      },
+      "touches": [
+        "sso.bindings",
+        "sso.tydd.status"
+      ],
+      "perm": "login"
+    }
+  }
+}

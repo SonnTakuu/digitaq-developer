@@ -1,0 +1,16 @@
+{
+ "v": 1, "rev": 4, "by": "agent", "agent": "web",
+ "root": {"id": "page", "t": "NavigationStack", "p": {"title": "相册设置"}, "c": [
+  {"id": "top", "t": "Toolbar", "p": {"place": "top"}, "c": [
+   {"id": "add", "t": "ui.round-button", "p": {"icon": "plus", "text": "新建相册"}}
+  ]},
+  {"id": "body", "t": "VStack", "p": {"spacing": "m", "align": "leading", "justify": "top", "pad": "m"}, "c": [
+   {"id": "row", "t": "ui.list-row", "p": {"text": "外观", "sub": "跟随系统"}},
+   {"id": "sync", "t": "ui.capsule", "p": {"text": "立即同步"}},
+   {"id": "promo", "t": "ui.banner", "p": {"icon": "info2", "text": "限时活动", "sub": "本周上传不占空间"}},
+   {"id": "card", "t": "ui.card", "p": {"text": "最近添加", "sub": "这周新加了 32 张照片。"}}
+  ]}
+ ]},
+ "notes": [],
+ "live": []
+}

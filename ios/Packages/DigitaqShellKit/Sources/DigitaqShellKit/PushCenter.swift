@@ -26,7 +26,9 @@ public final class PushCenter: NSObject, UNUserNotificationCenterDelegate {
     /// 原生 → 网页的事件出口（WebViewController 设成 `emit`）。
     public var onEvent: ((String, [String: Any]) -> Void)?
     /// 点通知后要打开的站内路径（WebViewController 设）。返回 false＝页面还没准备好，先存着，第一次加载时用。
-    public var onOpen: ((String) -> Bool)?
+    public var onOpen: ((String, UUID) -> Bool)?
+    /// Product-specific notification actions; completion is held until the request finishes.
+    public var onAction: ((String, String?, [AnyHashable: Any]) async -> Void)?
 
     public private(set) var tokenHex: String?
     public private(set) var lastError: String?
@@ -34,7 +36,10 @@ public final class PushCenter: NSObject, UNUserNotificationCenterDelegate {
     private var lastErrorAt: Date?
     private var lastReceived: String?
     private var lastOpened: String?
-    private var pendingOpen: String?
+    public private(set) var pendingOpen: String?
+    public private(set) var openID = UUID()
+    private var delivering = false
+    private var seenResponses: [String] = []
     private var enableWaiters: [([String: Any]) -> Void] = []
     private var revokeSent = false
     private var started = false
@@ -52,6 +57,7 @@ public final class PushCenter: NSObject, UNUserNotificationCenterDelegate {
     public func start() {
         guard !started else { return }
         started = true
+        PushTrace.record("process_start")
         center.delegate = self
         NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in
             MainActor.assumeIsolated { PushCenter.shared.becameActive() }
@@ -196,7 +202,7 @@ public final class PushCenter: NSObject, UNUserNotificationCenterDelegate {
         return ["status": st, "authorization": auth, "token": PushRules.mask(tokenHex), "env": PushEnvironment.current,
                 "lastError": lastError.map { "\($0)（\(lastErrorDetail ?? "")）" + (lastErrorAt.map { " " + f.string(from: $0) } ?? "") } ?? "（无）",
                 "lastReceived": lastReceived ?? "（无）", "lastOpened": lastOpened ?? "（无）",
-                "pendingOpen": pendingOpen ?? "（无）"]
+                "pendingOpen": pendingOpen != nil, "routeTrace": PushTrace.rows]
     }
 
     /// 打开系统设置里本 App 的通知页（用户之前点了「不允许」时，网页给一个按钮调它）。
@@ -233,44 +239,71 @@ public final class PushCenter: NSObject, UNUserNotificationCenterDelegate {
     /// 点了通知（App 在前台、后台或被冷启动都走这里）。
     nonisolated public func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
                                             withCompletionHandler completionHandler: @escaping () -> Void) {
-        let isTap = response.actionIdentifier == UNNotificationDefaultActionIdentifier
-        let payload = PushRules.eventPayload(response.notification.request.content.userInfo)
+        let responseID = response.notification.request.identifier + ":" + String(response.notification.date.timeIntervalSince1970)
+        let action = response.actionIdentifier
+        let isTap = action == UNNotificationDefaultActionIdentifier
+        nonisolated(unsafe) let info = response.notification.request.content.userInfo
+        let payload = PushRules.eventPayload(info)
+        if !isTap && action != UNNotificationDismissActionIdentifier {
+            let text = (response as? UNTextInputNotificationResponse)?.userText
+            Task { @MainActor in
+                await PushCenter.shared.onAction?(action, text, info)
+                completionHandler()
+            }
+            return
+        }
         DispatchQueue.main.async {
-            MainActor.assumeIsolated { if isTap { PushCenter.shared.handleOpen(payload, via: "tap") } }
+            MainActor.assumeIsolated { if isTap { PushCenter.shared.handleOpen(payload, via: "tap", responseID: responseID) } }
             completionHandler()
         }
     }
 
     private func handleReceived(_ payload: [String: Any]) {
-        lastReceived = "\(payload["kind"] ?? "?") \(payload["url"] ?? "-") \(ISO8601DateFormatter().string(from: Date()))"
-        NSLog("[NWEB push] received in foreground kind=%@ url=%@", "\(payload["kind"] ?? "?")", "\(payload["url"] ?? "-")")
+        lastReceived = ISO8601DateFormatter().string(from: Date())
+        PushTrace.record("received")
         onEvent?("push.received", payload)
     }
 
-    /// 点通知的统一处理（调试钩子也走这里）：先发 push.opened，再按 url 打开页面；页面没准备好就先存着。
-    public func handleOpen(_ payload: [String: Any], via: String) {
-        onEvent?("push.opened", payload)
-        guard let path = payload["url"] as? String else {
-            lastOpened = "no_url via \(via)"
-            NSLog("[NWEB push] opened via %@ without a usable url (dropped)", via)
-            return
+    /// Single routing authority. No push.opened event may independently route the page.
+    public func handleOpen(_ payload: [String: Any], via: String, responseID: String? = nil) {
+        guard let path = PushRules.safePath(payload["url"]) else { PushTrace.record("invalid_target"); return }
+        // Real responses use request ID + delivery date, shared by scene and delegate.
+        // Synthetic/action callers may supply the same ID; no URL/time-window dedupe.
+        let identity: String?
+        if let ts = payload["ts"] as? NSNumber {
+            identity = ShellJSON.encode([payload["kind"] ?? "", payload["tag"] ?? "", ts, path])
+        } else { identity = responseID }
+        if let responseID = identity {
+            guard !seenResponses.contains(responseID) else { PushTrace.record("duplicate_response"); return }
+            seenResponses.append(responseID)
+            seenResponses = Array(seenResponses.suffix(64))
         }
-        if onOpen?(path) == true {
-            lastOpened = "routed \(path) via \(via)"
-            NSLog("[NWEB push] opened via %@ → routed now %@", via, path)
-        } else {
-            pendingOpen = path
-            lastOpened = "pending \(path) via \(via)"
-            NSLog("[NWEB push] opened via %@ → page not ready, pending %@", via, path)
-        }
+        openID = UUID()
+        pendingOpen = path
+        delivering = false
+        lastOpened = "pending"
+        PushTrace.record("open_pending")
+        // Do not dispatch push.opened to the page: it is not the routing authority.
+        deliverPendingOpen()
     }
 
-    /// WebViewController 第一次加载服务器页面前调用：冷启动时用它代替首页。
-    public func takePendingOpen() -> String? {
-        defer { pendingOpen = nil }
-        if let p = pendingOpen { NSLog("[NWEB push] first load uses pending path %@", p) }
-        return pendingOpen
+    public func isCurrentOpen(_ id: UUID) -> Bool { openID == id && pendingOpen != nil }
+
+    public func deliverPendingOpen() {
+        guard !delivering, let path = pendingOpen else { return }
+        delivering = true
+        if onOpen?(path, openID) != true { delivering = false }
     }
+
+    public func finishOpen(_ id: UUID, accepted: Bool) {
+        guard isCurrentOpen(id) else { return }
+        delivering = false
+        if accepted { pendingOpen = nil; lastOpened = "page_accepted" }
+        PushTrace.record(accepted ? "page_accepted" : "target_retained")
+    }
+
+    /// Read, do not consume: first navigation may fail or stop at login.
+    public func takePendingOpen() -> String? { pendingOpen }
 
     // MARK: 调试钩子（只在模拟器上的 Debug 构建里有效）
 
@@ -283,8 +316,11 @@ public final class PushCenter: NSObject, UNUserNotificationCenterDelegate {
         let delay = Double(ShellArguments.value("NWEBPushOpenDelay") ?? "0") ?? 0
         let info: [AnyHashable: Any] = ["kind": "debug", "url": path, "tag": "debug", "ts": NSNumber(value: Date().timeIntervalSince1970 * 1000)]
         let payload = PushRules.eventPayload(info)
-        DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
-            MainActor.assumeIsolated { PushCenter.shared.handleOpen(payload, via: "debug-hook") }
+        if delay <= 0 { handleOpen(payload, via: "debug-hook") }
+        else {
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+                MainActor.assumeIsolated { PushCenter.shared.handleOpen(payload, via: "debug-hook") }
+            }
         }
         #endif
     }

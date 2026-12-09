@@ -27,3 +27,27 @@ first, because it is not part of git.
 The build phase `scripts/copy-web.sh` copies the web bundle into the app as the offline fallback;
 set `DD_WEB_SRC` to use a bundle from another directory. Without a bundle the app still works online.
 Push needs your own Apple developer team, push entitlement and APNs key (see the `NWEB_APNS_*` options in the main README).
+
+## Extensions
+
+The app embeds two extensions; their bundle IDs are the app's plus a suffix (`Config/Extension.xcconfig`):
+
+- `DigitaqDevNotify` (`<bundle id>.notify`), a notification service extension: a card notification carries
+  its answer buttons, and the extension registers them as a notification category, so the card can be answered
+  from the lock screen or a paired Apple Watch. The app sends the answer (or a typed / dictated reply) in the
+  background with the web view's login and posts a notice if it fails.
+- `DigitaqDevWidgets` (`<bundle id>.widgets`), the board progress Live Activity (running / waiting for you /
+  latest ticket), with a compact layout for the Apple Watch Smart Stack. The server updates it with APNs
+  `liveactivity` pushes on the app's topic and starts a fresh one before the eight-hour limit.
+
+## Apple Watch app
+
+`DigitaqDevWatch` (`<bundle id>.watchkitapp`, settings in `Config/Watch.xcconfig`) is installed with the iPhone app
+(a dependent companion app). It shows how many tickets are running and waiting for you, lists the cards waiting
+for you with their answer buttons, and records voice messages for the PM chat ("Tell the PM", and sending a card
+back with its "no" button); the original audio is uploaded and transcribed by the server, and a recording made offline
+waits on the watch until it can be sent. Its widget extension
+`DigitaqDevWatchWidgets` (`<bundle id>.watchkitapp.widgets`) puts "N waiting for you" on the watch face and in the
+Smart Stack. The iPhone app hands the web view's login to the watch over Watch Connectivity (`DigitaqDev/WatchLink.swift`);
+the watch keeps it in its keychain (a group shared with the widget) and then talks to the server directly
+(`GET /api/collab/watch`, plus the existing card reply and chat endpoints).

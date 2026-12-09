@@ -1,0 +1,24 @@
+// T-088: settings shared by the app extensions (notification service, Live Activity widget).
+// Bundle IDs are the app's plus a suffix (DD_EXT_SUFFIX, set per target): life.digitaq.developer.notify / .widgets.
+#include "Host.xcconfig"
+
+DD_BUNDLE_ID = life.digitaq.developer
+DEVELOPMENT_TEAM = ABCDE12345  // example value; put your own Team ID in Local.xcconfig
+
+#include? "Local.xcconfig"
+
+PRODUCT_BUNDLE_IDENTIFIER = $(DD_BUNDLE_ID).$(DD_EXT_SUFFIX)
+PRODUCT_NAME = $(TARGET_NAME)
+// 版本：苹果显示版本直接用三位新编号（0.SDK版号.功能版），build 号照旧只增不减。
+MARKETING_VERSION = 0.1.0
+CURRENT_PROJECT_VERSION = 1
+CODE_SIGN_STYLE = Automatic
+GENERATE_INFOPLIST_FILE = YES
+SKIP_INSTALL = YES
+APPLICATION_EXTENSION_API_ONLY = YES
+LD_RUNPATH_SEARCH_PATHS = $(inherited) @executable_path/Frameworks @executable_path/../../Frameworks
+SUPPORTED_PLATFORMS = iphoneos iphonesimulator
+SUPPORTS_MACCATALYST = NO
+TARGETED_DEVICE_FAMILY = 1,2
+SWIFT_VERSION = 5.0
+SWIFT_EMIT_LOC_STRINGS = NO

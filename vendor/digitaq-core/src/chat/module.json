@@ -1,0 +1,40 @@
+{
+  "id": "chat",
+  "version": "0.7.0",
+  "needs": ["host.db", "host.config", "host.store", "host.settings", "host.push", "host.now", "host.log", "agent"],
+  "note": "会话、消息、文件、语音与转写、实时分发（/events）、助手通道的存储。表 nweb_chat_*（迁移列表 CHAT_MIGRATIONS 原样导出，版本号与 Sora／Developer 现有的一致；NWEB 并入前不改）。宿主挂 chatRoutes／boardChatRoutes 到 /api/chat。",
+  "mount": { "sora": "/api/chat", "developer": "/api/chat" },
+  "data": {
+    "chat.conversations": {
+      "read": "GET /conversations",
+      "pick": "items",
+      "shape": { "list": { "id": "id", "type": "enum", "title": "text", "attentionUnreadCount": "count", "muted": "bool" } },
+      "live": ["conversation.update", "message.new"],
+      "perm": "login"
+    },
+    "chat.messages": {
+      "read": "GET /conversations/:cid/messages",
+      "params": { "cid": { "type": "id", "required": true }, "before": { "type": "id" }, "limit": { "type": "count" } },
+      "pick": "items",
+      "shape": { "list": { "id": "id", "kind": "enum", "text": "text", "createdAt": "datetime" } },
+      "live": ["message.new", "message.update"],
+      "perm": "login"
+    },
+    "chat.unread": { "read": "GET /unread", "shape": { "obj": { "count": "count" } }, "live": ["unread", "message.new"], "perm": "login" }
+  },
+  "actions": {
+    "chat.messages.send": {
+      "call": "POST /conversations/:cid/messages",
+      "params": { "cid": { "type": "id", "required": true }, "text": { "type": "text", "required": true, "max": 4000 } },
+      "fixed": { "kind": "text" },
+      "once": "clientId",
+      "touches": ["chat.messages", "chat.conversations"],
+      "perm": "login"
+    },
+    "chat.conversations.read": { "call": "PUT /conversations/:cid/read", "params": { "cid": { "type": "id", "required": true } }, "touches": ["chat.conversations", "chat.unread"], "perm": "login" },
+    "chat.conversations.hide": { "call": "DELETE /conversations/:cid", "params": { "cid": { "type": "id", "required": true } }, "touches": ["chat.conversations"], "perm": "login", "auto": true },
+    "chat.conversations.mute": { "call": "PUT /conversations/:cid/mute", "params": { "cid": { "type": "id", "required": true } }, "touches": ["chat.conversations"], "perm": "login", "auto": true },
+    "chat.messages.edit": { "call": "PATCH /conversations/:cid/messages/:mid", "params": { "cid": { "type": "id", "required": true }, "mid": { "type": "id", "required": true } }, "touches": ["chat.messages"], "perm": "login", "auto": true },
+    "chat.messages.delete": { "call": "DELETE /conversations/:cid/messages/:mid", "params": { "cid": { "type": "id", "required": true }, "mid": { "type": "id", "required": true } }, "touches": ["chat.messages"], "perm": "login", "auto": true }
+  }
+}

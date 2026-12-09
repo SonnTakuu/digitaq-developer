@@ -1,0 +1,164 @@
+{
+  "id": "agent",
+  "version": "0.5.1",
+  "needs": [
+    "host.db",
+    "host.hub"
+  ],
+  "note": "助手通道（Hermes 适配器用的 Telegram 式接口）。路径相对挂载点；挂载点见 mount。权限 agent＝助手令牌（Bearer）。",
+  "mount": {
+    "sora": "/api/agent"
+  },
+  "data": {
+    "agent.me": {
+      "read": "GET /me",
+      "perm": "agent",
+      "auto": true
+    },
+    "agent.updates": {
+      "read": "GET /updates",
+      "perm": "agent",
+      "auto": true
+    },
+    "agent.conversations.item": {
+      "read": "GET /conversations/:id",
+      "params": {
+        "id": {
+          "type": "id",
+          "required": true
+        }
+      },
+      "perm": "agent",
+      "auto": true
+    },
+    "agent.conversations.messages": {
+      "read": "GET /conversations/:id/messages",
+      "params": {
+        "id": {
+          "type": "id",
+          "required": true
+        }
+      },
+      "perm": "agent",
+      "auto": true
+    },
+    "agent.users.item": {
+      "read": "GET /users/:id",
+      "params": {
+        "id": {
+          "type": "id",
+          "required": true
+        }
+      },
+      "perm": "agent",
+      "auto": true
+    },
+    "agent.users.conversations": {
+      "read": "GET /users/:id/conversations",
+      "params": {
+        "id": {
+          "type": "id",
+          "required": true
+        }
+      },
+      "perm": "agent",
+      "auto": true
+    },
+    "agent.files.item": {
+      "read": "GET /files/:id",
+      "params": {
+        "id": {
+          "type": "id",
+          "required": true
+        }
+      },
+      "perm": "agent",
+      "auto": true
+    },
+    "agent.root": {
+      "read": "GET /",
+      "perm": "agent",
+      "auto": true
+    }
+  },
+  "actions": {
+    "agent.updates.ack": {
+      "call": "POST /updates/ack",
+      "perm": "agent",
+      "auto": true
+    },
+    "agent.conversations.update": {
+      "call": "PATCH /conversations/:id",
+      "params": {
+        "id": {
+          "type": "id",
+          "required": true
+        }
+      },
+      "perm": "agent",
+      "auto": true
+    },
+    "agent.conversations.create": {
+      "call": "POST /conversations",
+      "perm": "agent",
+      "auto": true
+    },
+    "agent.messages.create": {
+      "call": "POST /messages",
+      "perm": "agent",
+      "auto": true
+    },
+    "agent.messages.update": {
+      "call": "PATCH /messages/:id",
+      "params": {
+        "id": {
+          "type": "id",
+          "required": true
+        }
+      },
+      "perm": "agent",
+      "auto": true
+    },
+    "agent.messages.delete": {
+      "call": "DELETE /messages/:id",
+      "params": {
+        "id": {
+          "type": "id",
+          "required": true
+        }
+      },
+      "perm": "agent",
+      "auto": true
+    },
+    "agent.typing.send": {
+      "call": "POST /typing",
+      "perm": "agent",
+      "auto": true
+    },
+    "agent.read.send": {
+      "call": "POST /read",
+      "perm": "agent",
+      "auto": true
+    },
+    "agent.activity.send": {
+      "call": "POST /activity",
+      "perm": "agent",
+      "auto": true
+    },
+    "agent.notify.send": {
+      "call": "POST /notify",
+      "perm": "agent",
+      "auto": true
+    },
+    "agent.commands.set": {
+      "call": "PUT /commands",
+      "perm": "agent",
+      "auto": true
+    },
+    "agent.files.create": {
+      "call": "POST /files",
+      "perm": "agent",
+      "auto": true
+    }
+  }
+}

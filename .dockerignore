@@ -7,6 +7,10 @@
 !modules/**
 !config/
 !config/**
+!design/
+!design/**
+!web/
+!web/**
 !brand/
 !brand/**
 !LICENSE
@@ -14,6 +18,8 @@
 !THIRD_PARTY_NOTICES
 !licenses/
 !licenses/**
+!vendor/
+!vendor/**
 **/tests/
 **/__pycache__/
 
@@ -21,7 +27,16 @@
 !tools/migration/
 !tools/migration/**
 tools/migration/test/
+!tools/advcheck/
+!tools/advcheck/**
+!tools/visual-check/
+!tools/visual-check/*.py
+!tools/visual-check/checks.js
+tools/visual-check/test_checks.py
 **/*.test.mjs
 !frontend/
 !frontend/serve/
 !frontend/serve/**
+!frontend/.kit/
+!frontend/.kit/tools/
+!frontend/.kit/tools/**

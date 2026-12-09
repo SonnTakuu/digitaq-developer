@@ -17,7 +17,7 @@ test('digest HTTP: Owner session and PM token reach it, others do not; prose and
     assert.equal((await pmGet(family, '/api/digest', 'nwcp_wrong-token-value-1234')).status, 401);
     const own = await family.owner.req('GET', '/api/digest?range=today');
     assert.equal(own.status, 200, JSON.stringify(own.body));
-    assert.deepEqual(own.body.projects.map(p => p.key), ['nweb']);
+    assert.deepEqual(own.body.projects.map(p => p.key), ['nweb', 'developer', 'tydd', 'mini', 'hermes']);
     assert.equal(own.body.totals.started, 1);
     assert.equal((await family.owner.req('GET', '/api/digest?range=week')).status, 400);
     // draft / prose are PM only

@@ -1,0 +1,272 @@
+{
+ "name": "Digitaq Developer: T-163 prototype designer (canvas | preview in a polishing conversation)",
+ "base_url": "${VC_BASE_URL:-http://127.0.0.1:8080}",
+ "browser": {
+  "locale": "zh-CN",
+  "args": [
+   "--use-fake-ui-for-media-stream",
+   "--use-fake-device-for-media-stream"
+  ],
+  "permissions": [
+   "microphone"
+  ]
+ },
+ "login": {
+  "kind": "request",
+  "method": "POST",
+  "path": "/api/auth/signin",
+  "credentials_file": "${VC_CREDENTIALS}",
+  "body": {
+   "username": "{username}",
+   "password": "{password}"
+  },
+  "headers": {
+   "origin": "{base_url}"
+  }
+ },
+ "settle_ms": 900,
+ "rules": {
+  "minTap": 44,
+  "ignore": [
+   {
+    "selector": "#cbSz",
+    "kinds": [
+     "tap",
+     "veil"
+    ],
+    "why": "T-098 desktop-only drag divider between board and chat: a 12px strip in the board's right gutter, full height. Not a bar — no text scrolls under it, it sits in the empty gutter; pointer-only affordance, the keyboard (arrow keys) and double-click reset cover other input"
+   },
+   {
+    "selector": "#vlhf",
+    "kinds": [
+     "tap"
+    ],
+    "why": "1x1 hands-free voice trigger for assistive tech, not a visible control"
+   },
+   {
+    "selector": "#imdn",
+    "kinds": [
+     "tap",
+     "veil"
+    ],
+    "why": "NWEB shared 38pt glass 'back to bottom' button; its ::before/::after are taken by the glass material and the unread badge. It floats mid-thread above the composer like Messages' jump button (not a bar), so messages legitimately pass under its glass"
+   },
+   {
+    "selector": ".menu [role^=menuitem], .menu button",
+    "kinds": [
+     "tap"
+    ],
+    "why": "NWEB shared pop-up menu rows (36pt) sit edge to edge, so the whole menu is one continuous tap area"
+   },
+   {
+    "selector": "#dgc .dgf, #dgc .dgp h4, #dgc .dgq>span",
+    "kinds": [
+     "overlap",
+     "veil"
+    ],
+    "why": "T-092 progress brief card: an opaque layer in the board's top zone. List rows scroll beneath it like under the tabs (the top edge veil covers the same zone), and nothing readable shows through; these are its text-only parts, the rows and chips are still checked"
+   },
+   {
+    "selector": ".dgew .dgent",
+    "kinds": [
+     "overlap",
+     "veil",
+     "tap"
+    ],
+    "why": "T-092 'see progress brief' pill: pinned under the chat's top buttons like the jump-to-bottom pill; older messages legitimately scroll under its glass. Its tap area is 44 high"
+   },
+   {
+    "selector": ".imrp > span",
+    "kinds": [
+     "overlap",
+     "forbid"
+    ],
+    "why": "T-095: the reply-quote bar above the composer ellipsizes its text inside its own box (overflow hidden, flex:1); the close button sits after that box. Its measured line box of the cut text runs under the button although nothing shows there; same for the Duo system column (the bar itself ends before it)"
+   },
+   {
+    "selector": "#svConv .imr",
+    "kinds": [
+     "veil"
+    ],
+    "why": "T-095: the Supervisor/PM rows sit in the left column beside the chat. At 700 px the chat's first line starts a few px inside the band the check widens sideways around a row, but that text is in the other column and is not under the row; the row never covers it"
+   }
+  ],
+  "ignorePairs": [],
+  "sameFont": [
+   {
+    "card": ".cbk1",
+    "skip": "b, .cbid, .cbk1m, .cbchip, .cbjb, time",
+    "why": "T-071: body text of one ticket card (Now line, doing line, message preview) must be one size; title, T number, capsules and times are left out"
+   }
+  ]
+ },
+ "profiles": {
+  "w402": {
+   "viewport": [
+    402,
+    874
+   ],
+   "mobile": true,
+   "scale": 2,
+   "tags": [
+    "light",
+    "narrow",
+    "touch"
+   ]
+  },
+  "w466": {
+   "viewport": [
+    466,
+    678
+   ],
+   "mobile": true,
+   "scale": 2,
+   "tags": [
+    "light",
+    "narrow",
+    "touch"
+   ]
+  },
+  "w1032": {
+   "viewport": [
+    1032,
+    1376
+   ],
+   "mobile": true,
+   "scale": 2,
+   "tags": [
+    "ipad",
+    "touch"
+   ]
+  },
+  "w1280": {
+   "viewport": [
+    1280,
+    820
+   ],
+   "scale": 1,
+   "tags": [
+    "light",
+    "wide"
+   ]
+  }
+ },
+ "states": [
+  {
+   "name": "canvas-open",
+   "steps": [
+    {
+     "goto": "/"
+    },
+    {
+     "sleep": 2500
+    },
+    {
+     "eval": "advPolish('T-001')",
+     "wait": 5000
+    }
+   ]
+  },
+  {
+   "name": "canvas-palette",
+   "steps": [
+    {
+     "goto": "/"
+    },
+    {
+     "sleep": 2500
+    },
+    {
+     "eval": "advPolish('T-001')",
+     "wait": 5000
+    },
+    {
+     "eval": "(()=>{DZ.pal=true;DZ.render()})()",
+     "wait": 800
+    }
+   ]
+  },
+  {
+   "name": "canvas-draft-selected",
+   "steps": [
+    {
+     "goto": "/"
+    },
+    {
+     "sleep": 2500
+    },
+    {
+     "eval": "advPolish('T-001')",
+     "wait": 5000
+    },
+    {
+     "eval": "(()=>{DZ.edit(d=>{var n=DZ.find(d,'n7');n.p.text='按年份'});DZ.sel='n7';DZ.render()})()",
+     "wait": 800
+    }
+   ]
+  },
+  {
+   "name": "canvas-chat-up",
+   "steps": [
+    {
+     "goto": "/"
+    },
+    {
+     "sleep": 2500
+    },
+    {
+     "eval": "advPolish('T-001')",
+     "wait": 5000
+    },
+    {
+     "eval": "(()=>{var b=document.querySelector('[data-dz=chat]');if(b&&!DZ.half)b.click()})()",
+     "wait": 1000
+    }
+   ],
+   "rules": {
+    "ignorePairs": [
+     {
+      "a": "#dzN",
+      "b": ".imb",
+      "why": "T-163 narrow screens, chat pulled up: the canvas sheet #dzN (opaque var(--page), z-index 5) sits over the top of the message list; messages that scrolled up are behind it, not over it (elementFromPoint at every reported point returns the canvas). The check does not weigh stacking order, so it reads the hidden bubble as a layer floating over the canvas. Only this pair in this state; canvas parts are still checked against everything else"
+     }
+    ]
+   }
+  },
+  {
+   "name": "canvas-preview",
+   "steps": [
+    {
+     "goto": "/"
+    },
+    {
+     "sleep": 2500
+    },
+    {
+     "eval": "advPolish('T-001')",
+     "wait": 5000
+    },
+    {
+     "eval": "(()=>{var b=document.querySelector('#advPv [data-dzmode=preview]');if(b)b.click()})()",
+     "wait": 1000
+    }
+   ]
+  },
+  {
+   "name": "nodoc-preview-only",
+   "steps": [
+    {
+     "goto": "/"
+    },
+    {
+     "sleep": 2500
+    },
+    {
+     "eval": "advPolish('T-002')",
+     "wait": 5000
+    }
+   ]
+  }
+ ],
+ "about": "Data: the test account; ticket T-001 has a polishing conversation whose prototype document was written with `nweb-pm adv doc put` (any tree, e.g. proto's kit-staging/handover/design-t163/source/doc.json), T-002 has a polishing conversation without a document. Run beside examples/developer.json in a full check."
+}

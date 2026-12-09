@@ -33,9 +33,16 @@ test('collab migration creates the required tables, indexes, and v60 columns', (
 test('host migration entry applies the board module migrations once and reads the same version on replay', () => {
   const db = new DatabaseSync(':memory:');
   try {
-    assert.equal(migrate(db, migrations), 64);
-    assert.equal(migrate(db, migrations), 64);
-    for (const version of [57, 60, 61, 62, 64]) {
+    assert.equal(migrate(db, migrations.filter(m => m.version <= 64)), 64);
+    db.exec(`INSERT INTO nweb_collab_ticket (id,num,project_id,type,flow,title,said,understanding,added,state,depends,reach,lanes,rev,created_ms,updated_ms)
+      VALUES ('T-001',1,'nweb','feature','feature','旧工单','[]','','[]','run','[]','{}','[]',3,1,2)`);
+    const oldRow = { ...db.prepare('SELECT * FROM nweb_collab_ticket').get() };
+    assert.equal(migrate(db, migrations), 71);
+    assert.equal(migrate(db, migrations), 71);
+    assert.deepEqual({ ...db.prepare('SELECT * FROM nweb_collab_ticket').get() }, {
+      ...oldRow, release: null, release_from: null, workload: null, release_request: null, release_suggest: null, goal: null, app_build: null, progress_max: null, source: 'unknown', app: null, screen: null,
+    });
+    for (const version of [57, 60, 61, 62, 63, 64, 65, 66, 67, 71]) {
       const value = Number(db.prepare('SELECT value FROM nweb_meta WHERE key=?').get(`migration:${version}`).value);
       assert.ok(Number.isInteger(value) && value > 0 && value <= Math.floor(Date.now() / 1000));
     }

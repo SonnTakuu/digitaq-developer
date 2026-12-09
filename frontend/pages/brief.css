@@ -1,0 +1,39 @@
+/* 简报（页面菜单「简报」brief，T-092/T-095 卡片与历史）：从 nweb.tpl.html、board-home.js、board-home.css 原样搬出（t_18fe9387）；BPQ 占位在原位换回，产物与抽出前逐字节相同。 */
+/*@@seg:b1*/
+/* T-092 brief card */
+.dgc{align-self:stretch;border-radius:var(--r-card);background:linear-gradient(var(--cbcard),var(--cbcard)),var(--page);color:var(--ink);font-size:12.5px;line-height:1.4;overflow:hidden}
+.dgc[hidden]{display:none}
+.dgh{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:0 12px;color:inherit;font:inherit;text-align:left}
+.dgh>b{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:700}
+.dgh>span{flex:1 1 0;min-width:0;color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dgh>.ic{flex:none;margin-left:auto;width:16px;height:16px;color:var(--ink2);transition:transform .2s}
+.dgh[aria-expanded=true]>.ic{transform:rotate(180deg)}
+.dgk{display:flex;align-items:center;gap:6px;padding:0 12px 6px}
+.dgk button{position:relative;display:inline-flex;align-items:center;gap:2px;min-height:32px;padding:0 12px;border-radius:99px;background:rgba(120,120,128,.14);font:inherit;font-size:12px;color:var(--ink);white-space:nowrap}
+.dgk button::before{content:"";position:absolute;inset:-6px -2px}
+.dgk button[aria-pressed=true]{background:var(--accent);color:#fff}
+.dgk button .ic{width:14px;height:14px}
+.dgsp{flex:1 1 0;min-width:0}
+.dgb{max-height:min(28dvh,280px);overflow-y:auto;overscroll-behavior:contain;padding:0 12px 10px}
+.dgend{display:block;height:1px}
+.dgb.more{-webkit-mask-image:linear-gradient(#000 calc(100% - 22px),transparent);mask-image:linear-gradient(#000 calc(100% - 22px),transparent)}
+.dgs{margin:0;padding:2px 0 8px}
+.dgp{padding:8px 0 4px;border-top:.5px solid var(--imsep)}.dgp:first-child{border-top:0;padding-top:0}
+.dgq{display:flex;align-items:baseline;gap:8px}.dgq>h4{flex:none;max-width:60%;margin:0}.dgq>span{flex:1 1 0;min-width:0;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dgp h4{margin:0 0 2px;font-size:12.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dgg h5{margin:6px 0 0;font-size:11px;font-weight:600}
+.dgi{position:relative;display:flex;align-items:center;gap:6px;width:100%;min-height:36px;padding:0;text-align:left;font:inherit;color:inherit}
+.dgi::before{content:"";position:absolute;inset:-4px 0}
+.dgn{flex:none;padding:3px 7px;border-radius:99px;background:rgba(120,120,128,.16);font:600 11px/1 ui-monospace,SFMono-Regular,Menlo,monospace}
+.dgn.c{background:rgba(120,120,128,.1);color:var(--ink2)}
+.dgx{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dgz{margin:0;padding:2px 0 6px;color:var(--ink2)}
+.dgf{margin:0;padding-top:8px;color:var(--ink2);border-top:.5px solid var(--imsep)}
+.dgd{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:44px;padding:0;text-align:left;font:inherit;color:inherit}
+.dgd>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dgd>.ic{flex:none;width:16px;height:16px;color:var(--ink2)}
+.dgj .dgjr{padding:6px 0 4px}.dgj .dgjt{display:flex;align-items:center;gap:6px;min-height:28px}.dgj .dgjt .dgn{flex:none;position:relative;margin-top:1px}.dgj .dgjt .dgn::before{content:"";position:absolute;inset:-8px -4px}
+.dgj .dgjx{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dgc .svbt{margin-top:6px}
+/*@@seg:b2*/
+.cbpage .dgc{margin:0}.cbpage .dgb{max-height:none;overflow:visible}
+html[data-large-fz] .cbpage .dgx{white-space:normal;overflow-wrap:anywhere}

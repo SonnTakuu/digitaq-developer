@@ -1,0 +1,15 @@
+{
+  "profile": "outer",
+  "viewport": [
+    466,
+    678
+  ],
+  "state": "settings",
+  "scrollTop": 60,
+  "kind": "under-bar-legible",
+  "under": "button.li \"Demo 管理员 · 中文\"",
+  "over": "b.glass.cap.txt \"切换用户（原型演示）\"",
+  "measuredPixels": 112,
+  "limit": 20,
+  "decision": "按规则页第 1 条接受：静态标题压字约 .74。来源：设计规范第 1 条、T-207 的 PM 21:19 与 21:22 决定。仅此标题读数，不含返回按钮，不更改阈值。"
+}

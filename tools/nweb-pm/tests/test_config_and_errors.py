@@ -76,10 +76,7 @@ class ConfigTests(CliTestCase):
         self.assertEqual(self.run_cli("me", env={"NWEB_PM_URL": None}).code, 5)
 
     def test_url_scheme_rules(self):
-        # Build a fresh credential-bearing URL so no credential-looking value
-        # is stored in the source tree; this only tests URL rejection.
-        auth_url = "https://user-" + os.urandom(4).hex() + ":pass-" + os.urandom(4).hex() + "@example.com"
-        for bad in ("http://example.com", "ftp://x", "nweb.example.com", auth_url,
+        for bad in ("http://example.com", "ftp://x", "nweb.example.com", "https://u:p@example.com",
                     "http://127.0.0.1.evil.com"):
             r = self.run_cli("me", env={"NWEB_PM_URL": bad})
             self.assertEqual(r.code, 5, bad)
@@ -358,4 +355,3 @@ class RetryTests(CliTestCase):
 
 if __name__ == "__main__":
     unittest.main()
-

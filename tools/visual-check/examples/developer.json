@@ -27,13 +27,33 @@
  "settle_ms": 900,
  "rules": {
   "minTap": 44,
-  "ignore": [
+  "edgeFade": "[data-sfm]",
+  "radiusSpec": true,
+  "shape": {"why": "设计规范第 0 节形状法则（产品决定）：控件一律胶囊、容器只用四档圆角、弹出层里拖出不关。errorStates 里的页面零问题才算过；其余页面先报成警告，排修清单交 PM（t_3ba064c7），一页修完就把它加进 errorStates", "errorStates": ["kit-*", "rules*", "board", "card", "card-decide", "card-imgs", "ticket", "feed", "idea", "idea-new", "chat", "settings", "settings-appearance", "settings-general", "project-menu", "page-menu", "empty-project"]},
+  "ignore": [{"selector": ".kit-stage>.glpvbg p", "kinds": ["overlap"], "why": "T-162 素材库样例舞台的衬底文字（沿用设置里玻璃预览的 .glpvbg，aria-hidden）：专门垫在玻璃样例下面，让人看出透明度和模糊，样例压在它上面是本意，不是内容互相遮挡"}, 
+    {"selector": ".kit-stage", "kinds": ["control-shape", "container-radius", "popup-drag"], "why": "素材库样例舞台（含列表小样例）原样画各组件的现状，现状和形状法则的偏差列在 digitaq-kit/DEVIATIONS.md 里排修、在各自页面上检查；舞台外素材库自己的控件和卡片照常检查"}, 
+    {"selector": ".cbopts[role=\"radiogroup\"] button.cbopt[role=\"radio\"]", "kinds": ["control-shape"], "why": "设计规范 §6 / ui.card.choice：长说明单选卡可换行，是回复分节的内层卡片，圆角从外层减留白，不是普通胶囊按钮"},
+   {
+    "selector": "#cbSz",
+    "kinds": [
+     "tap",
+     "veil"
+    ],
+    "why": "T-098 desktop-only drag divider between board and chat: a 12px strip in the board's right gutter, full height. Not a bar — no text scrolls under it, it sits in the empty gutter; pointer-only affordance, the keyboard (arrow keys) and double-click reset cover other input"
+   },
    {
     "selector": "#vlhf",
     "kinds": [
      "tap"
     ],
     "why": "1x1 hands-free voice trigger for assistive tech, not a visible control"
+   },
+   {
+    "selector": "#chat:is(.cbchat,.cbsplit) :is(#cbcb,#prodset,#cbProjectName)",
+    "kinds": [
+     "veil"
+    ],
+    "why": "T-132: the project conversation has no title bar, only a few small floating glass buttons (Owner: a full-width fade band behind them looked odd). Messages scroll straight up under the buttons and the glass material alone keeps them legible; board columns keep their T-118 edge and are not listed here"
    },
    {
     "selector": "#imdn",
@@ -59,25 +79,294 @@
     "why": "T-092 progress brief card: an opaque layer in the board's top zone. List rows scroll beneath it like under the tabs (the top edge veil covers the same zone), and nothing readable shows through; these are its text-only parts, the rows and chips are still checked"
    },
    {
-    "selector": ".dgew .dgent",
+    "selector": ".imrp > span",
     "kinds": [
      "overlap",
-     "veil",
-     "tap"
+     "forbid"
     ],
-    "why": "T-092 'see progress brief' pill: pinned under the chat's top buttons like the jump-to-bottom pill; older messages legitimately scroll under its glass. Its tap area is 44 high"
+    "why": "T-095: the reply-quote bar above the composer ellipsizes its text inside its own box (overflow hidden, flex:1); the close button sits after that box. Its measured line box of the cut text runs under the button although nothing shows there; same for the Duo system column (the bar itself ends before it)"
+   },
+   {
+    "selector": "#svConv .imr",
+    "kinds": [
+     "veil"
+    ],
+    "why": "T-095: the Supervisor/PM rows sit in the left column beside the chat. At 700 px the chat's first line starts a few px inside the band the check widens sideways around a row, but that text is in the other column and is not under the row; the row never covers it"
+   },
+    {
+    "selector": "#imadd",
+    "kinds": [
+     "veil"
+    ],
+    "why": "T-129 (产品决定): the bottom composer row is liquid-transparent glass and the gaps between its pieces must show the content beneath, with no backing plate or edge veil behind it. Text therefore legitimately passes under the pieces and the gaps; each piece is blurred and tinted by its own clipped glass layer, so the measured band cannot stay under the 20px sharp-edge limit by design"
+   },
+   {
+    "selector": "#imta",
+    "kinds": [
+     "veil"
+    ],
+    "why": "T-129 (产品决定): the bottom composer row is liquid-transparent glass and the gaps between its pieces must show the content beneath, with no backing plate or edge veil behind it. Text therefore legitimately passes under the pieces and the gaps; each piece is blurred and tinted by its own clipped glass layer, so the measured band cannot stay under the 20px sharp-edge limit by design"
+   },
+   {
+    "selector": "#imgo",
+    "kinds": [
+     "veil"
+    ],
+    "why": "T-129 (产品决定): the bottom composer row is liquid-transparent glass and the gaps between its pieces must show the content beneath, with no backing plate or edge veil behind it. Text therefore legitimately passes under the pieces and the gaps; each piece is blurred and tinted by its own clipped glass layer, so the measured band cannot stay under the 20px sharp-edge limit by design"
+   },
+   {
+    "selector": "#cbQuickIdea",
+    "kinds": [
+     "veil"
+    ],
+    "why": "T-129 (产品决定): the bottom composer row is liquid-transparent glass and the gaps between its pieces must show the content beneath, with no backing plate or edge veil behind it. Text therefore legitimately passes under the pieces and the gaps; each piece is blurred and tinted by its own clipped glass layer, so the measured band cannot stay under the 20px sharp-edge limit by design"
+   },
+   {
+    "selector": "#cbcb",
+    "kinds": [
+     "veil"
+    ],
+    "why": "T-129 (产品决定): the bottom composer row is liquid-transparent glass and the gaps between its pieces must show the content beneath, with no backing plate or edge veil behind it. Text therefore legitimately passes under the pieces and the gaps; each piece is blurred and tinted by its own clipped glass layer, so the measured band cannot stay under the 20px sharp-edge limit by design"
+   },
+   {
+    "selector": ".vllt",
+    "kinds": ["box", "overlap"],
+    "why": "T-129 lock hint card: opaque floating label deliberately placed left of the lock pill while the key is held (like a menu); it is not clipped, and covering the chat line behind it for the duration of the hold is the intent"
+    },
+    {
+    "selector": ".cbseg",
+    "kinds": [
+     "switch"
+    ],
+    "why": "T-148 清单 #1：看板列切换（玻璃胶囊里的分段），换哪种标准件待产品负责人定（标签栏 .tabs＋.pill 还是 T-147 的胶囊＋菜单），本卡不改"
+   },
+   {
+    "selector": "#kitzones",
+    "kinds": [
+     "switch"
+    ],
+    "why": "素材库五个区（零件／成品／版式／设计基础／原生与技术模块）：产品决定 定「五区平行、一眼能切」，PM 17:36 确认收进菜单不算，所以是一排同时可见的胶囊；只放宽自制切换条这一条，视图／背景／我的方案仍是选项胶囊＋菜单"
+   },
+   {
+    "selector": ".pjseg",
+    "kinds": [
+     "switch"
+    ],
+    "why": "T-148 清单 #2：项目会话「聊天｜看板」切换，同 #1 待产品负责人定"
+   },
+   {
+    "selector": ".cbaw",
+    "kinds": [
+     "switch"
+    ],
+    "why": "PM 2026-11-25 按 T-148 清单 #3 定：卡片里的「是／否」是两枚标准文字胶囊并排（不收进菜单，免多点一下），两枚都没选＝还没答；不是分段，是一组两个回答"
+   },
+   {
+    "selector": ".dgk",
+    "kinds": [
+     "switch"
+    ],
+    "why": "T-148 清单 #20：进度简报「今天｜24 小时」胶囊切换，同 #1 待产品负责人定"
+   },
+   {
+    "selector": ".poe-rating",
+    "kinds": [
+     "switch"
+    ],
+    "why": "PM 2026-11-25 按 T-148 清单 #7 定：照片批量编辑面板的星级格保留（内容控件：一排 不改／0–5 星），字段切换已换成胶囊＋菜单"
+   },
+   {
+    "selector": "#pe",
+    "kinds": [
+     "switch",
+     "height"
+    ],
+    "why": "设计规范 §6 登记的例外：照片编辑器（全屏暗色）整套工具条自成一套，仿 Apple「照片」编辑器"
+   },
+   {
+    "selector": ".bar .round",
+    "kinds": [
+     "height"
+    ],
+    "why": "设计规范 §6 登记的尺寸例外：底部标签栏旁圆钮 56（与标签栏 54 对齐）"
+   },
+   {
+    "selector": "#fab",
+    "kinds": [
+     "height"
+    ],
+    "why": "设计规范 §6 登记的尺寸例外：动态「发动态」悬浮圆钮 52"
+   },
+   {
+    "selector": "#imdn",
+    "kinds": [
+     "height"
+    ],
+    "why": "设计规范 §6 登记的尺寸例外：聊天「回到底部」圆钮 38（同信息 App）"
+   },
+   {
+    "selector": ".cbW",
+    "kinds": [
+     "panel",
+     "menu"
+    ],
+    "why": "T-148 清单 #12：Developer 看板卡片窗口（自成一套的面板，T-129/131/132/135 在改它的顶栏），待产品负责人定"
+   },
+   {
+    "selector": "html.natchrome #aiuRings",
+    "kinds": [
+     "height"
+    ],
+    "why": "设计规范 §6 登记的尺寸例外：Developer App 外壳状态行里的 AI 额度胶囊 32"
+   },
+   {
+    "selector": ".svbt",
+    "kinds": [
+     "switch"
+    ],
+    "why": "Supervisor 消息里的一组回答按钮：每枚是一句回答，点了就发出、选过的标记 .sel，不是来回切换的分段（源码登记同此理由）"
    }
   ],
-  "ignorePairs": [],
+  "ignorePairs": [
+   {
+    "a": ".rlmd td, .rlmd th",
+    "b": "#imta",
+    "why": "T-161: a wide table sits in its own sideways-scrolling box; the page scroll that carries it out from under the composer is not seen by the checker (same for any table in a message)"
+   }
+  ],
+  "overlays": ["#rulSvBtn"],
   "sameFont": [
    {
     "card": ".cbk1",
-    "skip": "b, .cbid, .cbk1m, .cbchip, .cbjb, time",
-    "why": "T-071: body text of one ticket card (Now line, doing line, message preview) must be one size; title, T number, capsules and times are left out"
+    "skip": "b, .cbid, .cbk1m, .cbchip, .cbjb, time, .rva .cbb, .rvbt .cbb",
+    "why": "T-071: body text of one ticket card (Now line, doing line, message preview) must be one size; title, T number, capsules and times are left out; T-122: the buttons of the release row (缓发／加急／撤回／延到下一版／继续等) are capsules with their own label size, left out like the other capsules (same exception as the approved prototype's vc-after.json)"
    }
-  ]
+  ],
+  "controlSpec": {
+   "switches": [
+    ".tabs",
+    ".tbar",
+    ".menu",
+    ".side"
+   ],
+   "menus": [
+    ".menu",
+    ".sheet",
+    ".alert",
+    ".pvi",
+    ".llp",
+    ".ibp",
+    ".bar",
+    ".selbar"
+   ],
+   "panels": [
+    ".sheet",
+    ".alert",
+    ".pvi",
+    ".llp",
+    ".menu",
+    ".side",
+    ".ibp"
+   ]
+  }
  },
  "profiles": {
+  "phone-fz0": {
+   "viewport": [
+    393,
+    852
+   ],
+   "mobile": true,
+   "scale": 2,
+   "tags": [
+    "touch"
+   ],
+   "init_js": "try{localStorage.setItem('nweb-fz','0')}catch(e){}"
+  },
+  "phone-fz1": {
+   "viewport": [
+    393,
+    852
+   ],
+   "mobile": true,
+   "scale": 2,
+   "tags": [
+    "touch"
+   ],
+   "init_js": "try{localStorage.setItem('nweb-fz','1')}catch(e){}"
+  },
+  "phone-fz2": {
+   "viewport": [
+    393,
+    852
+   ],
+   "mobile": true,
+   "scale": 2,
+   "tags": [
+    "touch"
+   ],
+   "init_js": "try{localStorage.setItem('nweb-fz','2')}catch(e){}"
+  },
+  "phone-fz3": {
+   "viewport": [
+    393,
+    852
+   ],
+   "mobile": true,
+   "scale": 2,
+   "tags": [
+    "touch"
+   ],
+   "init_js": "try{localStorage.setItem('nweb-fz','3')}catch(e){}"
+  },
+  "m582-fz0": {
+   "viewport": [
+    582,
+    960
+   ],
+   "mobile": true,
+   "scale": 2,
+   "tags": [
+    "touch"
+   ],
+   "init_js": "try{localStorage.setItem('nweb-fz','0')}catch(e){}"
+  },
+  "m582-fz1": {
+   "viewport": [
+    582,
+    960
+   ],
+   "mobile": true,
+   "scale": 2,
+   "tags": [
+    "touch"
+   ],
+   "init_js": "try{localStorage.setItem('nweb-fz','1')}catch(e){}"
+  },
+  "m582-fz2": {
+   "viewport": [
+    582,
+    960
+   ],
+   "mobile": true,
+   "scale": 2,
+   "tags": [
+    "touch"
+   ],
+   "init_js": "try{localStorage.setItem('nweb-fz','2')}catch(e){}"
+  },
+  "m582-fz3": {
+   "viewport": [
+    582,
+    960
+   ],
+   "mobile": true,
+   "scale": 2,
+   "tags": [
+    "touch"
+   ],
+   "init_js": "try{localStorage.setItem('nweb-fz','3')}catch(e){}"
+  },
   "phone": {
    "viewport": [
     393,
@@ -114,6 +403,43 @@
      "h": 678,
      "only": "text"
     }
+   ]
+  },
+  "p17": {
+   "viewport": [
+    402,
+    874
+   ],
+   "mobile": true,
+   "scale": 3,
+   "tags": [
+    "light",
+    "narrow",
+    "touch"
+   ]
+  },
+  "duoin": {
+   "viewport": [
+    951,
+    669
+   ],
+   "mobile": true,
+   "scale": 2,
+   "tags": [
+    "light",
+    "touch"
+   ]
+  },
+  "ipad-port": {
+   "viewport": [
+    1032,
+    1376
+   ],
+   "mobile": true,
+   "scale": 2,
+   "tags": [
+    "light",
+    "touch"
    ]
   },
   "m582": {
@@ -218,6 +544,37 @@
    "forbid": [
     {
      "name": "Duo system column (native controls)",
+     "strictControls": true,
+     "x": 382,
+     "y": 0,
+     "w": 84,
+     "h": 678
+    }
+   ]
+  },
+  "nc-duo-insets": {
+   "enabled": "${VC_NC_SHELL}",
+   "viewport": [
+    466,
+    678
+   ],
+   "mobile": true,
+   "scale": 2,
+   "query": "ncshell=duo&ncminor=1&dqsafe=0,0,34,0",
+   "init_scripts": [
+    "${VC_NC_SHELL}",
+    "${CONFIG_DIR}/duo-chrome-insets.js"
+   ],
+   "tags": [
+    "native",
+    "narrow",
+    "touch",
+    "duo"
+   ],
+   "forbid": [
+    {
+     "name": "Duo native right column, CSS safe area zero",
+     "strictControls": true,
      "x": 382,
      "y": 0,
      "w": 84,
@@ -285,7 +642,8 @@
    "tags": [
     "narrow",
     "touch",
-    "rv"
+    "rv",
+    "fz"
    ],
    "init_js": "try{localStorage.setItem('nweb-fz','0')}catch(e){}"
   },
@@ -299,7 +657,8 @@
    "tags": [
     "narrow",
     "touch",
-    "rv"
+    "rv",
+    "fz"
    ],
    "init_js": "try{localStorage.setItem('nweb-fz','1')}catch(e){}"
   },
@@ -313,7 +672,8 @@
    "tags": [
     "narrow",
     "touch",
-    "rv"
+    "rv",
+    "fz"
    ],
    "init_js": "try{localStorage.setItem('nweb-fz','2')}catch(e){}"
   },
@@ -327,7 +687,8 @@
    "tags": [
     "narrow",
     "touch",
-    "rv"
+    "rv",
+    "fz"
    ],
    "init_js": "try{localStorage.setItem('nweb-fz','3')}catch(e){}"
   },
@@ -343,6 +704,7 @@
     "narrow",
     "touch",
     "rv",
+    "fz",
     "duo"
    ],
    "forbid": [
@@ -369,6 +731,7 @@
     "narrow",
     "touch",
     "rv",
+    "fz",
     "duo"
    ],
    "forbid": [
@@ -395,6 +758,7 @@
     "narrow",
     "touch",
     "rv",
+    "fz",
     "duo"
    ],
    "forbid": [
@@ -421,6 +785,7 @@
     "narrow",
     "touch",
     "rv",
+    "fz",
     "duo"
    ],
    "forbid": [
@@ -444,7 +809,8 @@
    "scale": 2,
    "tags": [
     "touch",
-    "rv"
+    "rv",
+    "fz"
    ],
    "init_js": "try{localStorage.setItem('nweb-fz','0')}catch(e){}"
   },
@@ -457,7 +823,8 @@
    "scale": 2,
    "tags": [
     "touch",
-    "rv"
+    "rv",
+    "fz"
    ],
    "init_js": "try{localStorage.setItem('nweb-fz','1')}catch(e){}"
   },
@@ -470,7 +837,8 @@
    "scale": 2,
    "tags": [
     "touch",
-    "rv"
+    "rv",
+    "fz"
    ],
    "init_js": "try{localStorage.setItem('nweb-fz','2')}catch(e){}"
   },
@@ -483,7 +851,8 @@
    "scale": 2,
    "tags": [
     "touch",
-    "rv"
+    "rv",
+    "fz"
    ],
    "init_js": "try{localStorage.setItem('nweb-fz','3')}catch(e){}"
   },
@@ -495,7 +864,8 @@
    "scale": 1,
    "tags": [
     "wide",
-    "rv"
+    "rv",
+    "fz"
    ],
    "init_js": "try{localStorage.setItem('nweb-fz','0')}catch(e){}"
   },
@@ -507,7 +877,8 @@
    "scale": 1,
    "tags": [
     "wide",
-    "rv"
+    "rv",
+    "fz"
    ],
    "init_js": "try{localStorage.setItem('nweb-fz','1')}catch(e){}"
   },
@@ -519,7 +890,8 @@
    "scale": 1,
    "tags": [
     "wide",
-    "rv"
+    "rv",
+    "fz"
    ],
    "init_js": "try{localStorage.setItem('nweb-fz','2')}catch(e){}"
   },
@@ -531,7 +903,8 @@
    "scale": 1,
    "tags": [
     "wide",
-    "rv"
+    "rv",
+    "fz"
    ],
    "init_js": "try{localStorage.setItem('nweb-fz','3')}catch(e){}"
   },
@@ -543,7 +916,8 @@
    "scale": 1,
    "tags": [
     "wide",
-    "rv"
+    "rv",
+    "fz"
    ],
    "init_js": "try{localStorage.setItem('nweb-fz','0')}catch(e){}"
   },
@@ -555,7 +929,8 @@
    "scale": 1,
    "tags": [
     "wide",
-    "rv"
+    "rv",
+    "fz"
    ],
    "init_js": "try{localStorage.setItem('nweb-fz','1')}catch(e){}"
   },
@@ -567,7 +942,8 @@
    "scale": 1,
    "tags": [
     "wide",
-    "rv"
+    "rv",
+    "fz"
    ],
    "init_js": "try{localStorage.setItem('nweb-fz','2')}catch(e){}"
   },
@@ -579,7 +955,102 @@
    "scale": 1,
    "tags": [
     "wide",
-    "rv"
+    "rv",
+    "fz"
+   ],
+   "init_js": "try{localStorage.setItem('nweb-fz','3')}catch(e){}"
+  },
+  "ipad": {
+   "viewport": [
+    1032,
+    1376
+   ],
+   "mobile": true,
+   "scale": 2,
+   "tags": [
+    "ipad",
+    "touch"
+   ]
+  },
+  "d1440": {
+   "viewport": [
+    1440,
+    900
+   ],
+   "scale": 1,
+   "tags": [
+    "d1440"
+   ]
+  },
+  "t109-430-fz2": {
+   "viewport": [
+    430,
+    900
+   ],
+   "mobile": true,
+   "scale": 2,
+   "tags": [
+    "touch"
+   ],
+   "init_js": "try{localStorage.setItem('nweb-fz','2')}catch(e){}"
+  },
+  "t109-430-fz3": {
+   "viewport": [
+    430,
+    900
+   ],
+   "mobile": true,
+   "scale": 2,
+   "tags": [
+    "touch"
+   ],
+   "init_js": "try{localStorage.setItem('nweb-fz','3')}catch(e){}"
+  },
+  "t109-582-fz2": {
+   "viewport": [
+    582,
+    900
+   ],
+   "mobile": true,
+   "scale": 2,
+   "tags": [
+    "touch"
+   ],
+   "init_js": "try{localStorage.setItem('nweb-fz','2')}catch(e){}"
+  },
+  "t109-582-fz3": {
+   "viewport": [
+    582,
+    900
+   ],
+   "mobile": true,
+   "scale": 2,
+   "tags": [
+    "touch"
+   ],
+   "init_js": "try{localStorage.setItem('nweb-fz','3')}catch(e){}"
+  },
+  "t109-1280-fz2": {
+   "viewport": [
+    1280,
+    900
+   ],
+   "mobile": true,
+   "scale": 2,
+   "tags": [
+    "touch"
+   ],
+   "init_js": "try{localStorage.setItem('nweb-fz','2')}catch(e){}"
+  },
+  "t109-1280-fz3": {
+   "viewport": [
+    1280,
+    900
+   ],
+   "mobile": true,
+   "scale": 2,
+   "tags": [
+    "touch"
    ],
    "init_js": "try{localStorage.setItem('nweb-fz','3')}catch(e){}"
   }
@@ -594,6 +1065,21 @@
     "click": "#cbcb"
    },
    {
+    "click": "#chm [data-svconv=pm]",
+    "if_visible": "#chm [data-svconv=pm]"
+   },
+   {
+    "fill": "#imta",
+    "value": "visual-check: 先把上一轮的检查记录收起来看看。"
+   },
+   {
+    "press": "Enter",
+    "wait": 1500
+   },
+   {
+    "run": "${VC_ACTIVITY_CMD:-true} folded"
+   },
+   {
     "fill": "#imta",
     "value": "visual-check: 窄屏顶部按钮会不会叠在一起？"
    },
@@ -606,6 +1092,33 @@
    },
    {
     "run": "${VC_SAY_CMD:-true}"
+   },
+   {
+    "run": "${VC_STRESS_CMD:-true}",
+    "optional": true
+   },
+   {
+    "sleep": 1500
+   },
+   {
+    "eval": "(()=>{const mk=(n,ms)=>{const h=[0x1a,0x45,0xdf,0xa3,0x9f,0x42,0x86,0x81,1,0x42,0xf7,0x81,1,0x42,0xf2,0x81,4,0x42,0xf3,0x81,8,0x42,0x82,0x84,0x77,0x65,0x62,0x6d,0x42,0x87,0x81,4,0x42,0x85,0x81,2],b=new Uint8Array(ms);b.set(h);return new File([b],n,{type:'audio/webm'})},k=CH.cur,f=mk('voice.webm',28000),wf=[];for(let i=0;i<48;i++)wf.push(40+Math.round(200*Math.abs(Math.sin(i*.55))));imsend(k,{kind:'voice',voice:{durationMs:28000,waveform:wf,mime:'audio/webm',url:URL.createObjectURL(f)}},f)})()",
+    "wait": 2500
+   },
+   {
+    "eval": "impick([new File([new TextEncoder().encode('%PDF-1.4\\n%\\u00e2\\u00e3\\n1 0 obj<<>>endobj\\ntrailer<<>>\\n%%EOF\\n'+' '.repeat(4000))],'T-083_压力样例_超长文件名_visual_check_attachment_with_a_very_long_name_that_has_no_spaces_at_all_2026-11-23_final_v2_reviewed_by_PM.pdf',{type:'application/pdf'})],'file')",
+    "wait": 2500
+   },
+   {
+    "eval": "impick([new File([Uint8Array.from(atob('GkXfo59ChoEBQveBAULygQRC84EIQoKEd2VibUKHgQJChYECGFOAZwEAAAAAAA8/EU2bdLpNu4tTq4QVSalmU6yBoU27i1OrhBZUrmtTrIHWTbuMU6uEElTDZ1OsggEyTbuMU6uEHFO7a1Osgg8p7AEAAAAAAABZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVSalmsCrXsYMPQkBNgIxMYXZmNjMuMS4xMDJXQYxMYXZmNjMuMS4xMDJEiYhAj0AAAAAAABZUrmvXrgEAAAAAAABO14EBc8WIi3uswvaL6tKcgQAitZyDdW5kiIEAhoVWX1ZQOIOBASPjg4QL68IA4JCwgaC6gVqagQJVsIRVuYEBVe6BAOwBAAAAAAAAAgAAElTDZ/pzc59jwIBnyJlFo4dFTkNPREVSRIeMTGF2ZjYzLjEuMTAyc3PVY8CLY8WIi3uswvaL6tJnyKBFo4dFTkNPREVSRIeTTGF2YzYzLjEuMTAyIGxpYnZweGfIoUWjiERVUkFUSU9ORIeTMDA6MDA6MDEuMDAwMDAwMDAwAB9DtnVNcueBAKNKFYEAAIBQMQCdASqgAFoAAEcIhYWIhYSIAgIC0MUL+KfgrzcUQ+S/gn+sv+A+QmpvyT7Zfq3xfMQeU14n+N/zL8cP837+vUD9uXuA/op/SP5P+qH8l7gP8X9AP8O/j/97/rfvu/0D+q+wH/zeoD/d/5D6w38d+f/8AfQB/jP839Jv/Wf6b4Af10/wH+T+Ar+V/0H59eYB/gPYGfxj8Q/Wt4Ufmvw9/crKxMXPyG9iP8T+AP4zewftr8YPwz+gH+D/1P8e+AVAD+Ufz3/Afyz9jfkZmC/5+Kd+YHogeIb8B8l/+59Oj8o/FD+m+wX8T/yn+w/m37V/QD/F/5R/iP6p+4/+D///0A9QT+muHgwUznzlaQXNr5tzNCJBLU7Y/XcQWvl93zwP2Z8e2PK7PAjUXovjOWDKAf3SoM7xLbCesvCrot8GaOHP9VkOpOYzxfMcT2jZfay6/hnCI13D8c3Ch6w/n9wuSAKQNtF7EHEYmY7Kgu1StILjvrk8sWNFJpb1ZH1NhyvulAlwUtTHVzQhMtghsW9KSegtAP7/q1CAwzAIyQeNH2wm9AuJ3Xi/7mEVPpcHCGgTMaYx/fLEx/c0NYAi2jr5ZmJEktaMOSv8RCtIMFVeshlFJ7VWDUOlKdZLU+Hme2Oh3/aSd2y0fSx9WmvvDObiopxhDgH0KGe5od8ruTgIz8SABurU8HwJzKh8JkiUKmh2zJolblCeVLrSppSgKb2fFAbaTrv3AArIrHWB3J1nGJaX+TbWeMxyTgb/9jgUsnVjXktEVI+eh/BP9wBqyjQbLnsdmqkwdUcC90scDGydWz23CuAoxSySEX7IEjEQFr0D1luEbQRdkHkaR5FnKJ40lNZ6bGVXh2b8u2J9tjqQlgf++RSiB9mRPlRWr36uU1/NpJbh9CmSVd0RKgnUmN4IN71QFKX//4PUg3AZP729SXzKqbGCagTD3sXNgkZpL/4dPAVhRhkhMQAQK+aHoiC1d1n7GyceHh32g31mbFoUX7SDgD+BhGVP60Z1SlJjjiLBuZzMpzANJdPRbH0SDKxP/QtmRzAWXsbTxU5ugxvObNLy6IeLw6a5eTm/rGkbBry4H95kymoMzT0nSJySm6uo4PlJCOeS6ptKQneVrsl42sJ4U8GyZoz9MZEMqLy28bguqwEAt7JTuY9ik3dlvmLu2+lS/QAV7c+1XPOyWwGYJfviFsrjQiJouiEl/Fj8rH//JiJT+xZXQZq5M0zfbL16ZudxzfLhBGrtfIrnTcgnxTGH0lYMdHMUQW4NzVXeoazLVcgpEeIUnvs2Dbbos0scnRt/fIbSt5fEMwdMVtwo7gworqd87mfwaREnYELQlQqHwCBLwgPN9BeCfyr9Aj6YUePb2MABRYKAJ7BQbC2vkIgDuZnjFJdW6QAkZAxAijq4N2N/63ZrDiPn42xBWx14dBUBP4CDaDhP/rdmsOI+fjbEFbHXhz34DB6w4jmthMXGF9G9k84KagWJN0HKvYt+cozZrxOTjDP1aYeDWR4zvZNKXYM4zNBzGOFKmfPUnDGJQEhnbHt/MUQrEAhadgoK+2dBOgctCYNuBdTYOY4AE3//1n+O/xH+cQ0n5YYXpYSwb/+FR/nific8Eezujf+cB7aqMwe4AfHxMqpUE7a8fedqiGP/EYtFptBQCAw+z/W6ytXAG+Bv/weL1tn2d6ImnUr4PHzHwh/2G61vlRJ+QcL5dI6Bl8jU0Qy+Qdf4B8ncgEiNTuKNciKjPR3ERjVub24xsV+rrMF1rcn2aZDLemYx192jpibX+haySKYgC/DesdM//HwfbB/nYXwiNJz43Q7AsGmOarXWQcjLyKl/A//LH13gvFDdd2Po7rWKFHanusAKX3ABbwFrw6EE7eonlyzTfg8zpGoLPcbBB15S4cGIwr+xuHxq368DAJRG+HYfes5Rr6yZ0BbRgq9vpWllv0MI2FA1MKsUFcMPc7iFyf5VRzqVAdEeyoUdmTRmCveHNKEZWJZtyNuJUeTiNceLFGB1IyP4IwQzvVhof4BMfAJAFXgmQCP3XHqYh44gJdIlC8JA8BuS2woQrKI6e30HFbjKlPEUunXnoS8pbqI3oK8rR6Vi/HeJw2SQeLFGA8WHANJnbz61jEMI4KsAAFaS6sXcLzGZZV2hgz21mhbbL+ELcC/LrR96gxtwwpgV/g1FLWfLjdjbzOwFPgIPHbxKKQIzJNJNn4ISCgNGMWEDH/2yXQK3EgsOEkMSQ4cADFIJNDghf9I1xjep0DjMnBgOFFUD2J/5xgSECWuAv76YZXyzibaCMGqlQJt1IbM+sCt6YdMwJQW1VZiv1dstxiqitLIK0yRgDBmbVxXExCUh0ZeRUv4E03f5gtZ7o8jMFYA/u0RbH1lag4lMyyufvUxUSj24oM64U9lvSS2JY79Qjr+g5cxypNvJu/TJw7WdJCJHm4+ydMshzsSjFfq6zBnQJNqwAAMXo/HbT00gusLJVi+Qdf4F8g6/wFoNS8qLjdQQn+wQfiF9oHYxM+kMgnYmsydOL44EXNCPUv1TDwlIfgR01DAKtaJOk4ioGwj2WAyinZuJkAbWonqKJ9Yk2LxXKMAAPt3DsVYNMbFgkKDOsvpv9eQ2yEURDblRnPgq4FKqQdlxDXH/9ZsNJdBVHSIYTtXUM40cplYUA237wW+ZFuW0gEuRusFWl7iTD/46/mgu7cX1U0CMA6hYAvXcj1/ZdlPxCCQSi7e4DqDTivCdFLYfGIeSLhJrYd9glJJ2qRKO+61r8OZ/0GoAzraEJg1aygo7ZpoocLRthrzCMuyH/UVuc07+FP5JegBtmS18K6h+DILpWVm70SzfOSloJYEL8mpGjwmoAAWabRIKJIcOEkMePvvw7UpAYv/IYg87WXRfRFDAg7xucRIQQ9PYBd2Xu9YJQ8NWSxQBFwAWEZK3C/ApBdCMlp+KecdbM3dO+QGwg2F0ALLHS89SQnrmotHzMQPFnMhgSM1VMCOvprj2y3ZPEZuir7KElHkZXpkdKEXHcYAuWBuV7wngSaT2AALY35YrU6COXy02EWQ4CMTpNFrLbZeT7H/DpdnwoR/sUQlZiNZJzN0H/1qN9fDv+ZqGoqIyomLPCTx+jeLAEWABEjg2MrSHHBsZWnhJTOhxgFV/sh0nI3Di/J/sgAAAZIBYQAV/+tiWzcFJ49KOw0njz5mJpUJ4skMPB9MAwOy1gAAo9vZ0xBJybUYlCzlC3Q8WFvd9cyvrFISIpu1rgABKhzoVR6GIRBJ1XTaehcdztfar5wFPsHNivaix+EUPtbpIicPGbxeHru0AHxLcijS2W+RKQF7JGRK8vRZZHo5Mu/VcCtW9HTDdUDDmsNd99gSsnHelAEP/zCZojWafNDkb9u4ADWh+tL4juQjp0nJkC7w36GBkqIwkRATyhjx7d2zrRRRmGbFAWxYBN4uYCXhL2ACj2IEAyAARBAAqEWAAGAmP9rgX+CLsO/EAo0po0RiCAhujWgJklQi4APtACRfqoQh9wa941MSN56kHHx9/JXhg+pACfBlHA7qrgEg3nz+B0uoEYeGEsrkQAACjQQmBAZAAcQUAKBFgABzCM1f9L/7v4NrZFB9HrcQdQ7iU7uTfmjAS6CBH5uUCC4dIQrirAPvyQAAAAAAAAAAAAAAAAAAOcRomG3k5u8oAAAAAAAAAC3IAClbTy0lqwTwKAAAAAAAAAAAAAAAAAAKUJgeWj1EScgAAAAAAAAAAAAAAAAAdrHawcSHmSS8AAAAAAAAAAAAAAAAADtYUiN4j9jQAAAAAAAAAAAAAAAAAACpp1yuiywc1uwAAAAAAAgqWoRmgGmoCkRVlhtKYAAAAAAAAAAAAAAAAAGIuLedrBxdFMxQAAAAAAAAAAAAAAAAACdHFAO2JMAAAAAAAAAAAAAAAAAAAAj6CmAAAo0EFgQJYAJEHACQRYAAYBS/0WE+/+44XiBq37QxRp22A888lfY95J3PgTWim3e1eBTsrJ+uK3w83mp1BlKHh6/XoIt963gAAAknEOASARhQNAwwAAJG5AJEpmaD54eMOSaWvn5TVZwkPHneD1EAAAABJHAMvBgI4KAf/EQ7V8JIXgnz3gjcAAAAAAcX4CBAkBAelxoRx4aghpAAji0H1GQaDiiEADiiOOIjoDtBQAABCAcRnXshU/lSgBCjQmAA13pH8kTqY4cAAAVMkEBMAAAAAH8wBAeANpxABw5FpzuwP2IgAAAAAAAAAAAAAABJMePLR5gsmAAAAAAAADQAAB8AAEJ0lh0AAo0DmgQMgAFEGABYRYAAYABwwIafpatVUp7rm/zWcz+WZlQBECayNKFgAzjUgHejzwmmAQ0OPrSsP0Y0A4UgAAAAAAAAAAAAAAAAAAL8AAAAEkt9PLSOKcjrBJzpXjxiRiTkAAAAAAAAAAAAAAAsQnO4aAAAAAAAAAAAAAAAAAAsowcdWAAEaAlIfok7XVdfS25I8w0I3kGIAAAAAARoAIwAEYAGjqsAAAAOMHEAwyeiEA+pTQhN4AAABtfgAXAoAQqgAeJ9wU4AAAAASS32cI1ADg1EdogQANStVp23EUmANr+9wnl7UQgAcU7trkbuPs4EAt4r3gQHxggGx8IED'),c=>c.charCodeAt(0))],'T-140_视频样例_visual_check_clip_with_a_long_file_name_2026-11-25.webm',{type:'video/webm'})],'file')",
+    "wait": 2500
+   },
+   {
+    "eval": "imsend(CH.cur,{kind:'text',text:'压力样例（T-083）：超长单词 Supercalifragilisticexpialidocious_visual_check_identifier_without_any_break_point_0123456789abcdefghijklmnopqrstuvwxyz；长网址 https://example.com/a/very/long/path/that/keeps/going/without/spaces/index.html?q=abcdefghijklmnopqrstuvwxyz0123456789；长编号胶囊 `T-083-超长编号胶囊测试用的标识符号` 和 `visual_check.outside_container`'})",
+    "wait": 1200
+   },
+   {
+    "eval": "(()=>{const k=CH.cur,M=imM(k).items.filter(m=>m.kind==='text'&&!m.mine&&(m.text||'').length>80);if(M.length)CH.rp=M[M.length-1].id;imsend(k,{kind:'text',text:'回复那条长消息（长引用压力样例）'})})()",
+    "wait": 1500
    }
   ]
  },
@@ -618,7 +1131,122 @@
    }
   ]
  },
+ "kit": {
+  "baseline": "kit-baseline.tsv"
+ },
+ "colorBaseline": "color-baseline.tsv",
+ "controls": {
+  "sources": [
+   "../../../frontend/nweb.tpl.html",
+   "../../../frontend/work/*.css",
+   "../../../frontend/work/*.js"
+  ],
+  "registry": {
+   ".tbar button": "标准件：宽屏上方栏 .tbar（设计规范 §8）",
+   ".sw": "标准件：设置里的开关 sw()（NWEB 原有开关，iOS 同款）",
+   ".sxside .li": "标准件：全部设置左栏当前项（设置分栏）",
+   ".sxa": "标准件：全部设置左栏当前项",
+   ".sxlt": "标准件：设置里单选一档的勾（列表行 + 勾，同菜单行）",
+   "button": "重置：button[aria-selected=true] 去掉默认底色，不是控件",
+   ".rxgrid button": "标准件里面：在 .menu 里的表情格",
+   ".menu button": "标准件：菜单行（mrow()）的当前项——键盘上下选的那一行（编辑器标签联想、「;」嵌入），底色同按下 var(--sel)（T-148 #9）",
+   ".lphide": "开关 .sw 在行里（同 sw()）",
+   ".plsgeo": "开关 .sw 在行里（同 sw()）",
+   ".imr": "内容：聊天列表当前会话行（选中行高亮，不是切换控件）",
+   ".kit-zones button.cap": "例外：素材库五个区的胶囊排（零件／成品／版式／设计基础／原生与技术模块）——产品决定 定「五区平行、一眼能切」，PM 17:36 确认不收进菜单；选中底用 var(--sel)＋加粗",
+   ".impk": "内容：多选列表的勾",
+   ".phsg i": "内容：照片网格多选的勾",
+   ".pxaddg i[data-pxadd]": "内容：照片网格多选的勾",
+   ".tlc": "内容：时间线多选的勾",
+   ".psc": "内容：照片挑选格的选中框",
+   ".pslbc": "内容：大图里「选中这张」胶囊的勾",
+   ".kskp": "内容：回忆卡片挑图的勾",
+   ".ksdots i": "内容：轮播圆点（指示，不可点切换）",
+   ".wlpface-row": "内容：人物列表选中行",
+   ".wlpfe-box": "内容：照片上人脸框选中",
+   ".cbc1": "内容：看板卡片当前项高亮",
+   ".cbk1": "内容：看板卡片当前项高亮",
+   ".cbent1": "内容：看板条目当前项高亮",
+   ".cbch i": "内容：看板通道小圆点",
+   ".cbsg i": "内容：工单进度条当前段",
+   ".cbsg.g-wait i": "内容：工单进度条当前段",
+   ".cbflow": "内容：工单流程图当前步",
+   ".cbflow.g-wait": "内容：工单流程图当前步",
+   ".vxsteps li": "内容：上传向导步骤指示（不可点）",
+   ".lpr": "内容：地点候选列表选中行",
+   ".imfxo": "内容：「带效果发送」效果列表选中项（listbox 行）",
+   ".sesb.tx": "内容：会话图标选择格",
+   ".sesc": "内容：会话颜色色块选择",
+   ".pmtpg button": "内容：编辑器「插入表格」的行列格（在标准菜单 .glass.menu 里，T-148 #9）",
+   ".llbar": "状态：实时位置共享条在共享中（一枚 .glass.cap 胶囊）",
+   ".imbn": "状态：通知横幅里的主按钮（一枚胶囊按钮，不是一组）",
+   ".rxc": "内容：动态下的表情回应计数（同信息 App 的回应，不是切换）",
+   ".cbck": "内容：卡片编号步骤／任务行的勾选框（T-144，每步一个勾，同 .impk 多选列表的勾，不是切换控件）",
+   ".rlr": "内容：规则库目录当前打开的那一份（选中行高亮，同 .imr，不是切换控件；T-161）",
+   ".rlm": "内容：规则库页内搜索的命中高亮，.cur 是当前命中（不可点；T-161）",
+   "#mdk": "单个圆钮的按下态（视频「停靠顶部」）",
+   "#pxlv.round": "单个圆钮的按下态（实况）",
+   "#b88ocr": "单个圆钮的按下态（识别文字）",
+   ".lpctl": "单个圆钮的按下态（地图「在地图上选」）",
+   ".vllk": "单个按钮的按下态（录音锁定）",
+   ".pjbtn": "单个圆钮的按下态（项目看板开关）",
+   ".pmbar button": "编辑器工具条的加粗／斜体等按下态（一排各自独立的开关，不是互斥切换）",
+   ".pe-tool": "设计规范 §6 登记的例外：照片编辑器（全屏暗色）整套工具条自成一套，仿 Apple「照片」编辑器",
+   "#pe[data-wide=\"1\"] .pe-tool": "设计规范 §6 登记的例外：照片编辑器（全屏暗色）整套工具条自成一套，仿 Apple「照片」编辑器",
+   "#pe .pe-fx-filter": "设计规范 §6 登记的例外：照片编辑器（全屏暗色）整套工具条自成一套，仿 Apple「照片」编辑器",
+   ".pe-mode": "设计规范 §6 登记的例外：照片编辑器（全屏暗色）整套工具条自成一套，仿 Apple「照片」编辑器",
+   ".pe-chip": "设计规范 §6 登记的例外：照片编辑器（全屏暗色）整套工具条自成一套，仿 Apple「照片」编辑器",
+   ".pe-cmpb": "设计规范 §6 登记的例外：照片编辑器（全屏暗色）整套工具条自成一套，仿 Apple「照片」编辑器",
+   ".cbseg button": "T-148 清单 #1：看板列切换，待产品负责人定（标签栏 .tabs＋.pill 还是胶囊＋菜单）",
+   ".cbcs button": "素材库 ui.segment（页内分段切换）登记的遗留分段：窄屏看板的列切换（.glass.cap.cbseg，与 .cbseg button 同一件，T-148 清单 #1 定了之后一起改）",
+   ".fdnseg button": "素材库 ui.segment（页内分段切换）登记的遗留分段：收单页「待办／已办」跳转（.glass.cap.cbseg，同 .cbseg button，T-148 清单 #1 定了之后一起改）",
+   ".dqqm": "单个圆钮的按下态：待发引文卡（素材库 ui.quote-tray）里录音中的停止钮，一枚圆形图标按钮，不是一组切换",
+   ".pjseg button": "T-148 清单 #2：项目会话「聊天｜看板」切换，待产品负责人定（同 #1）",
+   ".poe-rating button": "PM 2026-11-25 按 T-148 清单 #7 定：照片批量编辑面板的星级格保留（内容控件：一排 不改／0–5 星），字段切换已换成胶囊＋菜单",
+   ".cbopt": "设计规范 §6 登记的例外：卡片窗口里带长说明的单选选项卡片 .cbopt 保留，不改菜单",
+   ".dgk button": "T-148 清单 #20：进度简报「今天｜24 小时」胶囊切换，待产品负责人定",
+   ".svbt .cbb": "Supervisor 消息里的回答按钮已选态（按钮一组各自是一个回答，选后标记）",
+   ".cblbm": "单个圆钮的按下态（卡片看图「并排」）",
+   ".cbbtns .cbb": "卡片确认按钮组里当前那枚（确认框式按钮行，不是切换）",
+   ".tbi i": "内容：看大图底部缩略条的当前格",
+   ".cbaw .cap": "PM 2026-11-25 按 T-148 清单 #3 定：是／否两枚标准文字胶囊，选中那枚同单个圆钮的按下（.pjbtn，主题色底）",
+   ".glass.cap.kit-segment button": "素材库样例（T-162）：Kit 条目 ui.segment 的活样例，素材库展示的就是这件零件本身，不是页面上的控件",
+   ".pbar button": "素材库样例（T-162）：Kit 条目里看大图底部工具条 .pbar 的活样例（收藏键按下态），和看大图里的同一件"
+  }
+ },
  "states": [
+  {
+   "name": "board-pm-reply-bar",
+   "profiles": [
+    "tag:light",
+    "tag:dark",
+    "phone-fz*",
+    "m582-fz*",
+    "duoin-fz*"
+   ],
+   "steps": [
+    {
+     "goto": "/"
+    },
+    {
+     "wait_for": "#cbB .cbc1"
+    },
+    {
+     "eval": "cbFlash({text:t('cf.pmr.flChat',{name:pjPmName()}),chat:1})"
+    },
+    {
+     "wait_for": ".cbF1 [data-cbchat]"
+    },
+    {
+     "eval": "clearTimeout(CB.ft); document.querySelectorAll('#cbB .cbkcs').forEach(e=>e.scrollTop=Math.min(64,(e.scrollHeight-e.clientHeight)/2))"
+    }
+   ],
+   "after": [
+    {
+     "eval": "cbFlash(null)"
+    }
+   ]
+  },
   {
    "name": "login",
    "login": false,
@@ -648,32 +1276,82 @@
    ]
   },
   {
-   "name": "board-ai-open",
+   "name": "pulse-sheet",
+   "why": "运行状况小窗（11-26 Duo 外屏右缘被糊）：在各尺寸看小窗止于内容区、右缘不渐隐",
    "profiles": [
     "tag:light",
-    "tag:dark"
+    "tag:dark",
+    "tag:native"
    ],
    "steps": [
     {
      "goto": "/"
     },
     {
-     "eval": "(function(){var b=document.querySelector('[data-aiu]');if(b&&b.getAttribute('aria-expanded')!=='true')b.click()})()"
+     "wait_for": ".cbpurow"
+    },
+    {
+     "click": ".cbpurow"
+    },
+    {
+     "wait_for": "#cbPuSb"
+    },
+    {
+     "sleep": 700
     }
    ]
   },
   {
-   "name": "board-ai-closed",
+   "name": "board-chat-min",
    "profiles": [
-    "tag:light",
-    "tag:dark"
+    "desk",
+    "desk1366",
+    "desk1430",
+    "desk-dark"
    ],
    "steps": [
     {
      "goto": "/"
     },
     {
-     "eval": "(function(){var b=document.querySelector('[data-aiu]');if(b&&b.getAttribute('aria-expanded')!=='false')b.click()})()"
+     "eval": "localStorage.setItem('nweb-cbsw','1')"
+    },
+    {
+     "goto": "/"
+    },
+    {
+     "click": "#cbcb",
+     "if_visible": "#cbcb"
+    },
+    {
+     "sleep": 1200
+    }
+   ]
+  },
+  {
+   "name": "board-chat-max",
+   "profiles": [
+    "desk",
+    "desk1366",
+    "desk1430",
+    "desk-dark"
+   ],
+   "steps": [
+    {
+     "goto": "/"
+    },
+    {
+     "eval": "localStorage.setItem('nweb-cbsw','9999')"
+    },
+    {
+     "goto": "/"
+    },
+    {
+     "click": "#cbcb",
+     "if_visible": "#cbcb"
+    },
+    {
+     "sleep": 1200
     }
    ]
   },
@@ -686,13 +1364,13 @@
    ],
    "steps": [
     {
-     "goto": "/"
+     "goto": "/?cbpage=digest"
     },
     {
      "sleep": 900
     },
     {
-     "eval": "window.__dg=function(o){o=o||{};var I=function(id,tk,kind,text,card){return{id:id,ticket:tk,kind:kind,text:text,cardId:card,at:new Date().toISOString()}};\nvar G=function(a){return Object.assign({done:[],advanced:[],started:[],waiting:[],soon:[]},a)};\nvar P=o.empty?[{key:'nweb',label:'NWEB',empty:true,groups:G({})},{key:'developer',label:'Developer',empty:true,groups:G({})},{key:'alpha',label:'Alpha',empty:true,groups:G({})},{key:'beta',label:'Beta',empty:true,groups:G({})},{key:'gamma',label:'Gamma team',empty:true,groups:G({})}]:\n[{key:'nweb',label:'NWEB',empty:false,groups:G({done:[I('done:T-081','T-081','done','进度简报卡：这一条的标题故意写得很长很长很长很长很长很长很长很长很长很长很长很长很长很长，用来检查省略号不会撑出卡片'),I('done:T-082','T-082','done','short one')],advanced:[I('advanced:T-083','T-083','advanced','Overflow check: build -> review')],started:[I('started:T-084','T-084','started','Started: new ticket')]})},\n{key:'developer',label:'Developer',empty:false,groups:G({waiting:[I('waiting:T-092:C-014','T-092','waiting','进度简报卡：这一条的标题故意写得很长很长很长很长很长很长很长很长很长很长很长很长很长很长，用来检查省略号不会撑出卡片','C-014'),I('waiting:T-091:L2','T-091','waiting','Stuck: waiting for backend field')],soon:[I('soon:T-090:L1','T-090','soon','In review')]})},\n{key:'alpha',label:'Alpha',empty:true,groups:G({})},{key:'beta',label:'Beta',empty:true,groups:G({})},\n{key:'gamma',label:'Gamma team with a very long project label that must not overflow the card at all',empty:false,groups:G({done:[I('done:T-070','T-070','done','AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA')]})}];\nvar d={id:'vc-'+(o.empty?'e':o.prose?'p':'n'),from:new Date(Date.now()-5.3*36e5).toISOString(),to:new Date().toISOString(),range:'since',factsRev:1,projects:P,totals:o.empty?{done:0,advanced:0,started:0,waiting:0,soon:0,linesDoing:0}:{done:3,advanced:1,started:1,waiting:2,soon:1,linesDoing:4},prose:null};\nif(o.prose)d.prose={summary:'今天做完了两件事，还有两张卡等你看一眼；其余项目没有动静。这一段故意写得比较长，用来检查总述在窄屏上会正常换行而不会撑出卡片。',items:{'done:T-082':'Prose line replaces the fact text'},model:'x',at:d.to};\nDG.d=d;DG.dr='since';DG.off=!!o.off;DG.nav=o.nav||null;DG.view=o.view?d:null;DG.sent[d.id]=1;DG.open=o.open!==false;clearTimeout(DG.tm);dgPaint();return d};"
+     "eval": "window.__dg=function(o){o=o||{};var now=Date.parse('2026-01-15T12:00:00Z');var I=function(id,tk,kind,text,card){return{id:id,ticket:tk,kind:kind,text:text,cardId:card,at:new Date(now).toISOString()}};\nvar G=function(a){return Object.assign({done:[],advanced:[],started:[],waiting:[],soon:[]},a)};\nvar P=o.empty?[{key:'nweb',label:'NWEB',empty:true,groups:G({})},{key:'developer',label:'Developer',empty:true,groups:G({})},{key:'tydd',label:'TYDD',empty:true,groups:G({})},{key:'mini',label:'MINI',empty:true,groups:G({})},{key:'hermes',label:'Hermes team',empty:true,groups:G({})}]:\n[{key:'nweb',label:'NWEB',empty:false,groups:G({done:[I('done:T-081','T-081','done','进度简报卡：这一条的标题故意写得很长很长很长很长很长很长很长很长很长很长很长很长很长很长，用来检查省略号不会撑出卡片'),I('done:T-082','T-082','done','short one')],advanced:[I('advanced:T-083','T-083','advanced','Overflow check: build -> review')],started:[I('started:T-084','T-084','started','Started: new ticket')]})},\n{key:'developer',label:'Developer',empty:false,groups:G({waiting:[I('waiting:T-092:C-014','T-092','waiting','进度简报卡：这一条的标题故意写得很长很长很长很长很长很长很长很长很长很长很长很长很长很长，用来检查省略号不会撑出卡片','C-014'),I('waiting:T-091:L2','T-091','waiting','Stuck: waiting for backend field')],soon:[I('soon:T-090:L1','T-090','soon','In review')]})},\n{key:'tydd',label:'TYDD',empty:true,groups:G({})},{key:'mini',label:'MINI',empty:true,groups:G({})},\n{key:'hermes',label:'Hermes team with a very long project label that must not overflow the card at all',empty:false,groups:G({done:[I('done:T-070','T-070','done','AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA')]})}];\nvar d={id:'vc-'+(o.empty?'e':o.prose?'p':'n'),from:new Date(now-5.3*36e5).toISOString(),to:new Date(now).toISOString(),range:'since',factsRev:1,projects:P,totals:o.empty?{done:0,advanced:0,started:0,waiting:0,soon:0,linesDoing:0}:{done:3,advanced:1,started:1,waiting:2,soon:1,linesDoing:4},prose:null};\nif(o.prose)d.prose={summary:'今天做完了两件事，还有两张卡等你看一眼；其余项目没有动静。这一段故意写得比较长，用来检查总述在窄屏上会正常换行而不会撑出卡片。',items:{'done:T-082':'Prose line replaces the fact text'},model:'x',at:d.to};\nDG.d=d;DG.dr='since';DG.off=!!o.off;DG.nav=o.nav||null;DG.view=o.view?d:null;DG.sent[d.id]=1;DG.open=o.open!==false;clearTimeout(DG.tm);dgPaint();return d};"
     },
     {
      "eval": "__dg({\"prose\": true})"
@@ -711,16 +1389,47 @@
    ],
    "steps": [
     {
+     "goto": "/?cbpage=digest"
+    },
+    {
+     "sleep": 900
+    },
+    {
+     "eval": "window.__dg=function(o){o=o||{};var now=Date.parse('2026-01-15T12:00:00Z');var I=function(id,tk,kind,text,card){return{id:id,ticket:tk,kind:kind,text:text,cardId:card,at:new Date(now).toISOString()}};\nvar G=function(a){return Object.assign({done:[],advanced:[],started:[],waiting:[],soon:[]},a)};\nvar P=o.empty?[{key:'nweb',label:'NWEB',empty:true,groups:G({})},{key:'developer',label:'Developer',empty:true,groups:G({})},{key:'tydd',label:'TYDD',empty:true,groups:G({})},{key:'mini',label:'MINI',empty:true,groups:G({})},{key:'hermes',label:'Hermes team',empty:true,groups:G({})}]:\n[{key:'nweb',label:'NWEB',empty:false,groups:G({done:[I('done:T-081','T-081','done','进度简报卡：这一条的标题故意写得很长很长很长很长很长很长很长很长很长很长很长很长很长很长，用来检查省略号不会撑出卡片'),I('done:T-082','T-082','done','short one')],advanced:[I('advanced:T-083','T-083','advanced','Overflow check: build -> review')],started:[I('started:T-084','T-084','started','Started: new ticket')]})},\n{key:'developer',label:'Developer',empty:false,groups:G({waiting:[I('waiting:T-092:C-014','T-092','waiting','进度简报卡：这一条的标题故意写得很长很长很长很长很长很长很长很长很长很长很长很长很长很长，用来检查省略号不会撑出卡片','C-014'),I('waiting:T-091:L2','T-091','waiting','Stuck: waiting for backend field')],soon:[I('soon:T-090:L1','T-090','soon','In review')]})},\n{key:'tydd',label:'TYDD',empty:true,groups:G({})},{key:'mini',label:'MINI',empty:true,groups:G({})},\n{key:'hermes',label:'Hermes team with a very long project label that must not overflow the card at all',empty:false,groups:G({done:[I('done:T-070','T-070','done','AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA')]})}];\nvar d={id:'vc-'+(o.empty?'e':o.prose?'p':'n'),from:new Date(now-5.3*36e5).toISOString(),to:new Date(now).toISOString(),range:'since',factsRev:1,projects:P,totals:o.empty?{done:0,advanced:0,started:0,waiting:0,soon:0,linesDoing:0}:{done:3,advanced:1,started:1,waiting:2,soon:1,linesDoing:4},prose:null};\nif(o.prose)d.prose={summary:'今天做完了两件事，还有两张卡等你看一眼；其余项目没有动静。这一段故意写得比较长，用来检查总述在窄屏上会正常换行而不会撑出卡片。',items:{'done:T-082':'Prose line replaces the fact text'},model:'x',at:d.to};\nDG.d=d;DG.dr='since';DG.off=!!o.off;DG.nav=o.nav||null;DG.view=o.view?d:null;DG.sent[d.id]=1;DG.open=o.open!==false;clearTimeout(DG.tm);dgPaint();return d};"
+    },
+    {
+     "eval": "__dg({})"
+    },
+    {
+     "sleep": 700
+    }
+   ]
+  },
+  {
+   "name": "board-digest-judgments",
+   "profiles": [
+    "tag:light",
+    "tag:dark",
+    "tag:fz"
+   ],
+   "steps": [
+    {
      "goto": "/"
     },
     {
      "sleep": 900
     },
     {
-     "eval": "window.__dg=function(o){o=o||{};var I=function(id,tk,kind,text,card){return{id:id,ticket:tk,kind:kind,text:text,cardId:card,at:new Date().toISOString()}};\nvar G=function(a){return Object.assign({done:[],advanced:[],started:[],waiting:[],soon:[]},a)};\nvar P=o.empty?[{key:'nweb',label:'NWEB',empty:true,groups:G({})},{key:'developer',label:'Developer',empty:true,groups:G({})},{key:'alpha',label:'Alpha',empty:true,groups:G({})},{key:'beta',label:'Beta',empty:true,groups:G({})},{key:'gamma',label:'Gamma team',empty:true,groups:G({})}]:\n[{key:'nweb',label:'NWEB',empty:false,groups:G({done:[I('done:T-081','T-081','done','进度简报卡：这一条的标题故意写得很长很长很长很长很长很长很长很长很长很长很长很长很长很长，用来检查省略号不会撑出卡片'),I('done:T-082','T-082','done','short one')],advanced:[I('advanced:T-083','T-083','advanced','Overflow check: build -> review')],started:[I('started:T-084','T-084','started','Started: new ticket')]})},\n{key:'developer',label:'Developer',empty:false,groups:G({waiting:[I('waiting:T-092:C-014','T-092','waiting','进度简报卡：这一条的标题故意写得很长很长很长很长很长很长很长很长很长很长很长很长很长很长，用来检查省略号不会撑出卡片','C-014'),I('waiting:T-091:L2','T-091','waiting','Stuck: waiting for backend field')],soon:[I('soon:T-090:L1','T-090','soon','In review')]})},\n{key:'alpha',label:'Alpha',empty:true,groups:G({})},{key:'beta',label:'Beta',empty:true,groups:G({})},\n{key:'gamma',label:'Gamma team with a very long project label that must not overflow the card at all',empty:false,groups:G({done:[I('done:T-070','T-070','done','AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA')]})}];\nvar d={id:'vc-'+(o.empty?'e':o.prose?'p':'n'),from:new Date(Date.now()-5.3*36e5).toISOString(),to:new Date().toISOString(),range:'since',factsRev:1,projects:P,totals:o.empty?{done:0,advanced:0,started:0,waiting:0,soon:0,linesDoing:0}:{done:3,advanced:1,started:1,waiting:2,soon:1,linesDoing:4},prose:null};\nif(o.prose)d.prose={summary:'今天做完了两件事，还有两张卡等你看一眼；其余项目没有动静。这一段故意写得比较长，用来检查总述在窄屏上会正常换行而不会撑出卡片。',items:{'done:T-082':'Prose line replaces the fact text'},model:'x',at:d.to};\nDG.d=d;DG.dr='since';DG.off=!!o.off;DG.nav=o.nav||null;DG.view=o.view?d:null;DG.sent[d.id]=1;DG.open=o.open!==false;clearTimeout(DG.tm);dgPaint();return d};"
+     "eval": "window.__dg=function(o){o=o||{};var now=Date.parse('2026-01-15T12:00:00Z');var I=function(id,tk,kind,text,card){return{id:id,ticket:tk,kind:kind,text:text,cardId:card,at:new Date(now).toISOString()}};\nvar G=function(a){return Object.assign({done:[],advanced:[],started:[],waiting:[],soon:[]},a)};\nvar P=o.empty?[{key:'nweb',label:'NWEB',empty:true,groups:G({})},{key:'developer',label:'Developer',empty:true,groups:G({})},{key:'tydd',label:'TYDD',empty:true,groups:G({})},{key:'mini',label:'MINI',empty:true,groups:G({})},{key:'hermes',label:'Hermes team',empty:true,groups:G({})}]:\n[{key:'nweb',label:'NWEB',empty:false,groups:G({done:[I('done:T-081','T-081','done','进度简报卡：这一条的标题故意写得很长很长很长很长很长很长很长很长很长很长很长很长很长很长，用来检查省略号不会撑出卡片'),I('done:T-082','T-082','done','short one')],advanced:[I('advanced:T-083','T-083','advanced','Overflow check: build -> review')],started:[I('started:T-084','T-084','started','Started: new ticket')]})},\n{key:'developer',label:'Developer',empty:false,groups:G({waiting:[I('waiting:T-092:C-014','T-092','waiting','进度简报卡：这一条的标题故意写得很长很长很长很长很长很长很长很长很长很长很长很长很长很长，用来检查省略号不会撑出卡片','C-014'),I('waiting:T-091:L2','T-091','waiting','Stuck: waiting for backend field')],soon:[I('soon:T-090:L1','T-090','soon','In review')]})},\n{key:'tydd',label:'TYDD',empty:true,groups:G({})},{key:'mini',label:'MINI',empty:true,groups:G({})},\n{key:'hermes',label:'Hermes team with a very long project label that must not overflow the card at all',empty:false,groups:G({done:[I('done:T-070','T-070','done','AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA')]})}];\nvar d={id:'vc-'+(o.empty?'e':o.prose?'p':'n'),from:new Date(now-5.3*36e5).toISOString(),to:new Date(now).toISOString(),range:'since',factsRev:1,projects:P,totals:o.empty?{done:0,advanced:0,started:0,waiting:0,soon:0,linesDoing:0}:{done:3,advanced:1,started:1,waiting:2,soon:1,linesDoing:4},prose:null};\nif(o.prose)d.prose={summary:'今天做完了两件事，还有两张卡等你看一眼；其余项目没有动静。这一段故意写得比较长，用来检查总述在窄屏上会正常换行而不会撑出卡片。',items:{'done:T-082':'Prose line replaces the fact text'},model:'x',at:d.to};\nDG.d=d;DG.dr='since';DG.off=!!o.off;DG.nav=o.nav||null;DG.view=o.view?d:null;DG.sent[d.id]=1;DG.open=o.open!==false;clearTimeout(DG.tm);dgPaint();return d};"
     },
     {
-     "eval": "__dg({})"
+     "eval": "var J=function(i,o,a,tk,x){return{msgUid:'vcj'+i,kind:'judgment',options:o,topic:'x',ticket:tk,at:new Date().toISOString(),answer:a?{optionKey:a,optionLabel:'',at:new Date().toISOString()}:null,text:'**团队做的判断**\\n'+x}};var d=__dg({});delete SV.d.vcj1;delete SV.d.vcj2;delete SV.d.vcj3;d.judgments=[J(1,[{key:'a',label:'照旧严格审查，别放宽'},{key:'b',label:'不必这么严，直接放行'},{key:'c',label:'先放着，明天再看一眼'},{key:'d',label:'全部暂停，等我回来再说'}],null,'T-077','T-077 拖动兜底被打回 1 次：兜底只在松手后生效，拖动中仍会闪，这一句故意写得很长很长很长很长很长很长很长很长很长很长，用来检查两行省略号不会撑出卡片。'),J(2,[{key:'k',label:'可以，就这样'},{key:'n',label:'不要，保留改写'}],'k','T-089','T-089 静音按钮放行：按钮 44pt、读屏名齐，审查通过，已进测试通道。'),J(3,[{key:'k',label:'照旧'},{key:'n',label:'放宽一档'}],null,'','简报文字层失败时回退事实清单，不让大白话改写丢事实。')];d.judgments[1].answer.optionLabel='可以，就这样';DG.d=d;dgPaint();"
+    },
+    {
+     "sleep": 300
+    },
+    {
+     "eval": "(function(){var b=document.getElementById('dgb'),j=document.querySelector('#dgc .dgj');if(b&&j){b.scrollTop+=j.getBoundingClientRect().top-b.getBoundingClientRect().top;DG.sy=b.scrollTop;dgFade(b)}})()"
     },
     {
      "sleep": 700
@@ -735,13 +1444,13 @@
    ],
    "steps": [
     {
-     "goto": "/"
+     "goto": "/?cbpage=digest"
     },
     {
      "sleep": 900
     },
     {
-     "eval": "window.__dg=function(o){o=o||{};var I=function(id,tk,kind,text,card){return{id:id,ticket:tk,kind:kind,text:text,cardId:card,at:new Date().toISOString()}};\nvar G=function(a){return Object.assign({done:[],advanced:[],started:[],waiting:[],soon:[]},a)};\nvar P=o.empty?[{key:'nweb',label:'NWEB',empty:true,groups:G({})},{key:'developer',label:'Developer',empty:true,groups:G({})},{key:'alpha',label:'Alpha',empty:true,groups:G({})},{key:'beta',label:'Beta',empty:true,groups:G({})},{key:'gamma',label:'Gamma team',empty:true,groups:G({})}]:\n[{key:'nweb',label:'NWEB',empty:false,groups:G({done:[I('done:T-081','T-081','done','进度简报卡：这一条的标题故意写得很长很长很长很长很长很长很长很长很长很长很长很长很长很长，用来检查省略号不会撑出卡片'),I('done:T-082','T-082','done','short one')],advanced:[I('advanced:T-083','T-083','advanced','Overflow check: build -> review')],started:[I('started:T-084','T-084','started','Started: new ticket')]})},\n{key:'developer',label:'Developer',empty:false,groups:G({waiting:[I('waiting:T-092:C-014','T-092','waiting','进度简报卡：这一条的标题故意写得很长很长很长很长很长很长很长很长很长很长很长很长很长很长，用来检查省略号不会撑出卡片','C-014'),I('waiting:T-091:L2','T-091','waiting','Stuck: waiting for backend field')],soon:[I('soon:T-090:L1','T-090','soon','In review')]})},\n{key:'alpha',label:'Alpha',empty:true,groups:G({})},{key:'beta',label:'Beta',empty:true,groups:G({})},\n{key:'gamma',label:'Gamma team with a very long project label that must not overflow the card at all',empty:false,groups:G({done:[I('done:T-070','T-070','done','AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA')]})}];\nvar d={id:'vc-'+(o.empty?'e':o.prose?'p':'n'),from:new Date(Date.now()-5.3*36e5).toISOString(),to:new Date().toISOString(),range:'since',factsRev:1,projects:P,totals:o.empty?{done:0,advanced:0,started:0,waiting:0,soon:0,linesDoing:0}:{done:3,advanced:1,started:1,waiting:2,soon:1,linesDoing:4},prose:null};\nif(o.prose)d.prose={summary:'今天做完了两件事，还有两张卡等你看一眼；其余项目没有动静。这一段故意写得比较长，用来检查总述在窄屏上会正常换行而不会撑出卡片。',items:{'done:T-082':'Prose line replaces the fact text'},model:'x',at:d.to};\nDG.d=d;DG.dr='since';DG.off=!!o.off;DG.nav=o.nav||null;DG.view=o.view?d:null;DG.sent[d.id]=1;DG.open=o.open!==false;clearTimeout(DG.tm);dgPaint();return d};"
+     "eval": "window.__dg=function(o){o=o||{};var now=Date.parse('2026-01-15T12:00:00Z');var I=function(id,tk,kind,text,card){return{id:id,ticket:tk,kind:kind,text:text,cardId:card,at:new Date(now).toISOString()}};\nvar G=function(a){return Object.assign({done:[],advanced:[],started:[],waiting:[],soon:[]},a)};\nvar P=o.empty?[{key:'nweb',label:'NWEB',empty:true,groups:G({})},{key:'developer',label:'Developer',empty:true,groups:G({})},{key:'tydd',label:'TYDD',empty:true,groups:G({})},{key:'mini',label:'MINI',empty:true,groups:G({})},{key:'hermes',label:'Hermes team',empty:true,groups:G({})}]:\n[{key:'nweb',label:'NWEB',empty:false,groups:G({done:[I('done:T-081','T-081','done','进度简报卡：这一条的标题故意写得很长很长很长很长很长很长很长很长很长很长很长很长很长很长，用来检查省略号不会撑出卡片'),I('done:T-082','T-082','done','short one')],advanced:[I('advanced:T-083','T-083','advanced','Overflow check: build -> review')],started:[I('started:T-084','T-084','started','Started: new ticket')]})},\n{key:'developer',label:'Developer',empty:false,groups:G({waiting:[I('waiting:T-092:C-014','T-092','waiting','进度简报卡：这一条的标题故意写得很长很长很长很长很长很长很长很长很长很长很长很长很长很长，用来检查省略号不会撑出卡片','C-014'),I('waiting:T-091:L2','T-091','waiting','Stuck: waiting for backend field')],soon:[I('soon:T-090:L1','T-090','soon','In review')]})},\n{key:'tydd',label:'TYDD',empty:true,groups:G({})},{key:'mini',label:'MINI',empty:true,groups:G({})},\n{key:'hermes',label:'Hermes team with a very long project label that must not overflow the card at all',empty:false,groups:G({done:[I('done:T-070','T-070','done','AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA')]})}];\nvar d={id:'vc-'+(o.empty?'e':o.prose?'p':'n'),from:new Date(now-5.3*36e5).toISOString(),to:new Date(now).toISOString(),range:'since',factsRev:1,projects:P,totals:o.empty?{done:0,advanced:0,started:0,waiting:0,soon:0,linesDoing:0}:{done:3,advanced:1,started:1,waiting:2,soon:1,linesDoing:4},prose:null};\nif(o.prose)d.prose={summary:'今天做完了两件事，还有两张卡等你看一眼；其余项目没有动静。这一段故意写得比较长，用来检查总述在窄屏上会正常换行而不会撑出卡片。',items:{'done:T-082':'Prose line replaces the fact text'},model:'x',at:d.to};\nDG.d=d;DG.dr='since';DG.off=!!o.off;DG.nav=o.nav||null;DG.view=o.view?d:null;DG.sent[d.id]=1;DG.open=o.open!==false;clearTimeout(DG.tm);dgPaint();return d};"
     },
     {
      "eval": "__dg({\"open\": false})"
@@ -759,13 +1468,13 @@
    ],
    "steps": [
     {
-     "goto": "/"
+     "goto": "/?cbpage=digest"
     },
     {
      "sleep": 900
     },
     {
-     "eval": "window.__dg=function(o){o=o||{};var I=function(id,tk,kind,text,card){return{id:id,ticket:tk,kind:kind,text:text,cardId:card,at:new Date().toISOString()}};\nvar G=function(a){return Object.assign({done:[],advanced:[],started:[],waiting:[],soon:[]},a)};\nvar P=o.empty?[{key:'nweb',label:'NWEB',empty:true,groups:G({})},{key:'developer',label:'Developer',empty:true,groups:G({})},{key:'alpha',label:'Alpha',empty:true,groups:G({})},{key:'beta',label:'Beta',empty:true,groups:G({})},{key:'gamma',label:'Gamma team',empty:true,groups:G({})}]:\n[{key:'nweb',label:'NWEB',empty:false,groups:G({done:[I('done:T-081','T-081','done','进度简报卡：这一条的标题故意写得很长很长很长很长很长很长很长很长很长很长很长很长很长很长，用来检查省略号不会撑出卡片'),I('done:T-082','T-082','done','short one')],advanced:[I('advanced:T-083','T-083','advanced','Overflow check: build -> review')],started:[I('started:T-084','T-084','started','Started: new ticket')]})},\n{key:'developer',label:'Developer',empty:false,groups:G({waiting:[I('waiting:T-092:C-014','T-092','waiting','进度简报卡：这一条的标题故意写得很长很长很长很长很长很长很长很长很长很长很长很长很长很长，用来检查省略号不会撑出卡片','C-014'),I('waiting:T-091:L2','T-091','waiting','Stuck: waiting for backend field')],soon:[I('soon:T-090:L1','T-090','soon','In review')]})},\n{key:'alpha',label:'Alpha',empty:true,groups:G({})},{key:'beta',label:'Beta',empty:true,groups:G({})},\n{key:'gamma',label:'Gamma team with a very long project label that must not overflow the card at all',empty:false,groups:G({done:[I('done:T-070','T-070','done','AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA')]})}];\nvar d={id:'vc-'+(o.empty?'e':o.prose?'p':'n'),from:new Date(Date.now()-5.3*36e5).toISOString(),to:new Date().toISOString(),range:'since',factsRev:1,projects:P,totals:o.empty?{done:0,advanced:0,started:0,waiting:0,soon:0,linesDoing:0}:{done:3,advanced:1,started:1,waiting:2,soon:1,linesDoing:4},prose:null};\nif(o.prose)d.prose={summary:'今天做完了两件事，还有两张卡等你看一眼；其余项目没有动静。这一段故意写得比较长，用来检查总述在窄屏上会正常换行而不会撑出卡片。',items:{'done:T-082':'Prose line replaces the fact text'},model:'x',at:d.to};\nDG.d=d;DG.dr='since';DG.off=!!o.off;DG.nav=o.nav||null;DG.view=o.view?d:null;DG.sent[d.id]=1;DG.open=o.open!==false;clearTimeout(DG.tm);dgPaint();return d};"
+     "eval": "window.__dg=function(o){o=o||{};var now=Date.parse('2026-01-15T12:00:00Z');var I=function(id,tk,kind,text,card){return{id:id,ticket:tk,kind:kind,text:text,cardId:card,at:new Date(now).toISOString()}};\nvar G=function(a){return Object.assign({done:[],advanced:[],started:[],waiting:[],soon:[]},a)};\nvar P=o.empty?[{key:'nweb',label:'NWEB',empty:true,groups:G({})},{key:'developer',label:'Developer',empty:true,groups:G({})},{key:'tydd',label:'TYDD',empty:true,groups:G({})},{key:'mini',label:'MINI',empty:true,groups:G({})},{key:'hermes',label:'Hermes team',empty:true,groups:G({})}]:\n[{key:'nweb',label:'NWEB',empty:false,groups:G({done:[I('done:T-081','T-081','done','进度简报卡：这一条的标题故意写得很长很长很长很长很长很长很长很长很长很长很长很长很长很长，用来检查省略号不会撑出卡片'),I('done:T-082','T-082','done','short one')],advanced:[I('advanced:T-083','T-083','advanced','Overflow check: build -> review')],started:[I('started:T-084','T-084','started','Started: new ticket')]})},\n{key:'developer',label:'Developer',empty:false,groups:G({waiting:[I('waiting:T-092:C-014','T-092','waiting','进度简报卡：这一条的标题故意写得很长很长很长很长很长很长很长很长很长很长很长很长很长很长，用来检查省略号不会撑出卡片','C-014'),I('waiting:T-091:L2','T-091','waiting','Stuck: waiting for backend field')],soon:[I('soon:T-090:L1','T-090','soon','In review')]})},\n{key:'tydd',label:'TYDD',empty:true,groups:G({})},{key:'mini',label:'MINI',empty:true,groups:G({})},\n{key:'hermes',label:'Hermes team with a very long project label that must not overflow the card at all',empty:false,groups:G({done:[I('done:T-070','T-070','done','AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA')]})}];\nvar d={id:'vc-'+(o.empty?'e':o.prose?'p':'n'),from:new Date(now-5.3*36e5).toISOString(),to:new Date(now).toISOString(),range:'since',factsRev:1,projects:P,totals:o.empty?{done:0,advanced:0,started:0,waiting:0,soon:0,linesDoing:0}:{done:3,advanced:1,started:1,waiting:2,soon:1,linesDoing:4},prose:null};\nif(o.prose)d.prose={summary:'今天做完了两件事，还有两张卡等你看一眼；其余项目没有动静。这一段故意写得比较长，用来检查总述在窄屏上会正常换行而不会撑出卡片。',items:{'done:T-082':'Prose line replaces the fact text'},model:'x',at:d.to};\nDG.d=d;DG.dr='since';DG.off=!!o.off;DG.nav=o.nav||null;DG.view=o.view?d:null;DG.sent[d.id]=1;DG.open=o.open!==false;clearTimeout(DG.tm);dgPaint();return d};"
     },
     {
      "eval": "__dg({\"empty\": true})"
@@ -783,13 +1492,13 @@
    ],
    "steps": [
     {
-     "goto": "/"
+     "goto": "/?cbpage=digest"
     },
     {
      "sleep": 900
     },
     {
-     "eval": "window.__dg=function(o){o=o||{};var I=function(id,tk,kind,text,card){return{id:id,ticket:tk,kind:kind,text:text,cardId:card,at:new Date().toISOString()}};\nvar G=function(a){return Object.assign({done:[],advanced:[],started:[],waiting:[],soon:[]},a)};\nvar P=o.empty?[{key:'nweb',label:'NWEB',empty:true,groups:G({})},{key:'developer',label:'Developer',empty:true,groups:G({})},{key:'alpha',label:'Alpha',empty:true,groups:G({})},{key:'beta',label:'Beta',empty:true,groups:G({})},{key:'gamma',label:'Gamma team',empty:true,groups:G({})}]:\n[{key:'nweb',label:'NWEB',empty:false,groups:G({done:[I('done:T-081','T-081','done','进度简报卡：这一条的标题故意写得很长很长很长很长很长很长很长很长很长很长很长很长很长很长，用来检查省略号不会撑出卡片'),I('done:T-082','T-082','done','short one')],advanced:[I('advanced:T-083','T-083','advanced','Overflow check: build -> review')],started:[I('started:T-084','T-084','started','Started: new ticket')]})},\n{key:'developer',label:'Developer',empty:false,groups:G({waiting:[I('waiting:T-092:C-014','T-092','waiting','进度简报卡：这一条的标题故意写得很长很长很长很长很长很长很长很长很长很长很长很长很长很长，用来检查省略号不会撑出卡片','C-014'),I('waiting:T-091:L2','T-091','waiting','Stuck: waiting for backend field')],soon:[I('soon:T-090:L1','T-090','soon','In review')]})},\n{key:'alpha',label:'Alpha',empty:true,groups:G({})},{key:'beta',label:'Beta',empty:true,groups:G({})},\n{key:'gamma',label:'Gamma team with a very long project label that must not overflow the card at all',empty:false,groups:G({done:[I('done:T-070','T-070','done','AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA')]})}];\nvar d={id:'vc-'+(o.empty?'e':o.prose?'p':'n'),from:new Date(Date.now()-5.3*36e5).toISOString(),to:new Date().toISOString(),range:'since',factsRev:1,projects:P,totals:o.empty?{done:0,advanced:0,started:0,waiting:0,soon:0,linesDoing:0}:{done:3,advanced:1,started:1,waiting:2,soon:1,linesDoing:4},prose:null};\nif(o.prose)d.prose={summary:'今天做完了两件事，还有两张卡等你看一眼；其余项目没有动静。这一段故意写得比较长，用来检查总述在窄屏上会正常换行而不会撑出卡片。',items:{'done:T-082':'Prose line replaces the fact text'},model:'x',at:d.to};\nDG.d=d;DG.dr='since';DG.off=!!o.off;DG.nav=o.nav||null;DG.view=o.view?d:null;DG.sent[d.id]=1;DG.open=o.open!==false;clearTimeout(DG.tm);dgPaint();return d};"
+     "eval": "window.__dg=function(o){o=o||{};var now=Date.parse('2026-01-15T12:00:00Z');var I=function(id,tk,kind,text,card){return{id:id,ticket:tk,kind:kind,text:text,cardId:card,at:new Date(now).toISOString()}};\nvar G=function(a){return Object.assign({done:[],advanced:[],started:[],waiting:[],soon:[]},a)};\nvar P=o.empty?[{key:'nweb',label:'NWEB',empty:true,groups:G({})},{key:'developer',label:'Developer',empty:true,groups:G({})},{key:'tydd',label:'TYDD',empty:true,groups:G({})},{key:'mini',label:'MINI',empty:true,groups:G({})},{key:'hermes',label:'Hermes team',empty:true,groups:G({})}]:\n[{key:'nweb',label:'NWEB',empty:false,groups:G({done:[I('done:T-081','T-081','done','进度简报卡：这一条的标题故意写得很长很长很长很长很长很长很长很长很长很长很长很长很长很长，用来检查省略号不会撑出卡片'),I('done:T-082','T-082','done','short one')],advanced:[I('advanced:T-083','T-083','advanced','Overflow check: build -> review')],started:[I('started:T-084','T-084','started','Started: new ticket')]})},\n{key:'developer',label:'Developer',empty:false,groups:G({waiting:[I('waiting:T-092:C-014','T-092','waiting','进度简报卡：这一条的标题故意写得很长很长很长很长很长很长很长很长很长很长很长很长很长很长，用来检查省略号不会撑出卡片','C-014'),I('waiting:T-091:L2','T-091','waiting','Stuck: waiting for backend field')],soon:[I('soon:T-090:L1','T-090','soon','In review')]})},\n{key:'tydd',label:'TYDD',empty:true,groups:G({})},{key:'mini',label:'MINI',empty:true,groups:G({})},\n{key:'hermes',label:'Hermes team with a very long project label that must not overflow the card at all',empty:false,groups:G({done:[I('done:T-070','T-070','done','AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA')]})}];\nvar d={id:'vc-'+(o.empty?'e':o.prose?'p':'n'),from:new Date(now-5.3*36e5).toISOString(),to:new Date(now).toISOString(),range:'since',factsRev:1,projects:P,totals:o.empty?{done:0,advanced:0,started:0,waiting:0,soon:0,linesDoing:0}:{done:3,advanced:1,started:1,waiting:2,soon:1,linesDoing:4},prose:null};\nif(o.prose)d.prose={summary:'今天做完了两件事，还有两张卡等你看一眼；其余项目没有动静。这一段故意写得比较长，用来检查总述在窄屏上会正常换行而不会撑出卡片。',items:{'done:T-082':'Prose line replaces the fact text'},model:'x',at:d.to};\nDG.d=d;DG.dr='since';DG.off=!!o.off;DG.nav=o.nav||null;DG.view=o.view?d:null;DG.sent[d.id]=1;DG.open=o.open!==false;clearTimeout(DG.tm);dgPaint();return d};"
     },
     {
      "eval": "__dg({\"nav\": {\"days\": [\"2026-11-22\", \"2026-11-21\", \"2026-11-20\"], \"day\": null, \"items\": null}})"
@@ -807,13 +1516,13 @@
    ],
    "steps": [
     {
-     "goto": "/"
+     "goto": "/?cbpage=digest"
     },
     {
      "sleep": 900
     },
     {
-     "eval": "window.__dg=function(o){o=o||{};var I=function(id,tk,kind,text,card){return{id:id,ticket:tk,kind:kind,text:text,cardId:card,at:new Date().toISOString()}};\nvar G=function(a){return Object.assign({done:[],advanced:[],started:[],waiting:[],soon:[]},a)};\nvar P=o.empty?[{key:'nweb',label:'NWEB',empty:true,groups:G({})},{key:'developer',label:'Developer',empty:true,groups:G({})},{key:'alpha',label:'Alpha',empty:true,groups:G({})},{key:'beta',label:'Beta',empty:true,groups:G({})},{key:'gamma',label:'Gamma team',empty:true,groups:G({})}]:\n[{key:'nweb',label:'NWEB',empty:false,groups:G({done:[I('done:T-081','T-081','done','进度简报卡：这一条的标题故意写得很长很长很长很长很长很长很长很长很长很长很长很长很长很长，用来检查省略号不会撑出卡片'),I('done:T-082','T-082','done','short one')],advanced:[I('advanced:T-083','T-083','advanced','Overflow check: build -> review')],started:[I('started:T-084','T-084','started','Started: new ticket')]})},\n{key:'developer',label:'Developer',empty:false,groups:G({waiting:[I('waiting:T-092:C-014','T-092','waiting','进度简报卡：这一条的标题故意写得很长很长很长很长很长很长很长很长很长很长很长很长很长很长，用来检查省略号不会撑出卡片','C-014'),I('waiting:T-091:L2','T-091','waiting','Stuck: waiting for backend field')],soon:[I('soon:T-090:L1','T-090','soon','In review')]})},\n{key:'alpha',label:'Alpha',empty:true,groups:G({})},{key:'beta',label:'Beta',empty:true,groups:G({})},\n{key:'gamma',label:'Gamma team with a very long project label that must not overflow the card at all',empty:false,groups:G({done:[I('done:T-070','T-070','done','AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA')]})}];\nvar d={id:'vc-'+(o.empty?'e':o.prose?'p':'n'),from:new Date(Date.now()-5.3*36e5).toISOString(),to:new Date().toISOString(),range:'since',factsRev:1,projects:P,totals:o.empty?{done:0,advanced:0,started:0,waiting:0,soon:0,linesDoing:0}:{done:3,advanced:1,started:1,waiting:2,soon:1,linesDoing:4},prose:null};\nif(o.prose)d.prose={summary:'今天做完了两件事，还有两张卡等你看一眼；其余项目没有动静。这一段故意写得比较长，用来检查总述在窄屏上会正常换行而不会撑出卡片。',items:{'done:T-082':'Prose line replaces the fact text'},model:'x',at:d.to};\nDG.d=d;DG.dr='since';DG.off=!!o.off;DG.nav=o.nav||null;DG.view=o.view?d:null;DG.sent[d.id]=1;DG.open=o.open!==false;clearTimeout(DG.tm);dgPaint();return d};"
+     "eval": "window.__dg=function(o){o=o||{};var now=Date.parse('2026-01-15T12:00:00Z');var I=function(id,tk,kind,text,card){return{id:id,ticket:tk,kind:kind,text:text,cardId:card,at:new Date(now).toISOString()}};\nvar G=function(a){return Object.assign({done:[],advanced:[],started:[],waiting:[],soon:[]},a)};\nvar P=o.empty?[{key:'nweb',label:'NWEB',empty:true,groups:G({})},{key:'developer',label:'Developer',empty:true,groups:G({})},{key:'tydd',label:'TYDD',empty:true,groups:G({})},{key:'mini',label:'MINI',empty:true,groups:G({})},{key:'hermes',label:'Hermes team',empty:true,groups:G({})}]:\n[{key:'nweb',label:'NWEB',empty:false,groups:G({done:[I('done:T-081','T-081','done','进度简报卡：这一条的标题故意写得很长很长很长很长很长很长很长很长很长很长很长很长很长很长，用来检查省略号不会撑出卡片'),I('done:T-082','T-082','done','short one')],advanced:[I('advanced:T-083','T-083','advanced','Overflow check: build -> review')],started:[I('started:T-084','T-084','started','Started: new ticket')]})},\n{key:'developer',label:'Developer',empty:false,groups:G({waiting:[I('waiting:T-092:C-014','T-092','waiting','进度简报卡：这一条的标题故意写得很长很长很长很长很长很长很长很长很长很长很长很长很长很长，用来检查省略号不会撑出卡片','C-014'),I('waiting:T-091:L2','T-091','waiting','Stuck: waiting for backend field')],soon:[I('soon:T-090:L1','T-090','soon','In review')]})},\n{key:'tydd',label:'TYDD',empty:true,groups:G({})},{key:'mini',label:'MINI',empty:true,groups:G({})},\n{key:'hermes',label:'Hermes team with a very long project label that must not overflow the card at all',empty:false,groups:G({done:[I('done:T-070','T-070','done','AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA')]})}];\nvar d={id:'vc-'+(o.empty?'e':o.prose?'p':'n'),from:new Date(now-5.3*36e5).toISOString(),to:new Date(now).toISOString(),range:'since',factsRev:1,projects:P,totals:o.empty?{done:0,advanced:0,started:0,waiting:0,soon:0,linesDoing:0}:{done:3,advanced:1,started:1,waiting:2,soon:1,linesDoing:4},prose:null};\nif(o.prose)d.prose={summary:'今天做完了两件事，还有两张卡等你看一眼；其余项目没有动静。这一段故意写得比较长，用来检查总述在窄屏上会正常换行而不会撑出卡片。',items:{'done:T-082':'Prose line replaces the fact text'},model:'x',at:d.to};\nDG.d=d;DG.dr='since';DG.off=!!o.off;DG.nav=o.nav||null;DG.view=o.view?d:null;DG.sent[d.id]=1;DG.open=o.open!==false;clearTimeout(DG.tm);dgPaint();return d};"
     },
     {
      "eval": "__dg({\"view\": true, \"nav\": {\"days\": [\"2026-11-22\"], \"day\": \"2026-11-22\", \"items\": []}})"
@@ -830,13 +1539,13 @@
    ],
    "steps": [
     {
-     "goto": "/"
+     "goto": "/?cbpage=digest"
     },
     {
      "sleep": 900
     },
     {
-     "eval": "window.__dg=function(o){o=o||{};var I=function(id,tk,kind,text,card){return{id:id,ticket:tk,kind:kind,text:text,cardId:card,at:new Date().toISOString()}};\nvar G=function(a){return Object.assign({done:[],advanced:[],started:[],waiting:[],soon:[]},a)};\nvar P=o.empty?[{key:'nweb',label:'NWEB',empty:true,groups:G({})},{key:'developer',label:'Developer',empty:true,groups:G({})},{key:'alpha',label:'Alpha',empty:true,groups:G({})},{key:'beta',label:'Beta',empty:true,groups:G({})},{key:'gamma',label:'Gamma team',empty:true,groups:G({})}]:\n[{key:'nweb',label:'NWEB',empty:false,groups:G({done:[I('done:T-081','T-081','done','进度简报卡：这一条的标题故意写得很长很长很长很长很长很长很长很长很长很长很长很长很长很长，用来检查省略号不会撑出卡片'),I('done:T-082','T-082','done','short one')],advanced:[I('advanced:T-083','T-083','advanced','Overflow check: build -> review')],started:[I('started:T-084','T-084','started','Started: new ticket')]})},\n{key:'developer',label:'Developer',empty:false,groups:G({waiting:[I('waiting:T-092:C-014','T-092','waiting','进度简报卡：这一条的标题故意写得很长很长很长很长很长很长很长很长很长很长很长很长很长很长，用来检查省略号不会撑出卡片','C-014'),I('waiting:T-091:L2','T-091','waiting','Stuck: waiting for backend field')],soon:[I('soon:T-090:L1','T-090','soon','In review')]})},\n{key:'alpha',label:'Alpha',empty:true,groups:G({})},{key:'beta',label:'Beta',empty:true,groups:G({})},\n{key:'gamma',label:'Gamma team with a very long project label that must not overflow the card at all',empty:false,groups:G({done:[I('done:T-070','T-070','done','AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA')]})}];\nvar d={id:'vc-'+(o.empty?'e':o.prose?'p':'n'),from:new Date(Date.now()-5.3*36e5).toISOString(),to:new Date().toISOString(),range:'since',factsRev:1,projects:P,totals:o.empty?{done:0,advanced:0,started:0,waiting:0,soon:0,linesDoing:0}:{done:3,advanced:1,started:1,waiting:2,soon:1,linesDoing:4},prose:null};\nif(o.prose)d.prose={summary:'今天做完了两件事，还有两张卡等你看一眼；其余项目没有动静。这一段故意写得比较长，用来检查总述在窄屏上会正常换行而不会撑出卡片。',items:{'done:T-082':'Prose line replaces the fact text'},model:'x',at:d.to};\nDG.d=d;DG.dr='since';DG.off=!!o.off;DG.nav=o.nav||null;DG.view=o.view?d:null;DG.sent[d.id]=1;DG.open=o.open!==false;clearTimeout(DG.tm);dgPaint();return d};"
+     "eval": "window.__dg=function(o){o=o||{};var now=Date.parse('2026-01-15T12:00:00Z');var I=function(id,tk,kind,text,card){return{id:id,ticket:tk,kind:kind,text:text,cardId:card,at:new Date(now).toISOString()}};\nvar G=function(a){return Object.assign({done:[],advanced:[],started:[],waiting:[],soon:[]},a)};\nvar P=o.empty?[{key:'nweb',label:'NWEB',empty:true,groups:G({})},{key:'developer',label:'Developer',empty:true,groups:G({})},{key:'tydd',label:'TYDD',empty:true,groups:G({})},{key:'mini',label:'MINI',empty:true,groups:G({})},{key:'hermes',label:'Hermes team',empty:true,groups:G({})}]:\n[{key:'nweb',label:'NWEB',empty:false,groups:G({done:[I('done:T-081','T-081','done','进度简报卡：这一条的标题故意写得很长很长很长很长很长很长很长很长很长很长很长很长很长很长，用来检查省略号不会撑出卡片'),I('done:T-082','T-082','done','short one')],advanced:[I('advanced:T-083','T-083','advanced','Overflow check: build -> review')],started:[I('started:T-084','T-084','started','Started: new ticket')]})},\n{key:'developer',label:'Developer',empty:false,groups:G({waiting:[I('waiting:T-092:C-014','T-092','waiting','进度简报卡：这一条的标题故意写得很长很长很长很长很长很长很长很长很长很长很长很长很长很长，用来检查省略号不会撑出卡片','C-014'),I('waiting:T-091:L2','T-091','waiting','Stuck: waiting for backend field')],soon:[I('soon:T-090:L1','T-090','soon','In review')]})},\n{key:'tydd',label:'TYDD',empty:true,groups:G({})},{key:'mini',label:'MINI',empty:true,groups:G({})},\n{key:'hermes',label:'Hermes team with a very long project label that must not overflow the card at all',empty:false,groups:G({done:[I('done:T-070','T-070','done','AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA')]})}];\nvar d={id:'vc-'+(o.empty?'e':o.prose?'p':'n'),from:new Date(now-5.3*36e5).toISOString(),to:new Date(now).toISOString(),range:'since',factsRev:1,projects:P,totals:o.empty?{done:0,advanced:0,started:0,waiting:0,soon:0,linesDoing:0}:{done:3,advanced:1,started:1,waiting:2,soon:1,linesDoing:4},prose:null};\nif(o.prose)d.prose={summary:'今天做完了两件事，还有两张卡等你看一眼；其余项目没有动静。这一段故意写得比较长，用来检查总述在窄屏上会正常换行而不会撑出卡片。',items:{'done:T-082':'Prose line replaces the fact text'},model:'x',at:d.to};\nDG.d=d;DG.dr='since';DG.off=!!o.off;DG.nav=o.nav||null;DG.view=o.view?d:null;DG.sent[d.id]=1;DG.open=o.open!==false;clearTimeout(DG.tm);dgPaint();return d};"
     },
     {
      "eval": "__dg({\"off\": true})"
@@ -859,7 +1568,20 @@
     },
     {
      "click": "#cbcb",
+     "timeout": 15000,
      "if_visible": "#cbcb"
+    },
+    {
+     "eval": "(async()=>{const R=document.documentElement,t0=Date.now();while(Date.now()-t0<6000){if(R.classList.contains('g-ready'))return;if(Date.now()-t0>1500&&!R.classList.contains('g293'))return;await new Promise(r=>setTimeout(r,100))}})()"
+    },
+    {
+     "eval": "(()=>{const b=document.querySelector('#cbcb');if(b)b.click()})()",
+     "when": "document.documentElement.classList.contains('g293')&&!document.querySelector('#chat.cbchat')"
+    },
+    {
+     "click": "#chm [data-svconv=pm]",
+     "timeout": 15000,
+     "if_visible": "#chm [data-svconv=pm]"
     },
     {
      "eval": "__NCSHELL.tap('chat')",
@@ -869,7 +1591,7 @@
      "sleep": 1500
     },
     {
-     "eval": "window.__dg=function(o){o=o||{};var I=function(id,tk,kind,text,card){return{id:id,ticket:tk,kind:kind,text:text,cardId:card,at:new Date().toISOString()}};\nvar G=function(a){return Object.assign({done:[],advanced:[],started:[],waiting:[],soon:[]},a)};\nvar P=o.empty?[{key:'nweb',label:'NWEB',empty:true,groups:G({})},{key:'developer',label:'Developer',empty:true,groups:G({})},{key:'alpha',label:'Alpha',empty:true,groups:G({})},{key:'beta',label:'Beta',empty:true,groups:G({})},{key:'gamma',label:'Gamma team',empty:true,groups:G({})}]:\n[{key:'nweb',label:'NWEB',empty:false,groups:G({done:[I('done:T-081','T-081','done','进度简报卡：这一条的标题故意写得很长很长很长很长很长很长很长很长很长很长很长很长很长很长，用来检查省略号不会撑出卡片'),I('done:T-082','T-082','done','short one')],advanced:[I('advanced:T-083','T-083','advanced','Overflow check: build -> review')],started:[I('started:T-084','T-084','started','Started: new ticket')]})},\n{key:'developer',label:'Developer',empty:false,groups:G({waiting:[I('waiting:T-092:C-014','T-092','waiting','进度简报卡：这一条的标题故意写得很长很长很长很长很长很长很长很长很长很长很长很长很长很长，用来检查省略号不会撑出卡片','C-014'),I('waiting:T-091:L2','T-091','waiting','Stuck: waiting for backend field')],soon:[I('soon:T-090:L1','T-090','soon','In review')]})},\n{key:'alpha',label:'Alpha',empty:true,groups:G({})},{key:'beta',label:'Beta',empty:true,groups:G({})},\n{key:'gamma',label:'Gamma team with a very long project label that must not overflow the card at all',empty:false,groups:G({done:[I('done:T-070','T-070','done','AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA')]})}];\nvar d={id:'vc-'+(o.empty?'e':o.prose?'p':'n'),from:new Date(Date.now()-5.3*36e5).toISOString(),to:new Date().toISOString(),range:'since',factsRev:1,projects:P,totals:o.empty?{done:0,advanced:0,started:0,waiting:0,soon:0,linesDoing:0}:{done:3,advanced:1,started:1,waiting:2,soon:1,linesDoing:4},prose:null};\nif(o.prose)d.prose={summary:'今天做完了两件事，还有两张卡等你看一眼；其余项目没有动静。这一段故意写得比较长，用来检查总述在窄屏上会正常换行而不会撑出卡片。',items:{'done:T-082':'Prose line replaces the fact text'},model:'x',at:d.to};\nDG.d=d;DG.dr='since';DG.off=!!o.off;DG.nav=o.nav||null;DG.view=o.view?d:null;DG.sent[d.id]=1;DG.open=o.open!==false;clearTimeout(DG.tm);dgPaint();return d};"
+     "eval": "window.__dg=function(o){o=o||{};var now=Date.parse('2026-01-15T12:00:00Z');var I=function(id,tk,kind,text,card){return{id:id,ticket:tk,kind:kind,text:text,cardId:card,at:new Date(now).toISOString()}};\nvar G=function(a){return Object.assign({done:[],advanced:[],started:[],waiting:[],soon:[]},a)};\nvar P=o.empty?[{key:'nweb',label:'NWEB',empty:true,groups:G({})},{key:'developer',label:'Developer',empty:true,groups:G({})},{key:'tydd',label:'TYDD',empty:true,groups:G({})},{key:'mini',label:'MINI',empty:true,groups:G({})},{key:'hermes',label:'Hermes team',empty:true,groups:G({})}]:\n[{key:'nweb',label:'NWEB',empty:false,groups:G({done:[I('done:T-081','T-081','done','进度简报卡：这一条的标题故意写得很长很长很长很长很长很长很长很长很长很长很长很长很长很长，用来检查省略号不会撑出卡片'),I('done:T-082','T-082','done','short one')],advanced:[I('advanced:T-083','T-083','advanced','Overflow check: build -> review')],started:[I('started:T-084','T-084','started','Started: new ticket')]})},\n{key:'developer',label:'Developer',empty:false,groups:G({waiting:[I('waiting:T-092:C-014','T-092','waiting','进度简报卡：这一条的标题故意写得很长很长很长很长很长很长很长很长很长很长很长很长很长很长，用来检查省略号不会撑出卡片','C-014'),I('waiting:T-091:L2','T-091','waiting','Stuck: waiting for backend field')],soon:[I('soon:T-090:L1','T-090','soon','In review')]})},\n{key:'tydd',label:'TYDD',empty:true,groups:G({})},{key:'mini',label:'MINI',empty:true,groups:G({})},\n{key:'hermes',label:'Hermes team with a very long project label that must not overflow the card at all',empty:false,groups:G({done:[I('done:T-070','T-070','done','AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA')]})}];\nvar d={id:'vc-'+(o.empty?'e':o.prose?'p':'n'),from:new Date(now-5.3*36e5).toISOString(),to:new Date(now).toISOString(),range:'since',factsRev:1,projects:P,totals:o.empty?{done:0,advanced:0,started:0,waiting:0,soon:0,linesDoing:0}:{done:3,advanced:1,started:1,waiting:2,soon:1,linesDoing:4},prose:null};\nif(o.prose)d.prose={summary:'今天做完了两件事，还有两张卡等你看一眼；其余项目没有动静。这一段故意写得比较长，用来检查总述在窄屏上会正常换行而不会撑出卡片。',items:{'done:T-082':'Prose line replaces the fact text'},model:'x',at:d.to};\nDG.d=d;DG.dr='since';DG.off=!!o.off;DG.nav=o.nav||null;DG.view=o.view?d:null;DG.sent[d.id]=1;DG.open=o.open!==false;clearTimeout(DG.tm);dgPaint();return d};"
     },
     {
      "eval": "__dg({})"
@@ -883,8 +1605,8 @@
    "name": "board-idea",
    "profiles": [
     "tag:narrow",
-   "d1366-fz*",
-   "d1430-fz*",
+    "d1366-fz*",
+    "d1430-fz*",
     "!tag:dark"
    ],
    "steps": [
@@ -905,8 +1627,8 @@
    "name": "board-queue",
    "profiles": [
     "tag:narrow",
-   "d1366-fz*",
-   "d1430-fz*",
+    "d1366-fz*",
+    "d1430-fz*",
     "!tag:dark",
     "!tag:native"
    ],
@@ -928,8 +1650,8 @@
    "name": "board-run",
    "profiles": [
     "tag:narrow",
-   "d1366-fz*",
-   "d1430-fz*",
+    "d1366-fz*",
+    "d1430-fz*",
     "!tag:dark"
    ],
    "steps": [
@@ -1050,8 +1772,8 @@
    "name": "board-done",
    "profiles": [
     "tag:narrow",
-   "d1366-fz*",
-   "d1430-fz*",
+    "d1366-fz*",
+    "d1430-fz*",
     "!tag:dark",
     "!tag:native"
    ],
@@ -1095,8 +1817,8 @@
    "name": "board-scrolled",
    "profiles": [
     "tag:narrow",
-   "d1366-fz*",
-   "d1430-fz*",
+    "d1366-fz*",
+    "d1430-fz*",
     "!tag:dark"
    ],
    "steps": [
@@ -1153,6 +1875,33 @@
    ]
   },
   {
+   "name": "board-ai-rings",
+   "profiles": [
+    "tag:light",
+    "tag:dark"
+   ],
+   "steps": [
+    {
+     "goto": "/"
+    }
+   ]
+  },
+  {
+   "name": "board-ai-bubble",
+   "profiles": [
+    "tag:light",
+    "tag:dark"
+   ],
+   "steps": [
+    {
+     "goto": "/"
+    },
+    {
+     "eval": "(function(){var b=document.getElementById('aiuRings');if(b&&b.getAttribute('aria-expanded')!=='true')b.click()})()"
+    }
+   ]
+  },
+  {
    "name": "project-menu",
    "profiles": [
     "tag:light",
@@ -1163,12 +1912,15 @@
      "goto": "/"
     },
     {
+     "eval": "(async()=>{await document.fonts.ready; await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))); cbPaint()})()"
+    },
+    {
      "click": "#cbProjectName"
     }
    ]
   },
   {
-   "name": "channel-menu",
+   "name": "page-menu",
    "profiles": [
     "tag:light",
     "tag:dark"
@@ -1178,7 +1930,7 @@
      "goto": "/"
     },
     {
-     "click": "#cbChanBtn"
+     "click": "#cbPageBtn"
     }
    ]
   },
@@ -1193,16 +1945,20 @@
      "goto": "/"
     },
     {
-     "click": "[data-cbproject=gamma]",
-     "if_visible": "[data-cbproject=gamma]"
+     "click": "[data-gproj=hermes]",
+     "if_visible": "[data-gproj=hermes]"
     },
     {
-     "click": "#cbProjectName",
-     "when": "!document.querySelector('[data-cbproject=gamma]')||!document.querySelector('[data-cbproject=gamma]').offsetWidth"
+     "click": "[data-cbproject=hermes]",
+     "if_visible": "[data-cbproject=hermes]"
     },
     {
-     "click": "#chm [data-cbpjset=gamma]",
-     "if_visible": "#chm [data-cbpjset=gamma]"
+     "eval": "(()=>{const b=document.querySelector('#cbProjectName');if(b)b.click()})()",
+     "when": "!document.querySelector('[data-cbproject=hermes]')||!document.querySelector('[data-cbproject=hermes]').offsetWidth"
+    },
+    {
+     "click": "#chm [data-cbpjset=hermes]",
+     "if_visible": "#chm [data-cbpjset=hermes]"
     },
     {
      "click": "#cbt-wait",
@@ -1249,6 +2005,40 @@
    ]
   },
   {
+   "name": "card-checklist",
+   "profiles": [
+    "tag:light",
+    "tag:dark",
+    "tag:native",
+    "tag:fz"
+   ],
+   "steps": [
+    {
+     "goto": "/"
+    },
+    {
+     "click": "#cbt-wait",
+     "if_visible": "#cbt-wait"
+    },
+    {
+     "eval": "__NCSHELL.tap('tab',{tab:'wait'})",
+     "when": "!!window.__NCSHELL"
+    },
+    {
+     "click_text": "勾选框检查：试用清单"
+    },
+    {
+     "wait_for": ".cbck"
+    },
+    {
+     "click": ".cbck"
+    },
+    {
+     "sleep": 500
+    }
+   ]
+  },
+  {
    "name": "card-bottom",
    "profiles": [
     "tag:light",
@@ -1278,6 +2068,41 @@
    ]
   },
   {
+   "name": "card-reply-tag",
+   "profiles": [
+    "tag:light",
+    "tag:dark"
+   ],
+   "steps": [
+    {
+     "goto": "/"
+    },
+    {
+     "click": "#cbt-wait",
+     "if_visible": "#cbt-wait"
+    },
+    {
+     "click": ".cbc1"
+    },
+    {
+     "sleep": 800
+    },
+    {
+     "click": "#cbW [data-cbfix]"
+    },
+    {
+     "sleep": 500
+    },
+    {
+     "hover": "#cbW .cbwh",
+     "optional": true
+    },
+    {
+     "sleep": 300
+    }
+   ]
+  },
+  {
    "name": "card-decide",
    "profiles": [
     "tag:light"
@@ -1299,6 +2124,565 @@
     },
     {
      "sleep": 800
+    }
+   ]
+  },
+  {
+   "name": "card-imgs",
+   "profiles": [
+    "tag:light",
+    "tag:dark",
+    "ipad",
+    "d1440",
+    "p17-fz2",
+    "duo-fz2"
+   ],
+   "steps": [
+    {
+     "goto": "/"
+    },
+    {
+     "click": "#cbt-wait",
+     "if_visible": "#cbt-wait"
+    },
+    {
+     "eval": "__NCSHELL.tap('tab',{tab:'wait'})",
+     "when": "!!window.__NCSHELL"
+    },
+    {
+     "click_text": "动态里长图自动折叠"
+    },
+    {
+     "wait_for": ".cbimgs img"
+    },
+    {
+     "sleep": 800
+    },
+    {
+     "eval": "document.querySelector('.cbimgs').scrollIntoView({block:'center'})"
+    },
+    {
+     "sleep": 400
+    }
+   ]
+  },
+  {
+   "name": "card-viewer",
+   "profiles": [
+    "tag:light",
+    "tag:dark",
+    "ipad",
+    "d1440",
+    "p17-fz2",
+    "duo-fz2"
+   ],
+   "steps": [
+    {
+     "goto": "/"
+    },
+    {
+     "click": "#cbt-wait",
+     "if_visible": "#cbt-wait"
+    },
+    {
+     "eval": "__NCSHELL.tap('tab',{tab:'wait'})",
+     "when": "!!window.__NCSHELL"
+    },
+    {
+     "click_text": "动态里长图自动折叠"
+    },
+    {
+     "wait_for": ".cbimgs img"
+    },
+    {
+     "sleep": 800
+    },
+    {
+     "click": ".cbimb"
+    },
+    {
+     "wait_for": "#cblb [data-c=Media] img"
+    },
+    {
+     "sleep": 600
+    }
+   ]
+  },
+  {
+   "name": "card-viewer-next",
+   "profiles": [
+    "tag:light",
+    "tag:dark",
+    "ipad",
+    "d1440",
+    "p17-fz2",
+    "duo-fz2"
+   ],
+   "steps": [
+    {
+     "goto": "/"
+    },
+    {
+     "click": "#cbt-wait",
+     "if_visible": "#cbt-wait"
+    },
+    {
+     "eval": "__NCSHELL.tap('tab',{tab:'wait'})",
+     "when": "!!window.__NCSHELL"
+    },
+    {
+     "click_text": "动态里长图自动折叠"
+    },
+    {
+     "wait_for": ".cbimgs img"
+    },
+    {
+     "sleep": 800
+    },
+    {
+     "click": ".cbimb"
+    },
+    {
+     "wait_for": "#cblb [data-c=Media] img"
+    },
+    {
+     "press": "ArrowRight"
+    },
+    {
+     "sleep": 900
+    }
+   ]
+  },
+  {
+   "name": "card-viewer-side",
+   "profiles": [
+    "tag:light",
+    "tag:dark",
+    "ipad",
+    "d1440",
+    "p17-fz2",
+    "duo-fz2"
+   ],
+   "steps": [
+    {
+     "goto": "/"
+    },
+    {
+     "click": "#cbt-wait",
+     "if_visible": "#cbt-wait"
+    },
+    {
+     "eval": "__NCSHELL.tap('tab',{tab:'wait'})",
+     "when": "!!window.__NCSHELL"
+    },
+    {
+     "click_text": "动态里长图自动折叠"
+    },
+    {
+     "wait_for": ".cbimgs img"
+    },
+    {
+     "sleep": 800
+    },
+    {
+     "click": ".cbimb"
+    },
+    {
+     "wait_for": "#cblb .cblbm"
+    },
+    {
+     "click": "#cblb .cblbm"
+    },
+    {
+     "sleep": 700
+    }
+   ]
+  },
+  {
+   "name": "card-item-yesno",
+   "profiles": [
+    "tag:light",
+    "tag:dark",
+    "ipad",
+    "d1440",
+    "p17-fz2",
+    "duo-fz2"
+   ],
+   "steps": [
+    {
+     "goto": "/"
+    },
+    {
+     "click": "#cbt-wait",
+     "if_visible": "#cbt-wait"
+    },
+    {
+     "eval": "__NCSHELL.tap('tab',{tab:'wait'})",
+     "when": "!!window.__NCSHELL"
+    },
+    {
+     "click_text": "逐项配图：五项要不要做"
+    },
+    {
+     "wait_for": "#cbW [data-cbiimg] img"
+    },
+    {
+     "sleep": 800
+    },
+    {
+     "eval": "document.getElementById('cbreply').scrollIntoView({block:'start'})"
+    },
+    {
+     "sleep": 400
+    }
+   ]
+  },
+  {
+   "name": "card-item-notes",
+   "profiles": [
+    "tag:light",
+    "tag:dark",
+    "ipad",
+    "d1440",
+    "p17-fz2",
+    "duo-fz2"
+   ],
+   "steps": [
+    {
+     "goto": "/"
+    },
+    {
+     "click": "#cbt-wait",
+     "if_visible": "#cbt-wait"
+    },
+    {
+     "eval": "__NCSHELL.tap('tab',{tab:'wait'})",
+     "when": "!!window.__NCSHELL"
+    },
+    {
+     "click_text": "逐项配图：五项要不要做"
+    },
+    {
+     "wait_for": "#cbW [data-cbiimg] img"
+    },
+    {
+     "sleep": 800
+    },
+    {
+     "click": "#cbW [data-cbaw=\"0:1\"]"
+    },
+    {
+     "click": "#cbW [data-cbaw=\"1:0\"]"
+    },
+    {
+     "fill": "#cbW [data-cbin=\"1\"]",
+     "value": "这一项的按钮再小一点，长按的提示也换个说法，别挡住照片"
+    },
+    {
+     "eval": "(()=>{const c=cbCardOf(CB.det,null,true);cbINote(c.id,'2').voice={id:'',s:3};cbPaintWin()})()"
+    },
+    {
+     "eval": "document.querySelector('#cbW [data-cbrow=\"1\"]').scrollIntoView({block:'start'})"
+    },
+    {
+     "sleep": 400
+    }
+   ]
+  },
+  {
+   "name": "card-item-send",
+   "profiles": [
+    "tag:light",
+    "tag:dark",
+    "ipad",
+    "d1440",
+    "p17-fz2",
+    "duo-fz2"
+   ],
+   "steps": [
+    {
+     "goto": "/"
+    },
+    {
+     "click": "#cbt-wait",
+     "if_visible": "#cbt-wait"
+    },
+    {
+     "eval": "__NCSHELL.tap('tab',{tab:'wait'})",
+     "when": "!!window.__NCSHELL"
+    },
+    {
+     "click_text": "逐项配图：五项要不要做"
+    },
+    {
+     "wait_for": "#cbW [data-cbiimg] img"
+    },
+    {
+     "sleep": 800
+    },
+    {
+     "eval": "document.querySelector('#cbW .cbift').scrollIntoView({block:'end'})"
+    },
+    {
+     "sleep": 400
+    }
+   ]
+  },
+  {
+   "name": "card-item-recording",
+   "profiles": [
+    "tag:light",
+    "duo-fz2",
+    "ipad"
+   ],
+   "steps": [
+    {
+     "goto": "/"
+    },
+    {
+     "click": "#cbt-wait",
+     "if_visible": "#cbt-wait"
+    },
+    {
+     "eval": "__NCSHELL.tap('tab',{tab:'wait'})",
+     "when": "!!window.__NCSHELL"
+    },
+    {
+     "click_text": "逐项配图：五项要不要做"
+    },
+    {
+     "wait_for": "#cbW [data-cbiimg] img"
+    },
+    {
+     "sleep": 800
+    },
+    {
+     "eval": "document.querySelector('#cbW [data-cbrow=\"1\"]').scrollIntoView({block:'center'})"
+    },
+    {
+     "eval": "vlTap('cb',true,void 0,document.querySelector('#cbW [data-cbimic=\"1\"]'))"
+    },
+    {
+     "sleep": 2500
+    }
+   ]
+  },
+  {
+   "name": "card-item-recording-preview",
+   "profiles": [
+    "tag:light",
+    "duo-fz2",
+    "ipad"
+   ],
+   "steps": [
+    {
+     "goto": "/"
+    },
+    {
+     "click": "#cbt-wait",
+     "if_visible": "#cbt-wait"
+    },
+    {
+     "eval": "__NCSHELL.tap('tab',{tab:'wait'})",
+     "when": "!!window.__NCSHELL"
+    },
+    {
+     "click_text": "逐项配图：五项要不要做"
+    },
+    {
+     "wait_for": "#cbW [data-cbiimg] img"
+    },
+    {
+     "sleep": 800
+    },
+    {
+     "eval": "document.querySelector('#cbW [data-cbrow=\"1\"]').scrollIntoView({block:'center'})"
+    },
+    {
+     "eval": "vlTap('cb',true,void 0,document.querySelector('#cbW [data-cbimic=\"1\"]'))"
+    },
+    {
+     "sleep": 2500
+    },
+    {
+     "click": "#cbW [data-cbirec=\"1\"] #imstop"
+    },
+    {
+     "sleep": 800
+    }
+   ]
+  },
+  {
+   "name": "card-item-viewer",
+   "profiles": [
+    "tag:light",
+    "tag:dark",
+    "ipad",
+    "d1440",
+    "p17-fz2",
+    "duo-fz2"
+   ],
+   "steps": [
+    {
+     "goto": "/"
+    },
+    {
+     "click": "#cbt-wait",
+     "if_visible": "#cbt-wait"
+    },
+    {
+     "eval": "__NCSHELL.tap('tab',{tab:'wait'})",
+     "when": "!!window.__NCSHELL"
+    },
+    {
+     "click_text": "逐项配图：五项要不要做"
+    },
+    {
+     "wait_for": "#cbW [data-cbiimg] img"
+    },
+    {
+     "sleep": 800
+    },
+    {
+     "eval": "document.querySelector('#cbW [data-cbiimg=\"1\"]').scrollIntoView({block:'center'})"
+    },
+    {
+     "click": "#cbW [data-cbiimg=\"1\"]"
+    },
+    {
+     "wait_for": "#cblb .cbipn .cbaw"
+    },
+    {
+     "sleep": 700
+    }
+   ]
+  },
+  {
+   "name": "card-item-viewer-next",
+   "profiles": [
+    "tag:light",
+    "tag:dark",
+    "ipad",
+    "d1440",
+    "p17-fz2",
+    "duo-fz2"
+   ],
+   "steps": [
+    {
+     "goto": "/"
+    },
+    {
+     "click": "#cbt-wait",
+     "if_visible": "#cbt-wait"
+    },
+    {
+     "eval": "__NCSHELL.tap('tab',{tab:'wait'})",
+     "when": "!!window.__NCSHELL"
+    },
+    {
+     "click_text": "逐项配图：五项要不要做"
+    },
+    {
+     "wait_for": "#cbW [data-cbiimg] img"
+    },
+    {
+     "sleep": 800
+    },
+    {
+     "eval": "document.querySelector('#cbW [data-cbiimg=\"1\"]').scrollIntoView({block:'center'})"
+    },
+    {
+     "click": "#cbW [data-cbiimg=\"1\"]"
+    },
+    {
+     "wait_for": "#cblb .cbipn .cbaw"
+    },
+    {
+     "press": "ArrowRight"
+    },
+    {
+     "sleep": 900
+    }
+   ]
+  },
+  {
+   "name": "card-item-choice",
+   "profiles": [
+    "tag:light",
+    "tag:dark",
+    "ipad",
+    "d1440",
+    "p17-fz2",
+    "duo-fz2"
+   ],
+   "steps": [
+    {
+     "goto": "/"
+    },
+    {
+     "click": "#cbt-wait",
+     "if_visible": "#cbt-wait"
+    },
+    {
+     "eval": "__NCSHELL.tap('tab',{tab:'wait'})",
+     "when": "!!window.__NCSHELL"
+    },
+    {
+     "click_text": "逐项配图：三选一"
+    },
+    {
+     "wait_for": "#cbW [data-cbiimg] img"
+    },
+    {
+     "sleep": 800
+    },
+    {
+     "eval": "document.getElementById('cbreply').scrollIntoView({block:'start'})"
+    },
+    {
+     "sleep": 400
+    }
+   ]
+  },
+  {
+   "name": "card-item-choice-viewer",
+   "profiles": [
+    "tag:light",
+    "tag:dark",
+    "ipad",
+    "d1440",
+    "p17-fz2",
+    "duo-fz2"
+   ],
+   "steps": [
+    {
+     "goto": "/"
+    },
+    {
+     "click": "#cbt-wait",
+     "if_visible": "#cbt-wait"
+    },
+    {
+     "eval": "__NCSHELL.tap('tab',{tab:'wait'})",
+     "when": "!!window.__NCSHELL"
+    },
+    {
+     "click_text": "逐项配图：三选一"
+    },
+    {
+     "wait_for": "#cbW [data-cbiimg] img"
+    },
+    {
+     "sleep": 800
+    },
+    {
+     "click": "#cbW [data-cbiimg]"
+    },
+    {
+     "wait_for": "#cblb .cbipn .cbopt"
+    },
+    {
+     "sleep": 700
     }
    ]
   },
@@ -1364,6 +2748,127 @@
    ]
   },
   {
+   "name": "feed",
+   "profiles": [
+    "tag:light",
+    "tag:dark",
+    "tag:native",
+    "tag:fz"
+   ],
+   "steps": [
+    {
+     "goto": "/"
+    },
+    {
+     "wait_for": "#cbB .cbk1"
+    },
+    {
+     "eval": "cbFeedOpen()"
+    },
+    {
+     "wait_for": ".cbfe"
+    },
+    {
+     "sleep": 600
+    }
+   ]
+  },
+  {
+   "name": "feed-card",
+   "profiles": [
+    "tag:light",
+    "tag:dark",
+    "tag:native"
+   ],
+   "steps": [
+    {
+     "goto": "/"
+    },
+    {
+     "wait_for": "#cbB .cbk1"
+    },
+    {
+     "eval": "cbFeedOpen()"
+    },
+    {
+     "wait_for": ".cbfe"
+    },
+    {
+     "eval": "(function(){var d=[].slice.call(document.querySelectorAll('details.cbfe')).filter(function(x){return x.querySelector('.cbfe-b h5')})[0];if(d){d.open=true;d.scrollIntoView({block:'start'})}})()"
+    },
+    {
+     "sleep": 600
+    }
+   ]
+  },
+  {
+   "name": "ticket-activity",
+   "profiles": [
+    "tag:light",
+    "tag:dark",
+    "tag:native",
+    "tag:fz"
+   ],
+   "steps": [
+    {
+     "goto": "/"
+    },
+    {
+     "wait_for": "#cbB .cbk1"
+    },
+    {
+     "eval": "cbOpen('T-002')"
+    },
+    {
+     "wait_for": ".cbact"
+    },
+    {
+     "sleep": 600
+    },
+    {
+     "eval": "(function(){var a=document.querySelector('.cbact');if(a)a.scrollIntoView({block:'center'})})()"
+    },
+    {
+     "sleep": 300
+    }
+   ]
+  },
+  {
+   "name": "ticket-activity-open",
+   "profiles": [
+    "tag:light",
+    "tag:dark",
+    "tag:native",
+    "tag:fz"
+   ],
+   "steps": [
+    {
+     "goto": "/"
+    },
+    {
+     "wait_for": "#cbB .cbk1"
+    },
+    {
+     "eval": "cbOpen('T-002')"
+    },
+    {
+     "wait_for": ".cbact"
+    },
+    {
+     "click": "[data-cbexp^=\"act:\"]"
+    },
+    {
+     "sleep": 600
+    },
+    {
+     "eval": "(function(){var a=document.querySelector('.cbact');if(a)a.scrollIntoView({block:'center'})})()"
+    },
+    {
+     "sleep": 300
+    }
+   ]
+  },
+  {
    "name": "ticket-done",
    "profiles": [
     "tag:light"
@@ -1379,6 +2884,11 @@
     {
      "eval": "__NCSHELL.tap('tab',{tab:'done'})",
      "when": "!!window.__NCSHELL"
+    },
+    {
+     "click": "[data-cbkfold=\"1\"]",
+     "if_visible": "[data-cbkfold=\"1\"]",
+     "wait": 600
     },
     {
      "click": ".cbk1.g-done"
@@ -1434,7 +2944,12 @@
      "when": "!!window.__NCSHELL"
     },
     {
-     "click": ".cfadd"
+     "eval": "document.querySelector('.cfadd').click()",
+     "when": "document.documentElement.classList.contains('g293')"
+    },
+    {
+     "click": ".cfadd",
+     "if_visible": ".cfadd"
     },
     {
      "sleep": 600
@@ -1459,7 +2974,12 @@
      "when": "!!window.__NCSHELL"
     },
     {
-     "click": ".cfadd"
+     "eval": "document.querySelector('.cfadd').click()",
+     "when": "document.documentElement.classList.contains('g293')"
+    },
+    {
+     "click": ".cfadd",
+     "if_visible": ".cfadd"
     },
     {
      "eval": "vlTap('cb',true)"
@@ -1487,7 +3007,12 @@
      "when": "!!window.__NCSHELL"
     },
     {
-     "click": ".cfadd"
+     "eval": "document.querySelector('.cfadd').click()",
+     "when": "document.documentElement.classList.contains('g293')"
+    },
+    {
+     "click": ".cfadd",
+     "if_visible": ".cfadd"
     },
     {
      "eval": "vlTap('cb',true)"
@@ -1500,6 +3025,9 @@
     },
     {
      "sleep": 800
+    },
+    {
+     "eval": "(() => {const r=CH.rec;if(r?.ph!=='prev'||!r.pm?.voice||!document.querySelector('#cbrec .imw'))throw Error('recording preview not reached'); r.acc=3;r.pm.voice.durationMs=3000;r.pm.voice.waveform=dcwave(17);delete r.pm._w;imPaintIn();if(!r.pm._w||r.pm._w.some((v,i)=>v!==imwf(r.pm)[i]))throw Error('fixed preview waveform not drawn')})()"
     }
    ]
   },
@@ -1521,7 +3049,12 @@
      "when": "!!window.__NCSHELL"
     },
     {
-     "click": ".cfadd"
+     "eval": "document.querySelector('.cfadd').click()",
+     "when": "document.documentElement.classList.contains('g293')"
+    },
+    {
+     "click": ".cfadd",
+     "if_visible": ".cfadd"
     },
     {
      "fill": "#cbsy",
@@ -1549,6 +3082,195 @@
     },
     {
      "click": "#cbcb",
+     "timeout": 15000,
+     "if_visible": "#cbcb"
+    },
+    {
+     "eval": "(async()=>{const R=document.documentElement,t0=Date.now();while(Date.now()-t0<6000){if(R.classList.contains('g-ready'))return;if(Date.now()-t0>1500&&!R.classList.contains('g293'))return;await new Promise(r=>setTimeout(r,100))}})()"
+    },
+    {
+     "eval": "(()=>{const b=document.querySelector('#cbcb');if(b)b.click()})()",
+     "when": "document.documentElement.classList.contains('g293')&&!document.querySelector('#chat.cbchat')"
+    },
+    {
+     "click": "#chm [data-svconv=pm]",
+     "timeout": 15000,
+     "if_visible": "#chm [data-svconv=pm]"
+    },
+    {
+     "eval": "__NCSHELL.tap('chat')",
+     "when": "!!window.__NCSHELL&&!document.querySelector('#chat.cbchat')"
+    },
+    {
+     "sleep": 1500
+    },
+    {
+     "eval": "(async()=>{const m=document.querySelector('#imms'),t0=Date.now();while(Date.now()-t0<8000){const v=[...document.querySelectorAll('#immi video')];if(v.every(x=>x.readyState>=1))break;await new Promise(r=>setTimeout(r,100))}for(let i=0;i<3;i++){if(m)m.scrollTop=m.scrollHeight;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))}})()"
+    }
+   ]
+  },
+  {
+   "name": "chat-voice",
+   "profiles": [
+    "tag:light",
+    "tag:dark",
+    "tag:native",
+    "tag:rv"
+   ],
+   "steps": [
+    {
+     "goto": "/"
+    },
+    {
+     "click": "#cbcb",
+     "timeout": 15000,
+     "if_visible": "#cbcb"
+    },
+    {
+     "eval": "(async()=>{const R=document.documentElement,t0=Date.now();while(Date.now()-t0<6000){if(R.classList.contains('g-ready'))return;if(Date.now()-t0>1500&&!R.classList.contains('g293'))return;await new Promise(r=>setTimeout(r,100))}})()"
+    },
+    {
+     "eval": "(()=>{const b=document.querySelector('#cbcb');if(b)b.click()})()",
+     "when": "document.documentElement.classList.contains('g293')&&!document.querySelector('#chat.cbchat')"
+    },
+    {
+     "click": "#chm [data-svconv=pm]",
+     "timeout": 15000,
+     "if_visible": "#chm [data-svconv=pm]"
+    },
+    {
+     "eval": "__NCSHELL.tap('chat')",
+     "when": "!!window.__NCSHELL&&!document.querySelector('#chat.cbchat')"
+    },
+    {
+     "sleep": 1500
+    },
+    {
+     "wait_for": ".imrow.me .imb.vo",
+     "timeout": 15000
+    },
+    {
+     "eval": "(()=>{const b=[...document.querySelectorAll('.imb.vo')].pop();if(b)b.scrollIntoView({block:'center'})})()",
+     "wait": 900
+    }
+   ]
+  },
+  {
+   "name": "chat-voice-theme-lavender",
+   "profiles": [
+    "tag:light",
+    "tag:dark"
+   ],
+   "steps": [
+    {
+     "goto": "/"
+    },
+    {
+     "click": "#cbcb",
+     "timeout": 15000,
+     "if_visible": "#cbcb"
+    },
+    {
+     "eval": "(async()=>{const R=document.documentElement,t0=Date.now();while(Date.now()-t0<6000){if(R.classList.contains('g-ready'))return;if(Date.now()-t0>1500&&!R.classList.contains('g293'))return;await new Promise(r=>setTimeout(r,100))}})()"
+    },
+    {
+     "eval": "(()=>{const b=document.querySelector('#cbcb');if(b)b.click()})()",
+     "when": "document.documentElement.classList.contains('g293')&&!document.querySelector('#chat.cbchat')"
+    },
+    {
+     "click": "#chm [data-svconv=pm]",
+     "timeout": 15000,
+     "if_visible": "#chm [data-svconv=pm]"
+    },
+    {
+     "eval": "__NCSHELL.tap('chat')",
+     "when": "!!window.__NCSHELL&&!document.querySelector('#chat.cbchat')"
+    },
+    {
+     "sleep": 1500
+    },
+    {
+     "wait_for": ".imrow.me .imb.vo",
+     "timeout": 15000
+    },
+    {
+     "eval": "(()=>{const b=[...document.querySelectorAll('.imb.vo')].pop();if(b)b.scrollIntoView({block:'center'})})()",
+     "wait": 900
+    },
+    {
+     "eval": "thcSet('lavender')",
+     "wait": 1200
+    },
+    {
+     "eval": "(()=>{const b=[...document.querySelectorAll('.imb.vo')].pop();if(b)b.scrollIntoView({block:'center'})})()",
+     "wait": 600
+    }
+   ]
+  },
+  {
+   "name": "chat-voice-theme-bluepurple",
+   "profiles": [
+    "tag:light",
+    "tag:dark"
+   ],
+   "steps": [
+    {
+     "goto": "/"
+    },
+    {
+     "click": "#cbcb",
+     "timeout": 15000,
+     "if_visible": "#cbcb"
+    },
+    {
+     "eval": "(async()=>{const R=document.documentElement,t0=Date.now();while(Date.now()-t0<6000){if(R.classList.contains('g-ready'))return;if(Date.now()-t0>1500&&!R.classList.contains('g293'))return;await new Promise(r=>setTimeout(r,100))}})()"
+    },
+    {
+     "eval": "(()=>{const b=document.querySelector('#cbcb');if(b)b.click()})()",
+     "when": "document.documentElement.classList.contains('g293')&&!document.querySelector('#chat.cbchat')"
+    },
+    {
+     "click": "#chm [data-svconv=pm]",
+     "timeout": 15000,
+     "if_visible": "#chm [data-svconv=pm]"
+    },
+    {
+     "eval": "__NCSHELL.tap('chat')",
+     "when": "!!window.__NCSHELL&&!document.querySelector('#chat.cbchat')"
+    },
+    {
+     "sleep": 1500
+    },
+    {
+     "wait_for": ".imrow.me .imb.vo",
+     "timeout": 15000
+    },
+    {
+     "eval": "(()=>{const b=[...document.querySelectorAll('.imb.vo')].pop();if(b)b.scrollIntoView({block:'center'})})()",
+     "wait": 900
+    },
+    {
+     "eval": "thcSet('bluepurple')",
+     "wait": 1200
+    },
+    {
+     "eval": "(()=>{const b=[...document.querySelectorAll('.imb.vo')].pop();if(b)b.scrollIntoView({block:'center'})})()",
+     "wait": 600
+    }
+   ]
+  },
+  {
+   "name": "chat-voice-locked",
+   "profiles": [
+    "tag:light",
+    "tag:dark"
+   ],
+   "steps": [
+    {
+     "goto": "/"
+    },
+    {
+     "click": "#cbcb",
      "if_visible": "#cbcb"
     },
     {
@@ -1557,6 +3279,94 @@
     },
     {
      "sleep": 1500
+    },
+    {
+     "eval": "vlTap('chat',true)"
+    },
+    {
+     "sleep": 2500
+    }
+   ]
+  },
+  {
+   "name": "chat-voice-peer",
+   "profiles": [
+    "tag:light",
+    "tag:dark",
+    "tag:native"
+   ],
+   "steps": [
+    {
+     "goto": "/"
+    },
+    {
+     "click": "#cbcb",
+     "timeout": 15000,
+     "if_visible": "#cbcb"
+    },
+    {
+     "eval": "(async()=>{const R=document.documentElement,t0=Date.now();while(Date.now()-t0<6000){if(R.classList.contains('g-ready'))return;if(Date.now()-t0>1500&&!R.classList.contains('g293'))return;await new Promise(r=>setTimeout(r,100))}})()"
+    },
+    {
+     "eval": "(()=>{const b=document.querySelector('#cbcb');if(b)b.click()})()",
+     "when": "document.documentElement.classList.contains('g293')&&!document.querySelector('#chat.cbchat')"
+    },
+    {
+     "eval": "__NCSHELL.tap('chat')",
+     "when": "!!window.__NCSHELL&&!document.querySelector('#chat.cbchat')"
+    },
+    {
+     "sleep": 1500
+    },
+    {
+     "eval": "(()=>{const r=[...document.querySelectorAll('.imrow.me')].filter(x=>x.querySelector('.imb.vo')).pop();if(!r)return;const c=r.cloneNode(true);c.classList.remove('me');c.removeAttribute('data-mid');r.after(c);c.scrollIntoView({block:'center'})})()",
+     "wait": 900
+    }
+   ]
+  },
+  {
+   "name": "chat-video",
+   "profiles": [
+    "tag:light",
+    "tag:dark",
+    "tag:native",
+    "tag:fz"
+   ],
+   "steps": [
+    {
+     "goto": "/"
+    },
+    {
+     "click": "#cbcb",
+     "timeout": 15000,
+     "if_visible": "#cbcb"
+    },
+    {
+     "eval": "(async()=>{const R=document.documentElement,t0=Date.now();while(Date.now()-t0<6000){if(R.classList.contains('g-ready'))return;if(Date.now()-t0>1500&&!R.classList.contains('g293'))return;await new Promise(r=>setTimeout(r,100))}})()"
+    },
+    {
+     "eval": "(()=>{const b=document.querySelector('#cbcb');if(b)b.click()})()",
+     "when": "document.documentElement.classList.contains('g293')&&!document.querySelector('#chat.cbchat')"
+    },
+    {
+     "click": "#chm [data-svconv=pm]",
+     "timeout": 15000,
+     "if_visible": "#chm [data-svconv=pm]"
+    },
+    {
+     "eval": "__NCSHELL.tap('chat')",
+     "when": "!!window.__NCSHELL&&!document.querySelector('#chat.cbchat')"
+    },
+    {
+     "sleep": 1500
+    },
+    {
+     "wait_for": ".imrow.me .imb.imvd video",
+     "timeout": 15000
+    },
+    {
+     "eval": "(()=>{const r=[...document.querySelectorAll('.imrow.me')].filter(x=>x.querySelector('.imb.imvd')).pop(),c=r.cloneNode(true);c.classList.remove('me');c.removeAttribute('data-mid');r.after(c);r.scrollIntoView({block:'center'})})()",
+     "wait": 900
     }
    ]
   },
@@ -1577,7 +3387,20 @@
     },
     {
      "click": "#cbcb",
+     "timeout": 15000,
      "if_visible": "#cbcb"
+    },
+    {
+     "eval": "(async()=>{const R=document.documentElement,t0=Date.now();while(Date.now()-t0<6000){if(R.classList.contains('g-ready'))return;if(Date.now()-t0>1500&&!R.classList.contains('g293'))return;await new Promise(r=>setTimeout(r,100))}})()"
+    },
+    {
+     "eval": "(()=>{const b=document.querySelector('#cbcb');if(b)b.click()})()",
+     "when": "document.documentElement.classList.contains('g293')&&!document.querySelector('#chat.cbchat')"
+    },
+    {
+     "click": "#chm [data-svconv=pm]",
+     "timeout": 15000,
+     "if_visible": "#chm [data-svconv=pm]"
     },
     {
      "eval": "__NCSHELL.tap('chat')",
@@ -1585,6 +3408,9 @@
     },
     {
      "sleep": 1500
+    },
+    {
+     "eval": "(async()=>{const m=document.querySelector('#imms'),t0=Date.now();while(Date.now()-t0<8000){const v=[...document.querySelectorAll('#immi video')];if(v.every(x=>x.readyState>=1))break;await new Promise(r=>setTimeout(r,100))}for(let i=0;i<3;i++){if(m)m.scrollTop=m.scrollHeight;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))}})()"
     }
    ]
   },
@@ -1605,7 +3431,20 @@
     },
     {
      "click": "#cbcb",
+     "timeout": 15000,
      "if_visible": "#cbcb"
+    },
+    {
+     "eval": "(async()=>{const R=document.documentElement,t0=Date.now();while(Date.now()-t0<6000){if(R.classList.contains('g-ready'))return;if(Date.now()-t0>1500&&!R.classList.contains('g293'))return;await new Promise(r=>setTimeout(r,100))}})()"
+    },
+    {
+     "eval": "(()=>{const b=document.querySelector('#cbcb');if(b)b.click()})()",
+     "when": "document.documentElement.classList.contains('g293')&&!document.querySelector('#chat.cbchat')"
+    },
+    {
+     "click": "#chm [data-svconv=pm]",
+     "timeout": 15000,
+     "if_visible": "#chm [data-svconv=pm]"
     },
     {
      "eval": "__NCSHELL.tap('chat')",
@@ -1615,7 +3454,11 @@
      "sleep": 1500
     },
     {
+     "eval": "(async()=>{const m=document.querySelector('#imms'),t0=Date.now();while(Date.now()-t0<8000){const v=[...document.querySelectorAll('#immi video')];if(v.every(x=>x.readyState>=1))break;await new Promise(r=>setTimeout(r,100))}for(let i=0;i<3;i++){if(m)m.scrollTop=m.scrollHeight;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))}})()"
+    },
+    {
      "click": ".imref",
+     "timeout": 15000,
      "if_visible": ".imref"
     },
     {
@@ -1635,7 +3478,20 @@
     },
     {
      "click": "#cbcb",
+     "timeout": 15000,
      "if_visible": "#cbcb"
+    },
+    {
+     "eval": "(async()=>{const R=document.documentElement,t0=Date.now();while(Date.now()-t0<6000){if(R.classList.contains('g-ready'))return;if(Date.now()-t0>1500&&!R.classList.contains('g293'))return;await new Promise(r=>setTimeout(r,100))}})()"
+    },
+    {
+     "eval": "(()=>{const b=document.querySelector('#cbcb');if(b)b.click()})()",
+     "when": "document.documentElement.classList.contains('g293')&&!document.querySelector('#chat.cbchat')"
+    },
+    {
+     "click": "#chm [data-svconv=pm]",
+     "timeout": 15000,
+     "if_visible": "#chm [data-svconv=pm]"
     },
     {
      "eval": "__NCSHELL.tap('chat')",
@@ -1663,7 +3519,20 @@
     },
     {
      "click": "#cbcb",
+     "timeout": 15000,
      "if_visible": "#cbcb"
+    },
+    {
+     "eval": "(async()=>{const R=document.documentElement,t0=Date.now();while(Date.now()-t0<6000){if(R.classList.contains('g-ready'))return;if(Date.now()-t0>1500&&!R.classList.contains('g293'))return;await new Promise(r=>setTimeout(r,100))}})()"
+    },
+    {
+     "eval": "(()=>{const b=document.querySelector('#cbcb');if(b)b.click()})()",
+     "when": "document.documentElement.classList.contains('g293')&&!document.querySelector('#chat.cbchat')"
+    },
+    {
+     "click": "#chm [data-svconv=pm]",
+     "timeout": 15000,
+     "if_visible": "#chm [data-svconv=pm]"
     },
     {
      "eval": "__NCSHELL.tap('chat')",
@@ -1674,6 +3543,7 @@
     },
     {
      "click": "[data-pgfold]",
+     "timeout": 15000,
      "nth": -1
     }
    ]
@@ -1694,7 +3564,20 @@
     },
     {
      "click": "#cbcb",
+     "timeout": 15000,
      "if_visible": "#cbcb"
+    },
+    {
+     "eval": "(async()=>{const R=document.documentElement,t0=Date.now();while(Date.now()-t0<6000){if(R.classList.contains('g-ready'))return;if(Date.now()-t0>1500&&!R.classList.contains('g293'))return;await new Promise(r=>setTimeout(r,100))}})()"
+    },
+    {
+     "eval": "(()=>{const b=document.querySelector('#cbcb');if(b)b.click()})()",
+     "when": "document.documentElement.classList.contains('g293')&&!document.querySelector('#chat.cbchat')"
+    },
+    {
+     "click": "#chm [data-svconv=pm]",
+     "timeout": 15000,
+     "if_visible": "#chm [data-svconv=pm]"
     },
     {
      "eval": "__NCSHELL.tap('chat')",
@@ -1705,6 +3588,7 @@
     },
     {
      "click": "[data-pgopen]",
+     "timeout": 15000,
      "nth": -1
     },
     {
@@ -1725,7 +3609,20 @@
     },
     {
      "click": "#cbcb",
+     "timeout": 15000,
      "if_visible": "#cbcb"
+    },
+    {
+     "eval": "(async()=>{const R=document.documentElement,t0=Date.now();while(Date.now()-t0<6000){if(R.classList.contains('g-ready'))return;if(Date.now()-t0>1500&&!R.classList.contains('g293'))return;await new Promise(r=>setTimeout(r,100))}})()"
+    },
+    {
+     "eval": "(()=>{const b=document.querySelector('#cbcb');if(b)b.click()})()",
+     "when": "document.documentElement.classList.contains('g293')&&!document.querySelector('#chat.cbchat')"
+    },
+    {
+     "click": "#chm [data-svconv=pm]",
+     "timeout": 15000,
+     "if_visible": "#chm [data-svconv=pm]"
     },
     {
      "eval": "__NCSHELL.tap('chat')",
@@ -1736,13 +3633,15 @@
     },
     {
      "click": "[data-pgopen]",
+     "timeout": 15000,
      "nth": -1
     },
     {
      "sleep": 800
     },
     {
-     "click": ".pgsh [data-pgstep]"
+     "click": ".pgsh [data-pgstep]",
+     "timeout": 15000
     },
     {
      "sleep": 900
@@ -1763,6 +3662,10 @@
     {
      "click": "#prodset",
      "if_visible": "#prodset"
+    },
+    {
+     "eval": "(()=>{const b=document.querySelector('#prodset');if(b)b.click()})()",
+     "when": "document.documentElement.classList.contains('g293')&&!document.querySelector('[data-sxgo]')"
     },
     {
      "click": "#cbProjectName",
@@ -1792,8 +3695,16 @@
      "goto": "/"
     },
     {
+     "wait_for": "#cbProjectName",
+     "state": "attached"
+    },
+    {
      "click": "#prodset",
      "if_visible": "#prodset"
+    },
+    {
+     "eval": "(()=>{const b=document.querySelector('#prodset');if(b)b.click()})()",
+     "when": "document.documentElement.classList.contains('g293')&&!document.querySelector('[data-sxgo]')"
     },
     {
      "click": "#cbProjectName",
@@ -1811,10 +3722,11 @@
      "sleep": 600
     },
     {
-     "click": "[data-sxgo=acct]"
+     "click": "[data-sxgo=acct]",
+     "optional": true
     },
     {
-     "sleep": 500
+     "wait_for": "#sx .sxp[data-pk=acct]"
     }
    ]
   },
@@ -1829,8 +3741,16 @@
      "goto": "/"
     },
     {
+     "wait_for": "#cbProjectName",
+     "state": "attached"
+    },
+    {
      "click": "#prodset",
      "if_visible": "#prodset"
+    },
+    {
+     "eval": "(()=>{const b=document.querySelector('#prodset');if(b)b.click()})()",
+     "when": "document.documentElement.classList.contains('g293')&&!document.querySelector('[data-sxgo]')"
     },
     {
      "click": "#cbProjectName",
@@ -1857,6 +3777,7 @@
   },
   {
    "name": "settings-appearance",
+   "requires_webkit": true,
    "profiles": [
     "tag:light",
     "tag:dark",
@@ -1868,8 +3789,16 @@
      "goto": "/"
     },
     {
+     "wait_for": "#cbProjectName",
+     "state": "attached"
+    },
+    {
      "click": "#prodset",
      "if_visible": "#prodset"
+    },
+    {
+     "eval": "(()=>{const b=document.querySelector('#prodset');if(b)b.click()})()",
+     "when": "document.documentElement.classList.contains('g293')&&!document.querySelector('[data-sxgo]')"
     },
     {
      "click": "#cbProjectName",
@@ -1905,8 +3834,16 @@
      "goto": "/"
     },
     {
+     "wait_for": "#cbProjectName",
+     "state": "attached"
+    },
+    {
      "click": "#prodset",
      "if_visible": "#prodset"
+    },
+    {
+     "eval": "(()=>{const b=document.querySelector('#prodset');if(b)b.click()})()",
+     "when": "document.documentElement.classList.contains('g293')&&!document.querySelector('[data-sxgo]')"
     },
     {
      "click": "#cbProjectName",
@@ -1942,8 +3879,16 @@
      "goto": "/"
     },
     {
+     "wait_for": "#cbProjectName",
+     "state": "attached"
+    },
+    {
      "click": "#prodset",
      "if_visible": "#prodset"
+    },
+    {
+     "eval": "(()=>{const b=document.querySelector('#prodset');if(b)b.click()})()",
+     "when": "document.documentElement.classList.contains('g293')&&!document.querySelector('[data-sxgo]')"
     },
     {
      "click": "#cbProjectName",
@@ -1979,8 +3924,16 @@
      "goto": "/"
     },
     {
+     "wait_for": "#cbProjectName",
+     "state": "attached"
+    },
+    {
      "click": "#prodset",
      "if_visible": "#prodset"
+    },
+    {
+     "eval": "(()=>{const b=document.querySelector('#prodset');if(b)b.click()})()",
+     "when": "document.documentElement.classList.contains('g293')&&!document.querySelector('[data-sxgo]')"
     },
     {
      "click": "#cbProjectName",
@@ -2002,6 +3955,851 @@
     },
     {
      "sleep": 500
+    }
+   ]
+  },
+  {
+   "name": "page-switch-board",
+   "profiles": [
+    "t109-*"
+   ],
+   "steps": [
+    {
+     "goto": "/"
+    },
+    {
+     "wait_for": "#cbPageBtn"
+    },
+    {
+     "click": "#cbPageBtn"
+    },
+    {
+     "click": "[data-cbpage=\"board\"]"
+    },
+    {
+     "wait_for": "#cbk"
+    }
+   ]
+  },
+  {
+   "name": "page-switch-feed",
+   "profiles": [
+    "t109-*"
+   ],
+   "steps": [
+    {
+     "goto": "/"
+    },
+    {
+     "wait_for": "#cbPageBtn"
+    },
+    {
+     "click": "#cbPageBtn"
+    },
+    {
+     "click": "[data-cbpage=\"feed\"]"
+    },
+    {
+     "wait_for": ".cbfe"
+    }
+   ]
+  },
+  {
+   "name": "page-switch-digest",
+   "profiles": [
+    "t109-*"
+   ],
+   "steps": [
+    {
+     "goto": "/"
+    },
+    {
+     "wait_for": "#cbPageBtn"
+    },
+    {
+     "click": "#cbPageBtn"
+    },
+    {
+     "click": "[data-cbpage=\"digest\"]"
+    },
+    {
+     "wait_for": "#dgc:not([hidden])"
+    }
+   ]
+  },
+  {
+   "name": "releases",
+   "profiles": [
+    "tag:light",
+    "tag:dark",
+    "tag:native",
+    "tag:fz"
+   ],
+   "steps": [
+    {
+     "goto": "/?cbpage=rel"
+    },
+    {
+     "wait_for": "#rvV"
+    },
+    {
+     "eval": "if (typeof rtSetView === 'function') { rtSetView('cols'); rvRepaint() }"
+    },
+    {
+     "wait_for": "#rvV .rvcol"
+    },
+    {
+     "sleep": 500
+    }
+   ]
+  },
+  {
+   "name": "release-sheet",
+   "profiles": [
+    "tag:light",
+    "tag:dark"
+   ],
+   "steps": [
+    {
+     "goto": "/?cbpage=rel"
+    },
+    {
+     "wait_for": "#rvV"
+    },
+    {
+     "eval": "if (typeof rtSetView === 'function') { rtSetView('cols'); rvRepaint() }"
+    },
+    {
+     "wait_for": "#rvV .rvtop .rvrow",
+     "state": "attached"
+    },
+    {
+     "eval": "rvOpen(rvRows()[0].key)"
+    },
+    {
+     "wait_for": "#rvS .rvsb"
+    },
+    {
+     "sleep": 600
+    }
+   ]
+  },
+  {
+   "name": "page-switch-rel",
+   "profiles": [
+    "t109-*"
+   ],
+   "steps": [
+    {
+     "goto": "/"
+    },
+    {
+     "wait_for": "#cbPageBtn"
+    },
+    {
+     "click": "#cbPageBtn"
+    },
+    {
+     "click": "[data-cbpage=\"rel\"]"
+    },
+    {
+     "wait_for": "#rvV"
+    },
+    {
+     "eval": "if (typeof rtSetView === 'function') { rtSetView('cols'); rvRepaint() }"
+    },
+    {
+     "wait_for": "#rvV .rvcol"
+    }
+   ]
+  },
+  {
+   "name": "sv-entry-menu",
+   "profiles": [
+    "tag:light",
+    "tag:dark",
+    "tag:fz"
+   ],
+   "steps": [
+    {
+     "goto": "/"
+    },
+    {
+     "click": "#cbcb",
+     "timeout": 15000,
+     "button": "right",
+     "if_visible": "#cbcb"
+    },
+    {
+     "eval": "(async()=>{const R=document.documentElement,t0=Date.now();while(Date.now()-t0<6000){if(R.classList.contains('g-ready'))return;if(Date.now()-t0>1500&&!R.classList.contains('g293'))return;await new Promise(r=>setTimeout(r,100))}})()"
+    },
+    {
+     "eval": "(()=>{const b=document.querySelector('#cbcb');if(b)b.click()})()",
+     "when": "document.documentElement.classList.contains('g293')&&!document.querySelector('#chat.cbchat')"
+    },
+    {
+     "sleep": 900
+    },
+    {
+     "click": ".g-conv",
+     "timeout": 8000,
+     "if_visible": ".g-conv"
+    },
+    {
+     "sleep": 600
+    }
+   ]
+  },
+  {
+   "name": "sv-entry-side",
+   "profiles": [
+    "tag:light",
+    "tag:dark"
+   ],
+   "steps": [
+    {
+     "goto": "/"
+    },
+    {
+     "sleep": 900
+    }
+   ]
+  },
+  {
+   "name": "sv-chat",
+   "profiles": [
+    "tag:light",
+    "tag:dark",
+    "tag:native",
+    "tag:fz"
+   ],
+   "steps": [
+    {
+     "goto": "/"
+    },
+    {
+     "click": "#cbcb",
+     "timeout": 15000,
+     "button": "right",
+     "if_visible": "#cbcb"
+    },
+    {
+     "eval": "(async()=>{const R=document.documentElement,t0=Date.now();while(Date.now()-t0<6000){if(R.classList.contains('g-ready'))return;if(Date.now()-t0>1500&&!R.classList.contains('g293'))return;await new Promise(r=>setTimeout(r,100))}})()"
+    },
+    {
+     "eval": "(()=>{const b=document.querySelector('#cbcb');if(b)b.click()})()",
+     "when": "document.documentElement.classList.contains('g293')&&!document.querySelector('#chat.cbchat')"
+    },
+    {
+     "sleep": 900
+    },
+    {
+     "click": ".g-conv",
+     "timeout": 8000,
+     "if_visible": ".g-conv"
+    },
+    {
+     "click": "#chm [data-svconv=sv]",
+     "timeout": 15000,
+     "if_visible": "#chm [data-svconv=sv]"
+    },
+    {
+     "eval": "__NCSHELL.tap('chat',{menu:'cv:sv'})",
+     "when": "!!window.__NCSHELL&&!document.querySelector('#chat.cbchat')"
+    },
+    {
+     "sleep": 1500
+    }
+   ]
+  },
+  {
+   "name": "sv-chat-top",
+   "profiles": [
+    "tag:light",
+    "tag:native"
+   ],
+   "steps": [
+    {
+     "goto": "/"
+    },
+    {
+     "click": "#cbcb",
+     "timeout": 15000,
+     "button": "right",
+     "if_visible": "#cbcb"
+    },
+    {
+     "eval": "(async()=>{const R=document.documentElement,t0=Date.now();while(Date.now()-t0<6000){if(R.classList.contains('g-ready'))return;if(Date.now()-t0>1500&&!R.classList.contains('g293'))return;await new Promise(r=>setTimeout(r,100))}})()"
+    },
+    {
+     "eval": "(()=>{const b=document.querySelector('#cbcb');if(b)b.click()})()",
+     "when": "document.documentElement.classList.contains('g293')&&!document.querySelector('#chat.cbchat')"
+    },
+    {
+     "sleep": 900
+    },
+    {
+     "click": ".g-conv",
+     "timeout": 8000,
+     "if_visible": ".g-conv"
+    },
+    {
+     "click": "#chm [data-svconv=sv]",
+     "timeout": 15000,
+     "if_visible": "#chm [data-svconv=sv]"
+    },
+    {
+     "eval": "__NCSHELL.tap('chat',{menu:'cv:sv'})",
+     "when": "!!window.__NCSHELL&&!document.querySelector('#chat.cbchat')"
+    },
+    {
+     "sleep": 1500
+    },
+    {
+     "eval": "(()=>{[...document.querySelectorAll('*')].filter(e=>e.scrollHeight>e.clientHeight+40&&/auto|scroll/.test(getComputedStyle(e).overflowY)).forEach(e=>e.scrollTop=0)})()",
+     "wait": 1500
+    }
+   ]
+  },
+  {
+   "name": "sv-say-quote",
+   "profiles": [
+    "tag:light",
+    "tag:dark"
+   ],
+   "steps": [
+    {
+     "goto": "/"
+    },
+    {
+     "click": "#cbcb",
+     "timeout": 15000,
+     "button": "right",
+     "if_visible": "#cbcb"
+    },
+    {
+     "eval": "(async()=>{const R=document.documentElement,t0=Date.now();while(Date.now()-t0<6000){if(R.classList.contains('g-ready'))return;if(Date.now()-t0>1500&&!R.classList.contains('g293'))return;await new Promise(r=>setTimeout(r,100))}})()"
+    },
+    {
+     "eval": "(()=>{const b=document.querySelector('#cbcb');if(b)b.click()})()",
+     "when": "document.documentElement.classList.contains('g293')&&!document.querySelector('#chat.cbchat')"
+    },
+    {
+     "sleep": 900
+    },
+    {
+     "click": ".g-conv",
+     "timeout": 8000,
+     "if_visible": ".g-conv"
+    },
+    {
+     "click": "#chm [data-svconv=sv]",
+     "timeout": 15000,
+     "if_visible": "#chm [data-svconv=sv]"
+    },
+    {
+     "eval": "__NCSHELL.tap('chat',{menu:'cv:sv'})",
+     "when": "!!window.__NCSHELL&&!document.querySelector('#chat.cbchat')"
+    },
+    {
+     "sleep": 1500
+    },
+    {
+     "click": "[data-svsay]",
+     "timeout": 15000,
+     "if_visible": "[data-svsay]"
+    },
+    {
+     "sleep": 500
+    }
+   ]
+  },
+  {
+   "name": "sv-push-open",
+   "profiles": [
+    "tag:light"
+   ],
+   "steps": [
+    {
+     "goto": "/"
+    },
+    {
+     "sleep": 900
+    },
+    {
+     "eval": "(async()=>{var j=await (await fetch('/api/collab',{credentials:'include'})).json();window.NWEB_PUSH_ROUTE('/chat/list/~c/'+j.supervisorConvUid)})()"
+    },
+    {
+     "sleep": 2500
+    }
+   ]
+  },
+  {
+   "name": "chat-recording-hold",
+   "profiles": ["tag:light"],
+   "steps": [
+    {"goto": "/"},
+    {"click": "#cbcb", "timeout": 15000, "if_visible": "#cbcb"},
+    {"eval": "(async()=>{const R=document.documentElement,t0=Date.now();while(Date.now()-t0<6000){if(R.classList.contains('g-ready'))return;if(Date.now()-t0>1500&&!R.classList.contains('g293'))return;await new Promise(r=>setTimeout(r,100))}})()"},
+    {"eval": "(()=>{const b=document.querySelector('#cbcb');if(b)b.click()})()", "when": "document.documentElement.classList.contains('g293')&&!document.querySelector('#chat.cbchat')"},
+    {"click": "#chm [data-svconv=pm]", "timeout": 15000, "if_visible": "#chm [data-svconv=pm]"},
+    {"sleep": 1500},
+    {"wait_for": "#imgo", "timeout": 15000},
+    {"eval": "(function(){var b=document.querySelector('#imgo');var r=b.getBoundingClientRect();b.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true,pointerId:7,pointerType:'touch',isPrimary:true,button:0,clientX:r.x+r.width/2,clientY:r.y+r.height/2}))})()"},
+    {"sleep": 1200}
+   ]
+  },
+  {
+   "name": "card-recording-hold",
+   "profiles": ["tag:light"],
+   "steps": [
+    {"goto": "/"},
+    {"click": "#cbB .cbk1.g-run"},
+    {"wait_for": "#cbsyb"},
+    {"eval": "(function(){var b=document.querySelector('#cbsyb');var r=b.getBoundingClientRect();b.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true,pointerId:7,pointerType:'touch',isPrimary:true,button:0,clientX:r.x+r.width/2,clientY:r.y+r.height/2}))})()"},
+    {"sleep": 1200}
+   ]
+  },
+  {
+   "name": "rules",
+   "profiles": [
+    "phone",
+    "phone-dark",
+    "duo",
+    "duoin",
+    "m582",
+    "ipad",
+    "desk",
+    "desk-dark"
+   ],
+   "steps": [
+    {
+     "goto": "/?cbpage=rules&rule=%E6%94%B9%E5%88%B6%E5%BA%A6.md"
+    },
+    {
+     "wait_for": "#rulRoot .rlmd"
+    },
+    {
+     "sleep": 500
+    }
+   ]
+  },
+  {
+   "name": "rules-table",
+   "profiles": [
+    "phone",
+    "phone-dark",
+    "duo",
+    "duoin",
+    "m582",
+    "ipad",
+    "desk",
+    "desk-dark"
+   ],
+   "steps": [
+    {
+     "goto": "/?cbpage=rules&rule=%E5%8F%98%E6%9B%B4%E8%AE%B0%E5%BD%95.md"
+    },
+    {
+     "wait_for": "#rulRoot .rlmd table"
+    },
+    {
+     "sleep": 500
+    }
+   ]
+  },
+  {
+   "name": "rules-recent",
+   "profiles": [
+    "phone",
+    "phone-dark",
+    "duo",
+    "duoin",
+    "m582",
+    "ipad",
+    "desk",
+    "desk-dark"
+   ],
+   "steps": [
+    {
+     "goto": "/?cbpage=rules&rule=%E6%94%B9%E5%88%B6%E5%BA%A6.md"
+    },
+    {
+     "wait_for": "#rulRoot .rlmd"
+    },
+    {
+     "sleep": 500
+    },
+    {
+     "eval": "document.querySelector('#rulRoot .rlrc').scrollIntoView({block:'end'})"
+    },
+    {
+     "sleep": 500
+    }
+   ]
+  },
+  {
+   "name": "rules-pick",
+   "profiles": [
+    "phone",
+    "phone-dark",
+    "duo",
+    "duoin",
+    "m582"
+   ],
+   "steps": [
+    {
+     "goto": "/?cbpage=rules&rule=%E6%94%B9%E5%88%B6%E5%BA%A6.md"
+    },
+    {
+     "wait_for": "#rulRoot .rlmd"
+    },
+    {
+     "sleep": 500
+    },
+    {
+     "click": "#rulRoot .rlpick"
+    },
+    {
+     "eval": "() => { const hit = e => { if (!e) return false; const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && e.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); }; const pick = document.querySelector('#rulRoot .rlpick'); const first = document.querySelector('#chm.glass.menu[data-k=rules] [role=menuitemradio]'); if (!hit(pick) || !hit(first)) throw new Error('Rules picker: button and first rule must both be clickable'); }"
+    }
+   ]
+  },
+  {
+   "name": "rules-search",
+   "profiles": [
+    "phone",
+    "phone-dark",
+    "duo",
+    "duoin",
+    "m582",
+    "ipad",
+    "desk",
+    "desk-dark"
+   ],
+   "steps": [
+    {
+     "goto": "/?cbpage=rules&rule=%E6%94%B9%E5%88%B6%E5%BA%A6.md"
+    },
+    {
+     "wait_for": "#rulRoot .rlmd"
+    },
+    {
+     "sleep": 500
+    },
+    {
+     "fill": "#rlq",
+     "value": "规则"
+    },
+    {
+     "sleep": 500
+    }
+   ]
+  },
+  {
+   "name": "rules-ask-supervisor",
+   "profiles": [
+    "phone",
+    "phone-dark",
+    "duo",
+    "duoin",
+    "m582",
+    "ipad",
+    "desk",
+    "desk-dark"
+   ],
+   "steps": [
+    {
+     "goto": "/?cbpage=rules&rule=%E6%94%B9%E5%88%B6%E5%BA%A6.md"
+    },
+    {
+     "wait_for": "#rulRoot .rlmd"
+    },
+    {
+     "sleep": 500
+    },
+    {
+     "eval": "(()=>{var w=document.createTreeWalker(document.querySelector('#rulRoot .rlmd'),NodeFilter.SHOW_TEXT),n;while((n=w.nextNode())){if(n.nodeValue.length>30){var r=document.createRange();r.setStart(n,0);r.setEnd(n,24);var s=getSelection();s.removeAllRanges();s.addRange(r);n.parentElement.scrollIntoView({block:'center'});return}}})()"
+    },
+    {
+     "wait_for": "#rulSvBtn:not([hidden])"
+    },
+    {
+     "sleep": 300
+    }
+   ]
+  },
+  {"name": "kit-zone-part", "login": false, "profiles": ["phone", "duo", "m582", "ipad-port", "desk"], "steps": [{"goto": "/?demo=1&product=collab&lang=zh&pjsim=0&cbsim=0&cbpage=kit"}, {"wait_for": "[data-kitzone=part][aria-pressed=true]"}, {"wait_for": "#kit-zone-buttons"}, {"eval": "(() => {const b=[...document.querySelectorAll('[data-segm=kitview],[data-kitzone],[data-kitjump]')];if(b.length<7)throw Error('view capsule, five zone capsules or group capsules missing');for(const x of b){const r=x.getBoundingClientRect();if(r.top<0||r.bottom>innerHeight||r.left<0||r.right>innerWidth)throw Error('not on the first screen: '+x.textContent)}})()"}]},
+  {"name": "kit-zone-assembly", "login": false, "profiles": ["phone", "duo", "m582", "ipad-port", "desk"], "steps": [{"goto": "/?demo=1&product=collab&lang=zh&pjsim=0&cbsim=0&cbpage=kit&kitzone=assembly"}, {"wait_for": "[data-kitzone=assembly][aria-pressed=true]"}, {"wait_for": ".kit-t"}]},
+  {"name": "kit-zone-pattern", "login": false, "profiles": ["phone", "duo", "m582", "ipad-port", "desk"], "steps": [{"goto": "/?demo=1&product=collab&lang=zh&pjsim=0&cbsim=0&cbpage=kit&kitzone=layout"}, {"wait_for": "[data-kitzone=layout][aria-pressed=true]"}, {"wait_for": "#kit-zone-page"}, {"eval": "(() => {const b=[...document.querySelectorAll('[data-segm=kitview],[data-kitzone],[data-kitjump]')];if(b.length<7)throw Error('view capsule, five zone capsules or group capsules missing');for(const x of b){const r=x.getBoundingClientRect();if(r.top<0||r.bottom>innerHeight||r.left<0||r.right>innerWidth)throw Error('not on the first screen: '+x.textContent)}})()"}]},
+  {"name": "kit-zone-layout-end", "login": false, "profiles": ["phone", "duo", "m582", "ipad-port", "desk"], "steps": [{"goto": "/?demo=1&product=collab&lang=zh&pjsim=0&cbsim=0&cbpage=kit&kitzone=layout"}, {"wait_for": "#kit-zone-presentation"}, {"eval": "(() => {const h=document.querySelector('#kit-zh-presentation'); h.scrollIntoView({block:'center',behavior:'instant'});const r=h.getBoundingClientRect();if(r.top<0||r.bottom>innerHeight)throw Error('Kit heading is not in view')})()"}]},
+  {"name": "kit-group-jump", "login": false, "profiles": ["phone", "duo", "m582", "ipad-port", "desk"], "steps": [{"goto": "/?demo=1&product=collab&lang=zh&pjsim=0&cbsim=0&cbpage=kit"}, {"wait_for": "#kit-zone-status"}, {"click": "[data-kitjump=status]"}, {"sleep": 900}, {"eval": "(() => {const r=document.querySelector('#kit-zh-status').getBoundingClientRect();if(r.top<0||r.bottom>innerHeight)throw Error('jump did not bring the group heading into view')})()"}]},
+  {"name": "kit-zone-token", "login": false, "profiles": ["phone", "duo", "m582", "ipad-port", "desk"], "steps": [{"goto": "/?demo=1&product=collab&lang=zh&pjsim=0&cbsim=0&cbpage=kit&kitzone=token"}, {"wait_for": "[data-kit=\"token.shape\"]"}]},
+  {"name": "kit-zone-mod", "login": false, "profiles": ["phone", "duo", "m582", "ipad-port", "desk"], "steps": [{"goto": "/?demo=1&product=collab&lang=zh&pjsim=0&cbsim=0&cbpage=kit&kitzone=mod"}, {"wait_for": "#kitlist .li"}]},
+  {"name": "kit-list", "login": false, "profiles": ["phone", "duo", "ipad-port", "desk", "phone-dark", "desk-dark"], "steps": [{"goto": "/?demo=1&product=collab&lang=zh&pjsim=0&cbsim=0&cbpage=kit"}, {"wait_for": ".kit-t"}]},
+  {"name": "kit-list-end", "login": false, "profiles": ["phone", "duo", "ipad-port", "desk", "phone-dark", "desk-dark"], "steps": [{"goto": "/?demo=1&product=collab&lang=zh&pjsim=0&cbsim=0&cbpage=kit"}, {"wait_for": ".kit-t"}, {"eval": "(()=>{var s=document.querySelector('#cbPageContent');var e=s;while(e&&e.scrollHeight<=e.clientHeight+4)e=e.parentElement;(e||document.scrollingElement).scrollTop=1e6})()"}]},
+  {"name": "kit-search", "login": false, "profiles": ["phone", "duo", "ipad-port", "desk", "phone-dark", "desk-dark"], "steps": [{"goto": "/?demo=1&product=collab&lang=zh&pjsim=0&cbsim=0&cbpage=kit"}, {"wait_for": ".kit-t"}, {"fill": "#kitq", "value": "圆形玻璃胶囊"}]},
+  {"name": "kit-names", "login": false, "profiles": ["phone", "duo", "ipad-port", "desk", "phone-dark", "desk-dark"], "steps": [{"goto": "/?demo=1&product=collab&lang=zh&pjsim=0&cbsim=0&cbpage=kit"}, {"wait_for": ".kit-t"}, {"click": "[data-segm=kitview]"}, {"click": "#chm [data-sgi=\"1\"]"}, {"wait_for": ".kit-nr"}]},
+  {"name": "kit-project-menu", "login": false, "profiles": ["phone", "duo", "ipad-port", "desk", "phone-dark", "desk-dark"], "steps": [{"goto": "/?demo=1&product=collab&lang=zh&pjsim=0&cbsim=0&cbpage=kit"}, {"wait_for": ".kit-t"}, {"click": "#cbProjectName"}, {"wait_for": "#chm [data-cbglob=kit]"}]},
+  {"name": "kit-token.shape", "login": false, "profiles": ["phone", "duo", "ipad-port", "desk", "phone-dark", "desk-dark"], "steps": [{"goto": "/?demo=1&product=collab&lang=zh&pjsim=0&cbsim=0&cbpage=kit&kitzone=token"}, {"wait_for": ".kit-t"}, {"click": "[data-kit=\"token.shape\"]"}, {"wait_for": "#kitst"}]},
+  {"name": "kit-token.shape-end", "login": false, "profiles": ["phone", "duo", "ipad-port", "desk", "phone-dark", "desk-dark"], "steps": [{"goto": "/?demo=1&product=collab&lang=zh&pjsim=0&cbsim=0&cbpage=kit&kitzone=token"}, {"wait_for": ".kit-t"}, {"click": "[data-kit=\"token.shape\"]"}, {"wait_for": "#kitst"}, {"eval": "(()=>{var b=document.querySelector('#kitd .kit-body');if(b)b.scrollTop=1e6})()"}]},
+  {"name": "kit-token.glass", "requires_webkit": true, "login": false, "profiles": ["phone", "duo", "ipad-port", "desk", "phone-dark", "desk-dark"], "steps": [{"goto": "/?demo=1&product=collab&lang=zh&pjsim=0&cbsim=0&cbpage=kit&kitzone=token"}, {"wait_for": ".kit-t"}, {"click": "[data-kit=\"token.glass\"]"}, {"wait_for": "#kitst"}]},
+  {"name": "kit-token.glass-end", "requires_webkit": true, "login": false, "profiles": ["phone", "duo", "ipad-port", "desk", "phone-dark", "desk-dark"], "steps": [{"goto": "/?demo=1&product=collab&lang=zh&pjsim=0&cbsim=0&cbpage=kit&kitzone=token"}, {"wait_for": ".kit-t"}, {"click": "[data-kit=\"token.glass\"]"}, {"wait_for": "#kitst"}, {"eval": "(()=>{var b=document.querySelector('#kitd .kit-body');if(b)b.scrollTop=1e6})()"}]},
+  {"name": "kit-ui.sheet", "login": false, "profiles": ["phone", "duo", "ipad-port", "desk", "phone-dark", "desk-dark"], "steps": [{"goto": "/?demo=1&product=collab&lang=zh&pjsim=0&cbsim=0&cbpage=kit&kitzone=assembly"}, {"wait_for": ".kit-t"}, {"click": "[data-kit=\"ui.sheet\"]"}, {"wait_for": "#kitst"}]},
+  {"name": "kit-ui.capsule", "login": false, "profiles": ["phone", "duo", "ipad-port", "desk", "phone-dark", "desk-dark"], "steps": [{"goto": "/?demo=1&product=collab&lang=zh&pjsim=0&cbsim=0&cbpage=kit"}, {"wait_for": ".kit-t"}, {"click": "[data-kit=\"ui.capsule\"]"}, {"wait_for": "#kitst"}]},
+  {"name": "kit-ui.card", "login": false, "profiles": ["phone", "duo", "ipad-port", "desk", "phone-dark", "desk-dark"], "steps": [{"goto": "/?demo=1&product=collab&lang=zh&pjsim=0&cbsim=0&cbpage=kit&kitzone=assembly"}, {"wait_for": ".kit-t"}, {"click": "[data-kit=\"ui.card\"]"}, {"wait_for": "#kitst"}]},
+  {
+   "name": "designer-canvas-palette",
+   "profiles": ["p17", "duo", "ipad-port", "desk", "desk1366", "nc-iphone", "nc-duo"],
+   "rules": {"ignore": [{"selector": ".dz-frame, .dz-frame *", "kinds": ["height"], "why": "画布里的设备框是按画布大小整体缩放的示意（transform scale），里面的玻璃按钮按设备原尺寸 44 画、缩放后才变矮；不是页面自己的控件"}, {"selector": "aside.dz-rail.dz-sheetr", "kinds": ["menu"], "why": "窄档的设计器右栏（属性｜对话｜素材｜占位块）是从底部升起的面板（上沿 --r-sheet 圆角、内有分段和列表），不是弹出菜单。T-408 迁底座后面板右缘读 --dq-inset-trailing 让开 Duo 竖轴（原来读的 --ncr 在浏览器 Duo 档是空的、面板盖到竖轴），不再通栏，检查按「浮层＋多行」把它认成了自制菜单"}, {"selector": "aside.dz-pal", "kinds": ["menu"], "why": "窄屏的素材面板是从底部升起的面板（上沿 --r-sheet 圆角、内有搜索和分组列表），不是弹出菜单；检查按「浮层＋多行」把它认成了自制菜单"}, {"selector": ".dz-pal .li, .dz-pal .li *", "kinds": ["under-bar-legible"], "why": "iPad 竖屏照聊天栏折叠时画布占上半屏（#dzN.half），下面露出消息；素材面板滚到底时最后一行被面板自己的滚动区在下沿裁掉，检查把这一行露在滚动区外的那截盒子当成压在下面气泡底下——实看截图面板下沿是干净的一刀，气泡在面板外（t_cddff619 v4/ipad-pal.png）"}, {"selector": "#chat .cb-projects, #chat .cb-projects *", "kinds": ["concentric-radius", "selected-distinct"], "why": "iPad 竖屏照主程序聊天栏的折叠走窄屏，左边对话／项目栏和聊天栏一样留着；项目栏行的选中态和头像、状态点圆角不属设计器，形状修复在 T-162 另一张卡 t_1dc03d68"}, {"selector": "#cbPmDot", "kinds": ["concentric-radius"], "why": "「打磨：…」标题胶囊右上角的 PM 留言积压提醒点（主程序原有的角标，0fb9da8 起），是压在胶囊角上的 9px 圆点，不是嵌在里面的子块；测试库 PM 有积压时才出现。不属设计器"}]},
+   "steps": [
+    {"goto": "/"},
+    {"wait_for": "#cbcb", "state": "attached"},
+    {"eval": "(async()=>{const {j}=await cfReq('GET','/api/collab');const a=j?.advisors?.find(a=>a.kind==='polish'&&a.state==='open'&&a.ticket==='${VC_DESIGNER_TICKET:-T-001}');if(!a)throw Error('Expected an open test polish conversation');advGo(a.id)})()"},
+    {"wait_for": "#dzApp .dz-top", "timeout": 15000},
+    {"eval": "(()=>{const T=DZ.tier();if(T.t==='w'){DZ.lrail=true}else{DZ.rtab='pal'};DZ.render()})()"},
+    {"wait_for": ".dz-pal #dzq"},
+    {"wait_for": ".dz-pal [data-pal=NavigationSplitView]"},
+    {"eval": "(()=>{const row=document.querySelector('.dz-pal [data-pal=NavigationSplitView]');const list=row.closest('.dz-pl');list.scrollTop+=row.getBoundingClientRect().bottom-list.getBoundingClientRect().bottom+8})()"},
+    {"wait_for": "[data-dztool=edit][aria-selected=true]"}
+   ]
+  },
+  {
+   "name": "designer-preview",
+   "profiles": ["desk1366", "desk"],
+   "why_profiles": "顶栏「操作｜编辑」各档都有；这里在宽档（桌面、iPad 横屏）查「操作」＝照设计文档画成真界面的那一态，编辑态由 designer-canvas-palette 查",
+   "rules": {"ignore": [{"selector": ".dz-frame, .dz-frame *", "kinds": ["height"], "why": "画布里的设备框是按画布大小整体缩放的示意（transform scale），里面的玻璃按钮按设备原尺寸 44 画、缩放后才变矮；不是页面自己的控件"}, {"selector": "#chat .cb-projects, #chat .cb-projects *", "kinds": ["concentric-radius", "selected-distinct"], "why": "切到「预览」后左边项目栏恢复（画布态收起它）；项目栏行的选中态和头像圆角不属设计器，形状修复在 T-162 另一张卡 t_1dc03d68，本状态只查设计器和「画布｜预览」分段"}, {"selector": "#cbPmDot", "kinds": ["concentric-radius"], "why": "「打磨：…」标题胶囊右上角的 PM 留言积压提醒点（主程序原有的角标，0fb9da8 起），是压在胶囊角上的 9px 圆点，不是嵌在里面的子块；测试库 PM 有积压时才出现。不属设计器"}]},
+   "steps": [
+    {"goto": "/"},
+    {"wait_for": "#cbcb", "state": "attached"},
+    {"eval": "(async()=>{const {j}=await cfReq('GET','/api/collab');const a=j?.advisors?.find(a=>a.kind==='polish'&&a.state==='open'&&a.ticket==='${VC_DESIGNER_TICKET:-T-001}');if(!a)throw Error('Expected an open test polish conversation');advGo(a.id)})()"},
+    {"wait_for": "#dzApp .dz-top", "timeout": 15000},
+    {"click": "[data-dztool=use]"},
+    {"wait_for": "[data-dztool=use][aria-selected=true]"}
+   ]
+  },
+  {
+   "name": "kit-cross-detail-ui.round-button",
+   "profiles": [
+    "phone",
+    "phone-dark",
+    "duo",
+    "duoin",
+    "m582",
+    "ipad",
+    "desk",
+    "desk-dark"
+   ],
+   "steps": [
+    {
+     "goto": "/?cbpage=rules&rule=%E8%AE%BE%E8%AE%A1%E8%A7%84%E8%8C%83.md"
+    },
+    {
+     "wait_for": ".rlmd a[href$=\"kit=ui.round-button\"]"
+    },
+    {
+     "click": ".rlmd a[href$=\"kit=ui.round-button\"]"
+    },
+    {
+     "wait_for": "#kitrules a[href$=\"mention=ui.round-button\"]"
+    },
+    {
+     "eval": "document.querySelector('#kitrules').scrollIntoView({block:'center',inline:'nearest'})"
+    }
+   ]
+  },
+  {
+   "name": "kit-cross-back-ui.round-button",
+   "profiles": [
+    "phone",
+    "phone-dark",
+    "duo",
+    "duoin",
+    "m582",
+    "ipad",
+    "desk",
+    "desk-dark"
+   ],
+   "steps": [
+    {
+     "goto": "/?cbpage=rules&rule=%E8%AE%BE%E8%AE%A1%E8%A7%84%E8%8C%83.md"
+    },
+    {
+     "wait_for": ".rlmd a[href$=\"kit=ui.round-button\"]"
+    },
+    {
+     "click": ".rlmd a[href$=\"kit=ui.round-button\"]"
+    },
+    {
+     "wait_for": "#kitrules a[href$=\"mention=ui.round-button\"]"
+    },
+    {
+     "click": "#kitrules a[href$=\"mention=ui.round-button\"]"
+    },
+    {
+     "wait_for": "mark.rlm.cur"
+    },
+    {
+     "eval": "if(document.querySelector(\"mark.rlm.cur\").textContent!==\"ui.round-button\")throw new Error(\"Wrong reference highlighted\")"
+    }
+   ]
+  },
+  {
+   "name": "kit-cross-detail-token.spacing",
+   "profiles": [
+    "phone",
+    "phone-dark",
+    "duo",
+    "duoin",
+    "m582",
+    "ipad",
+    "desk",
+    "desk-dark"
+   ],
+   "steps": [
+    {
+     "goto": "/?cbpage=rules&rule=%E8%AE%BE%E8%AE%A1%E8%A7%84%E8%8C%83.md"
+    },
+    {
+     "wait_for": ".rlmd a[href$=\"kit=token.spacing\"]"
+    },
+    {
+     "click": ".rlmd a[href$=\"kit=token.spacing\"]"
+    },
+    {
+     "wait_for": "#kitrules a[href$=\"mention=token.spacing\"]"
+    },
+    {
+     "eval": "document.querySelector('#kitrules').scrollIntoView({block:'center',inline:'nearest'})"
+    }
+   ]
+  },
+  {
+   "name": "kit-cross-back-token.spacing",
+   "profiles": [
+    "phone",
+    "phone-dark",
+    "duo",
+    "duoin",
+    "m582",
+    "ipad",
+    "desk",
+    "desk-dark"
+   ],
+   "steps": [
+    {
+     "goto": "/?cbpage=rules&rule=%E8%AE%BE%E8%AE%A1%E8%A7%84%E8%8C%83.md"
+    },
+    {
+     "wait_for": ".rlmd a[href$=\"kit=token.spacing\"]"
+    },
+    {
+     "click": ".rlmd a[href$=\"kit=token.spacing\"]"
+    },
+    {
+     "wait_for": "#kitrules a[href$=\"mention=token.spacing\"]"
+    },
+    {
+     "click": "#kitrules a[href$=\"mention=token.spacing\"]"
+    },
+    {
+     "wait_for": "mark.rlm.cur"
+    },
+    {
+     "eval": "if(document.querySelector(\"mark.rlm.cur\").textContent!==\"token.spacing\")throw new Error(\"Wrong reference highlighted\")"
+    }
+   ]
+  },
+  {
+   "name": "kit-cross-detail-mod.i18n",
+   "profiles": [
+    "phone",
+    "phone-dark",
+    "duo",
+    "duoin",
+    "m582",
+    "ipad",
+    "desk",
+    "desk-dark"
+   ],
+   "steps": [
+    {
+     "goto": "/?cbpage=rules&rule=%E8%AE%BE%E8%AE%A1%E8%A7%84%E8%8C%83.md"
+    },
+    {
+     "wait_for": ".rlmd a[href$=\"kit=mod.i18n\"]"
+    },
+    {
+     "click": ".rlmd a[href$=\"kit=mod.i18n\"]"
+    },
+    {
+     "wait_for": "#kitrules a[href$=\"mention=mod.i18n\"]"
+    },
+    {
+     "eval": "document.querySelector('#kitrules').scrollIntoView({block:'center',inline:'nearest'})"
+    }
+   ]
+  },
+  {
+   "name": "kit-cross-back-mod.i18n",
+   "profiles": [
+    "phone",
+    "phone-dark",
+    "duo",
+    "duoin",
+    "m582",
+    "ipad",
+    "desk",
+    "desk-dark"
+   ],
+   "steps": [
+    {
+     "goto": "/?cbpage=rules&rule=%E8%AE%BE%E8%AE%A1%E8%A7%84%E8%8C%83.md"
+    },
+    {
+     "wait_for": ".rlmd a[href$=\"kit=mod.i18n\"]"
+    },
+    {
+     "click": ".rlmd a[href$=\"kit=mod.i18n\"]"
+    },
+    {
+     "wait_for": "#kitrules a[href$=\"mention=mod.i18n\"]"
+    },
+    {
+     "click": "#kitrules a[href$=\"mention=mod.i18n\"]"
+    },
+    {
+     "wait_for": "mark.rlm.cur"
+    },
+    {
+     "eval": "if(document.querySelector(\"mark.rlm.cur\").textContent!==\"mod.i18n\")throw new Error(\"Wrong reference highlighted\")"
+    }
+   ]
+  },
+  {
+   "name": "kit-cross-design",
+   "profiles": [
+    "phone",
+    "phone-dark",
+    "duo",
+    "duoin",
+    "m582",
+    "ipad",
+    "desk",
+    "desk-dark"
+   ],
+   "steps": [
+    {
+     "goto": "/?cbpage=rules&rule=%E8%AE%BE%E8%AE%A1.md"
+    },
+    {
+     "wait_for": ".rlmd a[href*=\"kitdoc=\"]"
+    },
+    {
+     "click": ".rlmd a[href*=\"kitdoc=\"]"
+    },
+    {
+     "wait_for": "#kitdoc a[href$=\"kit=ui.round-button\"]"
     }
    ]
   }

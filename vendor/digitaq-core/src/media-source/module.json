@@ -1,0 +1,8 @@
+{
+  "id": "media-source",
+  "version": "0.7.0",
+  "needs": ["host.media", "host.log"],
+  "note": "照片视频来源的适配器与播放代理（Emby、Immich）：createEmbySource／createImmichSource／createImmichHls、createPlayback({media, log})、http.mjs 的字节代理与 HLS 改写、播放协商。没有表、不读全局配置、不带路由。凭据 {userId, token, deviceId} 由宿主解密后传入。绑定与凭据存储、上传备份、整理写入、套图与同看组都在宿主（NWEB src/media 的 service、immich-service 等）。对外接口是 NWEB 的路由，见 nweb 模块的 nweb.photos*、nweb.videos*、nweb.media.config、nweb.public.*。防 SSRF 用 app-base/net-guard。",
+  "data": {},
+  "actions": {}
+}

@@ -37,22 +37,46 @@ const RULES = [
   // 中文键名：密码 / 口令 / 令牌 / 密钥 / 私钥 / 凭据 ：值
   [/((?:密码|口令|令牌|密钥|私钥|凭据|凭证|token)\s*[:：=]\s*)(?!［)([^\s，。；,;）)]{4,})/gi, (_, k) => `${k}${REDACTED}`],
   // 本机绝对路径
-  [/\bfile:\/\/[^\s'"`<>）)\]]+/g, () => PATH_MASK],
-  [/(^|[\s'"`(（\[<=:：,，])(~\/|\/(?:Users|home|private|tmp|var|opt|Volumes|etc|root|srv|mnt|Library|System|usr|run|data)\/)[^\s'"`<>）)\]，。；,;]*/g, (_, pre) => `${pre}${PATH_MASK}`],
+  [/\bfile:\/\/[^\s'"`<>）)\]]+/g, () => PATH_MASK, 'path'],
+  [/(^|[\s'"`(（\[<=:：,，])(~\/|\/(?:Users|home|private|tmp|var|opt|Volumes|etc|root|srv|mnt|Library|System|usr|run|data)\/)[^\s'"`<>）)\]，。；,;]*/g, (_, pre) => `${pre}${PATH_MASK}`, 'path'],
   // 进程号
-  [/\b(pids?|PIDs?)(\s*[:=#]?\s*)\d{2,}/g, (_, k, sep) => `${k}${sep}${REDACTED}`],
+  [/\b(pids?|PIDs?)(\s*[:=#]?\s*)\d{2,}/g, (_, k, sep) => `${k}${sep}${REDACTED}`, 'pid'],
   // 长的随机串：base64 风格（大小写字母和数字都有）32 位以上；十六进制 48 位以上
   [/(?<![A-Za-z0-9+/_-])(?=[A-Za-z0-9+/_-]{32,})(?=[A-Za-z0-9+/_-]*[A-Z])(?=[A-Za-z0-9+/_-]*[a-z])(?=[A-Za-z0-9+/_-]*[0-9])[A-Za-z0-9+/_-]{32,}={0,2}/g, () => REDACTED],
   [/\b[0-9a-fA-F]{48,}\b/g, () => REDACTED],
 ];
 
+const normalize = (input) => input.replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '');
+const cap = (s, max) => { const cps = [...s]; return cps.length > max ? `${cps.slice(0, Math.max(1, max - 1)).join('')}…` : s; };
+
 // 过滤一段文字。max：最多保留多少个字（码点），超出截断加「…」。非字符串 → ''。
 export function redactText(input, { max = 20_000 } = {}) {
   if (typeof input !== 'string' || input === '') return '';
-  let s = input.replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '');
+  let s = normalize(input);
   for (const [re, fn] of RULES) s = s.replace(re, fn);
-  const cps = [...s];
-  return cps.length > max ? `${cps.slice(0, Math.max(1, max - 1)).join('')}…` : s;
+  return cap(s, max);
+}
+
+// T-248：只遮秘密（路径、进程号原样留着），并交出遮掉的原值和它前面的键名（如「密钥」），
+// 给 Owner 本人发来的话用：原值只交给 Mac 上的共享保险库，别处一律用 text。
+export function maskSecrets(input, { max = 20_000 } = {}) {
+  if (typeof input !== 'string' || input === '') return { text: '', secrets: [] };
+  let s = normalize(input);
+  const secrets = [];
+  for (const [re, fn, kind] of RULES) {
+    if (kind) continue;
+    s = s.replace(re, (...args) => {
+      const match = args[0];
+      const out = fn(...args);
+      const at = out.indexOf(REDACTED);
+      const head = out.slice(0, at);
+      const value = match.slice(head.length, match.length - (out.length - at - REDACTED.length));
+      const key = head.replace(/[\s"'`:：=]+$/, '').split(/[\s"'`?&#/]/).pop().slice(-24);
+      if (value && !secrets.some(x => x.value === value)) secrets.push({ key, value });
+      return out;
+    });
+  }
+  return { text: cap(s, max), secrets };
 }
 
 // 一行短文字（标题、负责人、原因的第一行）：去掉换行，再过滤。
@@ -61,4 +85,4 @@ export function redactLine(input, { max = 300 } = {}) {
 }
 
 // 这段文字里还有没有像秘密的东西（单测、自检用）：过滤后和原文不同 = 有。
-export const looksSensitive = (s) => typeof s === 'string' && redactText(s, { max: Infinity }) !== s.replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '');
+export const looksSensitive = (s) => typeof s === 'string' && redactText(s, { max: Infinity }) !== normalize(s);

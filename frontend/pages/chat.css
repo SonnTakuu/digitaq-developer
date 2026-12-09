@@ -1,0 +1,175 @@
+/* 对话页样式（T-408 t_27e0edb0）：从 nweb.tpl.html 原样搬出，/*{{CHAT:chat.css#段}}*/ 原位换回，级联顺序不变；读外壳原始变量的地方换成 --imT／--imTb／--imSb／--imKb／--imSl／--imSr（外壳层在 nweb.tpl.html 里按元素从 --top／--tabb／--sb／--kb／--sl／--sr 换算，数值逐元素相同） */
+/*@@seg:c1*/
+.imc{position:absolute;top:0;bottom:0;left:var(--sw);right:0;overflow:hidden;transition:left .3s cubic-bezier(.3,.9,.3,1)}
+.iml{position:absolute;top:0;bottom:0;left:0;width:var(--imlw);background:var(--page)}
+.mw .iml{box-shadow:inset -.5px 0 0 var(--imsep)}
+.imt{position:absolute;top:0;bottom:0;left:var(--imlw);right:0;background:var(--page)}
+.mm .imt,.mn .imt{left:0}
+.mm .iml{z-index:17;width:min(360px,86%);transform:translateX(-102%);transition:transform .34s cubic-bezier(.3,.9,.3,1);box-shadow:.5px 0 0 var(--imsep),0 0 40px rgba(0,0,0,.16)}
+html.chdr .mm .iml{transform:none}
+.imsh{display:none}
+.mm .imsh{display:block;position:absolute;inset:0;z-index:16;background:rgba(0,0,0,.2);opacity:0;pointer-events:none;transition:opacity .3s}
+html.chdr .mm .imsh{opacity:1;pointer-events:auto}
+.mn .iml{width:auto;right:0}.mn .imt{visibility:hidden}
+html.chth .mn .imt{visibility:visible}html.chth .mn .iml{visibility:hidden}
+.imt.in{animation:pgin .3s cubic-bezier(.3,.9,.3,1)}
+/* 列表 */
+.imls{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;padding:calc(var(--imT) + var(--ctl) + 12px) 0 calc(var(--imTb) + 90px)}
+.mn .imls{padding-bottom:calc(var(--imTb) + 150px)}html.rail .mn .imls{padding-bottom:calc(var(--imSb) + 300px)}
+.imbig{font-size:34px;font-weight:700;letter-spacing:-.01em;line-height:1.1;margin:0 20px 12px}
+.imlh{position:absolute;z-index:6;top:var(--imT);right:12px;display:flex;gap:8px;align-items:center}
+.mn .imlh{right:calc(var(--imSr) + 16px)}
+.imfb{width:56px;height:var(--ctl);display:grid;place-items:center}
+#imf[aria-pressed=true]{color:var(--accent)}
+.imrows{padding:0 8px}
+.imr{position:relative;border-radius:14px;overflow:hidden;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:pointer}
+.imra{position:absolute;top:0;bottom:0;right:0;display:flex;visibility:hidden}.imr.drag .imra,.imr.op .imra{visibility:visible}
+.imra button{width:74px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#fff;font-size:12px;font-weight:600}.imra .ic{width:20px;height:20px}
+.imra .mu{background:#5e5ce6}.imra .dl{background:#ff3b30}
+.imrc{position:relative;z-index:1;display:flex;align-items:center;gap:10px;padding:10px 10px 10px 2px;background:var(--page);border-radius:14px;transition:transform .25s cubic-bezier(.3,.9,.3,1)}
+.imr.drag .imrc{transition:none}
+.imrc:after{content:"";position:absolute;bottom:0;right:4px;left:70px;height:1px;transform:scaleY(.5);transform-origin:0 100%;background:var(--imsep)}
+.imr:last-child .imrc:after,.imr.on .imrc:after,.imr:has(+.imr.on) .imrc:after{display:none}
+.imr.on .imrc{background:var(--accent);color:#fff}
+.imud{flex:none;width:10px;height:10px;border-radius:50%}.imr.ud .imud{background:var(--accent)}.imr.on.ud .imud{background:#fff}
+.imck{display:none}
+html.sel .imud{display:none}html.sel .imck{display:grid;flex:none;width:22px;height:22px;margin:0 2px 0 6px;border-radius:50%;border:1.5px solid rgba(120,120,128,.5);place-items:center}
+.imck .ic{width:14px;height:14px;stroke:#fff;stroke-width:3;visibility:hidden}html.sel .imr.pk .imck{background:var(--accent);border-color:var(--accent)}html.sel .imr.pk .imck .ic{visibility:visible}
+.imav{flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;color:#fff;font-style:normal;font-weight:600;font-size:19px;overflow:hidden}
+.imav .ic{width:24px;height:24px;stroke:#fff}
+.imav.nt{background:linear-gradient(160deg,#ffb340,#ff7a00)}.imav.ai{background:linear-gradient(160deg,#8e8bff,#2f6bff)}.imav.gp{background:linear-gradient(160deg,#b0b6c2,#7b8394)}
+.imtx{flex:1;min-width:0}
+.imtl{display:flex;align-items:baseline;gap:6px}
+.imtl b{flex:1;min-width:0;font-size:16px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.imr.ud .imtl b{font-weight:700}
+.imtl time{flex:none;font-size:14px;color:var(--ink2);display:flex;align-items:center;gap:3px}.imtl time .ic{width:14px;height:14px}
+.imr.on .imtl time,.imr.on .impv{color:rgba(255,255,255,.86)}
+.impv{font-size:14.5px;line-height:1.32;color:var(--ink2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:2px;min-height:2.64em;word-break:break-all}
+.imls mark{background:rgba(255,204,0,.5);color:inherit;border-radius:3px;padding:0 1px}
+.imlb{position:absolute;z-index:6;left:12px;right:12px;bottom:var(--imTb);display:flex;gap:10px;align-items:center}
+.imq{flex:1;min-width:0;height:var(--ctl);display:flex;align-items:center;gap:8px;padding:0 6px 0 14px}
+.imq input{flex:1;min-width:0;border:0;background:none;outline:0;font:inherit;color:inherit}.imq input::-webkit-search-cancel-button{display:none}.imq input::placeholder{color:inherit;opacity:.55}
+.imq>.ic{width:19px;height:19px;flex:none;opacity:.7}.imq button{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;opacity:.7}.imq button .ic{width:19px;height:19px}
+.imq.inl{margin:0 16px 12px;height:38px;border-radius:19px;background:rgba(120,120,128,.14);color:var(--ink2);padding:0 4px 0 12px}.imq.inl input{color:var(--ink)}
+.mn .imlb{left:auto;right:calc(var(--imSr) + 16px);bottom:calc(var(--imTb) + 72px)}.mn #imn{width:52px;height:52px}
+html.rail .mn .imlb{bottom:calc(var(--imSb) + 248px)}   /* 折叠屏布局：标签栏竖排在右下（50×4＋6＋22＝228），新建圆钮放在它上面，和「发动态」的 .fab 同一个位置 */
+html.sel .imlb,html.sel #imf_{display:none !important}
+html.chatm.sel.topbar .selbar{left:calc(var(--sw) + var(--imlw)/2)}
+/* 对话 */
+.imth{position:absolute;z-index:6;top:var(--imT);left:calc(var(--imSl) + 16px);max-width:calc(100% - 32px);display:flex;align-items:center;gap:10px}
+.mw .imth{left:16px}.imt.low .imth{top:calc(var(--imT) + var(--ctl) + 10px)}
+.imhd{display:flex;align-items:center;gap:8px;height:var(--ctl);padding:0 12px 0 5px;min-width:0}
+.imhd .imav{width:34px;height:34px;font-size:14px}.imhd .imav .ic{width:18px;height:18px}
+.imhd b,.cb-project-name{font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.imhd>.ic{width:15px;height:15px;flex:none;opacity:.45;stroke-width:2.4}
+.imms{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;padding:calc(var(--imT) + var(--ctl) + 14px) 0 calc(var(--imTb) + var(--inh) + 16px)}
+.imt.low .imms{padding-top:calc(var(--imT) + var(--ctl)*2 + 24px)}
+html.rail .mn .imms{padding-bottom:calc(var(--imSb) + 22px + var(--inh) + 16px)}
+html.imkb .imms{padding-bottom:calc(var(--imKb) + var(--inh) + 24px)}
+.immi{min-height:100%;display:flex;flex-direction:column;justify-content:flex-end;padding:0 14px}
+.imts{text-align:center;font-size:12px;color:var(--ink2);margin:16px 0 6px}
+/* T-363 以下是未读：素材库 ui.divider（一条 1px 的线）居中夹文字；线色跟随主题的 --ink2，亮暗都看得清 */
+.imdiv{display:flex;align-items:center;gap:10px;margin:14px 0 8px;font-size:12px;color:var(--ink2)}.imdiv::before,.imdiv::after{content:"";flex:1;height:0;border-top:1px solid var(--ink2);opacity:.85}.imts b{font-weight:600}
+.imrow{display:flex;align-items:flex-end;gap:6px;margin-top:2px}.imrow.gs{margin-top:6.67px}.imrow.me{justify-content:flex-end}
+.imsm{flex:none;width:28px}.imsm .imav{width:28px;height:28px;font-size:12px}.imsm .imav .ic{width:15px;height:15px}
+.imcol{display:flex;flex-direction:column;align-items:flex-start;max-width:min(76%,560px);min-width:0}.imrow.me .imcol{align-items:flex-end}.imcol.wd{max-width:min(92%,460px)}
+.imrow.ful .imcol:not(.wd){max-width:none;flex:1}.imrow.ful.me .imcol:not(.wd){flex:none;max-width:70%}.imrow.ful:not(.me) .imcol:not(.wd)>.imb:not(.rc){align-self:stretch}
+.imnm{font-size:12px;color:var(--ink2);margin:0 0 2px 12px}
+.imb{position:relative;isolation:isolate;padding:.247em .608em .341em;border-radius:18px;background:var(--imo);color:var(--ink);font-size:var(--chat-body);line-height:1.4;overflow-wrap:anywhere;white-space:pre-wrap;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.imb.md p,.imb.md ul,.imb.md ol{font-size:inherit;line-height:inherit}
+.imrow.me .imb{background:var(--imme);color:#fff}
+.imb a{color:var(--accent);text-decoration:underline;text-underline-offset:2px}.imb a.mdls{white-space:nowrap}.imrow.me .imb a{color:#fff}
+.imb.tl:before{content:"";position:absolute;z-index:-1;bottom:0;width:18px;height:18px;background:inherit;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M0 0H8C8 9 11 15 18 18C12 18.6 7.4 17.6 4.4 15.6C3.2 17.2 1.6 18 0 18Z'/%3E%3C/svg%3E") 0 0/100% 100% no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M0 0H8C8 9 11 15 18 18C12 18.6 7.4 17.6 4.4 15.6C3.2 17.2 1.6 18 0 18Z'/%3E%3C/svg%3E") 0 0/100% 100% no-repeat}
+.imrow.me .imb.tl:before{right:-6px}.imrow:not(.me) .imb.tl:before{left:-6px;transform:scaleX(-1)}
+/* 尾巴伸进气泡 12px，聊天内边距（10.33px）比它窄：尾巴放到文字下层（同色，看起来不变），不盖住行首／行尾的字 */
+.imb.tl{isolation:isolate}.imb.tl:before{z-index:-1}
+.imim{display:block;border-radius:18px;width:min(240px,58vw);aspect-ratio:var(--a);max-height:320px;cursor:zoom-in;-webkit-touch-callout:none}
+.imb.vo{display:flex;flex-direction:column;gap:6px;padding:7px 12px 7px 7px;white-space:normal;border-radius:22px}
+.imvr{display:flex;align-items:center;gap:8px}
+.impl{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:rgba(120,120,128,.2)}.imrow.me .impl{background:rgba(255,255,255,.26)}.impl .ic{width:15px;height:15px;fill:currentColor}
+/* T-083: in a narrow bubble the waveform gives way (bars get thinner, then the tail is cut), the duration never wraps or leaves the bubble */
+.imw{display:flex;align-items:center;gap:2px;height:28px;cursor:pointer;touch-action:none;flex:0 1 auto;min-width:0;overflow:hidden}
+.imw i{flex:0 1 auto;width:3px;min-width:1px;border-radius:999px;background:currentColor;opacity:.35}.imw i.on{opacity:1}
+.imdur{flex:none;white-space:nowrap;font-size:13px;font-variant-numeric:tabular-nums;min-width:30px;opacity:.85}
+.imvt{font-size:var(--chat-body);line-height:1.4;white-space:pre-wrap;padding:0 2px 0 6px}
+.imst{font-size:13px;line-height:1.35;opacity:.92;border-top:.5px solid rgba(120,120,128,.35);padding:6px 2px 0 6px;white-space:pre-wrap}
+.imtg{font-size:12px;font-weight:600;color:var(--accent);padding:4px 10px 0}
+.imnew{flex:none;width:9px;height:9px;border-radius:50%;background:var(--accent);align-self:center;margin-left:2px}
+.imcd{display:flex;gap:11px;padding:12px 14px;border-radius:18px;background:var(--imo);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.imcd .ico{flex:none;width:34px;height:34px;border-radius:9px;display:grid;place-items:center}.imcd .ico .ic{width:19px;height:19px;stroke:#fff}
+.imcd b{font-size:15px;display:block}.imcd p{margin:2px 0 4px;font-size:15px;line-height:1.38}.imcd small{font-size:12px;color:var(--ink2)}
+.imcd button{display:block;margin:9px 0;min-height:30px;max-width:100%;padding:4px 14px;border-radius:15px;background:rgba(120,120,128,.18);font-size:13px;font-weight:500;word-break:keep-all;overflow-wrap:break-word;color:var(--accent)}
+.imqt{display:flex;align-items:center;gap:4px;max-width:100%;font-size:11px;color:var(--ink2);margin:0 10px 3px}.imqt span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.imqt .ic{width:12px;height:12px;flex:none}
+.imrestate{position:relative;z-index:2;display:flex;align-items:center;gap:4px;margin:3px 10px 0;font-size:12px;color:var(--ink2)}.imrestate .ic{width:12px;height:12px;flex:none;color:#30a46c}
+/* 玻璃上次要字提向墨色，非压暗，保留（t_27b10df5 PM 裁定） */
+.imrow.me .imstat:not(.bad),.s-wait .g-trial .cbw,#cbwv .cbs h4{--ink2:color-mix(in srgb,var(--ink) 75%,transparent)}
+.imstat{font-size:12px;color:var(--ink2);margin:3px 4px 0;font-weight:500}
+.imb.ty{display:flex;gap:4px;padding:11px 12px;white-space:normal}.imb.ty i{width:8px;height:8px;border-radius:50%;background:var(--ink2);animation:imdot 1.2s infinite}
+.imb.ty i:nth-child(2){animation-delay:.2s}.imb.ty i:nth-child(3){animation-delay:.4s}@keyframes imdot{0%,60%,100%{opacity:.3;transform:none}30%{opacity:1;transform:translateY(-3px)}}
+.imdn{position:absolute;z-index:6;right:calc(var(--imSr) + 16px);bottom:calc(var(--imTb) + var(--inh) + 12px);width:38px;height:38px}.imdn[hidden]{display:none}.imdn .ic{width:20px;height:20px}
+.mw .imdn{right:16px}html.rail .mn .imdn{bottom:calc(var(--imSb) + 34px + var(--inh))}html.imkb .imdn{bottom:calc(var(--imKb) + var(--inh) + 20px)}
+/* 输入条 */
+.imin{position:absolute;z-index:6;left:calc(var(--imSl) + 12px);right:calc(var(--imSr) + 12px);bottom:var(--imTb);display:flex;flex-direction:column;gap:6px}
+.mw .imin{left:12px;right:12px}html.rail .mn .imin{bottom:calc(var(--imSb) + 22px)}html.imkb .imin{bottom:calc(var(--imKb) + 8px)}
+.imrp{display:flex;align-items:center;gap:8px;height:38px;padding:0 4px 0 14px;font-size:14px;margin-left:52px}.imrp>.ic{width:15px;height:15px;flex:none;opacity:.6}
+.imrp span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.imrp button{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;opacity:.7}.imrp button .ic{width:16px;height:16px}
+/*@@seg:c2*/
+.imls{display:flex;flex-direction:column;overflow:hidden;padding-bottom:0 !important}
+.imsec{display:flex;flex-direction:column;min-height:0}
+.imsec.ag{flex:0 1 auto}.imsec.pp{flex:1 1 0;min-height:132px}
+.imsh2{flex:none;display:flex;align-items:center;gap:8px;min-height:34px;padding:2px 14px 2px 20px}
+.imsh2 b{flex:1;font-size:13px;font-weight:600;color:var(--ink2);letter-spacing:.01em}
+#imn.imadd3{width:32px;height:32px}#imn.imadd3 .ic{width:18px;height:18px}.imadd3[hidden]{display:none}
+.imsc{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+.imsec.ag .imsc{flex:0 1 auto}
+.imsec.pp .imsc{padding-bottom:calc(var(--imTb) + 84px)}
+.mw .imsec.pp .imsc,.mm .imsec.pp .imsc{padding-bottom:28px}
+html.rail .mn .imsec.pp .imsc,html.rail .mn .imls.srch>.imsr{padding-bottom:calc(var(--imSb) + 250px)}   /* 折叠屏布局：标签栏竖排在右下，内容能滚到它上面 */
+.imsplit{flex:none;height:18px;display:grid;place-items:center;cursor:row-resize;touch-action:none;outline:0}
+.imsplit i{width:38px;height:5px;border-radius:3px;background:rgba(120,120,128,.32)}
+.imsplit:hover i,.imsplit:focus-visible i,html.imdrag .imsplit i{background:var(--accent)}
+html.imdrag,html.imdrag *{user-select:none !important;cursor:row-resize !important}
+.imsr{display:none}.imls.srch>.imsec,.imls.srch>.imsplit{display:none}.imls.srch>.imsr{display:block;flex:1 1 auto;padding-bottom:calc(var(--imTb) + 84px)}
+.mw .imls.srch>.imsr,.mm .imls.srch>.imsr{padding-bottom:28px}
+.imnote{padding:10px 20px;font-size:13.5px;color:var(--ink2);line-height:1.4}.imnote.err{color:var(--red-ink)}
+.lnk{color:var(--accent);font-weight:600;font-size:14px;background:none}.lnk.red{color:var(--red-ink)}
+.imr.nm .impv{opacity:.62}.imr.nm .imtl b{font-weight:500}.imr.nm .imav{opacity:.8}
+.imr.off .imav,.imav.off{filter:grayscale(1);opacity:.6}
+.imav img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.svst{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}.svst .dq-status-dot{flex:none;animation:none}.imtl .svst{flex:none;font-size:12px;color:var(--ink2)}
+.imtl .sxbd{line-height:18px;font-size:11px;padding:0 6px}
+.imr:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.imld{display:grid;place-items:center;height:44px}.imld i{width:18px;height:18px;border-radius:50%;border:2px solid rgba(120,120,128,.3);border-top-color:var(--ink2);animation:imspin .8s linear infinite}
+@keyframes imspin{to{transform:rotate(360deg)}}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+/* 对话里的新东西：系统消息、撤回占位、助手的 Markdown、文件、上传进度、发送中 / 失败、定位闪一下、播不了、正在录音 */
+.imrow.sys{justify-content:center;margin:10px 0 6px}.imsys{font-size:12.5px;color:var(--ink2);text-align:center;max-width:82%;line-height:1.4}
+.imb.rc,.imrow.me .imb.rc{background:none;box-shadow:inset 0 0 0 1px var(--imsep);color:var(--ink2);font-size:12.5px;font-style:italic}
+.imb.md{white-space:normal}.imb.md p{margin:0 0 .45em}.imb.md>:last-child{margin-bottom:0}.imb.md ul,.imb.md ol{margin:.2em 0 .45em;padding-left:1.3em}.imb.md h1,.imb.md h2,.imb.md h3{font-size:1em;margin:.2em 0}
+.imb.md pre{white-space:pre-wrap;font-size:12.5px}.imb.md .mdcode{margin:.3em 0}
+.imfl{display:flex;align-items:center;gap:10px;text-decoration:none;color:inherit;padding:10px 14px;white-space:normal;min-width:180px}
+/*{{CHAT_ATTACHMENT_CSS}}*/
+.imfl>.ic{width:26px;height:26px;flex:none}.imfl b{display:block;font-size:15px;font-weight:600;word-break:break-all}.imfl small{font-size:12.5px;opacity:.75}
+.imrow.me .imfl{color:#fff}
+.imb.imvd{display:flex;flex-direction:column;padding:5px 5px 0;width:min(260px,66vw);white-space:normal}.imvd video{display:block;width:100%;aspect-ratio:auto 16/9;max-height:320px;border-radius:14px;background:#000}   /* reserve a 16:9 box until the file's own size is known; otherwise the bubble grows after the chat has pinned to the bottom and its caption slips under the composer */
+.imb .imvn{display:flex;align-items:center;gap:8px;padding:0 8px;min-width:0;min-height:44px;color:inherit;text-decoration:none}.imvn b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13.5px;font-weight:600}.imvn small{flex:none;font-size:12px;opacity:.7}
+.imim{position:relative;overflow:hidden;background-color:rgba(120,120,128,.14)}.imim img{width:100%;height:100%;object-fit:cover;display:block}
+.improg{position:absolute;left:12%;right:12%;bottom:12px;height:4px;border-radius:2px;background:rgba(0,0,0,.3);overflow:hidden}
+.improg:after{content:"";position:absolute;top:0;bottom:0;left:0;width:calc(var(--p,0)*100%);background:#fff;transition:width .2s}
+.imrow.pend .imb,.imrow.pend .imim{opacity:.7}
+.imstat.bad{color:var(--red-ink);font-weight:600;background:none}
+.imqt{background:none;cursor:pointer;text-align:left;padding:0}
+.imrow.hl .imb,.imrow.hl .imim,.imrow.hl .imcd{animation:imhl 1.6s}
+@keyframes imhl{0%,45%{box-shadow:0 0 0 3px var(--accent)}100%{box-shadow:0 0 0 0 transparent}}
+.imvr.nop{gap:8px;font-size:13.5px;opacity:.85;padding:4px 2px 4px 6px}.imvr.nop>.ic{width:20px;height:20px;flex:none}
+.imtg[disabled]{opacity:.4}
+.imb.ty.rec{align-items:center;gap:6px;font-size:14px;color:var(--imrd);padding:9px 14px}.imb.ty.rec .ic{width:16px;height:16px}
+.imbar{position:absolute;z-index:5;top:calc(var(--imT) + var(--ctl) + 10px);left:calc(var(--imSl) + 16px);right:calc(var(--imSr) + 16px);display:flex;align-items:center;gap:8px;padding:8px 14px;font-size:13.5px;line-height:1.35}
+.mw .imbar{left:16px;right:16px}.imbar .ic{width:17px;height:17px;flex:none;color:var(--ink2)}
+.imt.low .imbar{top:calc(var(--imT) + var(--ctl)*2 + 20px)}
+.imt.hasbar .imms{padding-top:calc(var(--imT) + var(--ctl) + 64px)}.imt.hasbar.low .imms{padding-top:calc(var(--imT) + var(--ctl)*2 + 74px)}
+.imbox.ro{align-items:center;justify-content:center;color:var(--ink2);font-size:14px;padding:0 16px;text-align:center}
+.imsend:disabled,#imadd:disabled{opacity:.4}
+#chm .dis{opacity:.4}
+.imtoast{top:calc(var(--imT) + var(--ctl) + 14px);display:flex;flex-direction:column;align-items:flex-start;gap:1px;max-width:min(360px,86vw);text-align:left;cursor:pointer;color:inherit;font:inherit}
+.imtoast b{font-size:14px}.imtoast span{font-size:13.5px;opacity:.85;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}

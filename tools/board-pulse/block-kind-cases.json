@@ -1,0 +1,17 @@
+{
+ "_": "What a hold means for the Owner (11-26). Run by modules/board/tests/pulse-block-kind.test.mjs against both snapshot.py block_kind() and the page's cbPuKind(). Texts are the hold reasons the board showed on 11-26 plus edge cases.",
+ "cases": [
+  {"ticket": "T-187", "why": "产品决定 00:0x 改为本地 Claude 直接做真代码（分支 keep/t187-colfold），不再出原型；本卡挂起，等本地 Claude 通知", "want": {"k": "park", "to": "handed", "who": "sup"}},
+  {"ticket": "T-156", "why": "本地 Claude 22:2x 接手：产品负责人 要本地 Claude 亲手做原型编辑器（回看板的路要一眼看得到）。", "want": {"k": "park", "to": "handed", "who": "sup"}},
+  {"ticket": "T-154", "why": "本地 Claude 22:2x 接手：产品负责人 要本地 Claude 亲手做原型编辑器（回看板的路要一眼看得到）。", "want": {"k": "park", "to": "handed", "who": "sup"}},
+  {"ticket": "T-138", "why": "等本地 Claude 的 T-138 图经产品负责人定稿；定稿后由 PM unblock，照定稿做真小组件原型", "want": {"k": "you", "act": "finalize", "obj": "design"}},
+  {"ticket": "T-114", "why": "等本地 Claude 的 T-138 图经产品负责人定稿；定稿后由 PM unblock，照定稿做真小组件原型", "want": {"k": "park", "to": "dep", "dep": "T-138"}},
+  {"ticket": "T-081", "why": "并入 T-090 一起做，眼镜端随 T-090 出", "want": {"k": "park", "to": "merged", "dep": "T-090"}},
+  {"ticket": "T-120", "why": "等产品负责人回复：外屏要不要显示余量", "want": {"k": "you", "act": "reply", "obj": ""}},
+  {"ticket": "T-121", "why": "请 Owner 真机试用原型后再继续", "want": {"k": "you", "act": "try", "obj": "proto"}},
+  {"ticket": "T-187", "why": "已随 0.17.0 上线，挂起卡未关", "want": {"k": "shipped"}},
+  {"ticket": "T-130", "why": "dev 合并时冲突，测试连续 3 次失败", "want": {"k": "stuck"}},
+  {"ticket": "T-131", "why": "", "want": {"k": "stuck"}},
+  {"ticket": "T-132", "why": "交给运维修 NAS 挂载", "want": {"k": "park", "to": "handed", "who": "ops"}}
+ ]
+}

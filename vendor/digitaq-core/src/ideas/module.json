@@ -1,0 +1,36 @@
+{
+  "id": "ideas",
+  "version": "0.11.0",
+  "needs": ["host.db", "host.dataDir", "host.stt", "host.log", "host.now"],
+  "note": "灵感池（T-275）：按宇点令牌账号（sub）存一份，宿主＝Sora，Developer 经 createIdeasClient 远程读写。表 dq_idea（迁移号由宿主定：ideasMigration(n)）。权限 token＝宇点令牌访问令牌（Bearer）或宿主会话连着的 sub（ideasAuth）。接口约定：kit-staging/handover/T-275-灵感共用/接口约定.md。",
+  "mount": { "sora": "/api/ideas/v1" },
+  "data": {
+    "ideas.list": {
+      "read": "GET /",
+      "params": { "status": { "type": "enum" } },
+      "pick": "items",
+      "shape": { "list": { "id": "id", "kind": "enum", "title": "text", "summary": "text", "body": "text", "url": "text", "status": "enum", "plan_ref": "text", "returned_from": "text", "return_note": "text", "has_audio": "bool", "ai_state": "enum", "stt_state": "enum", "created_at": "datetime", "updated_at": "datetime" } },
+      "perm": "token"
+    },
+    "ideas.item": {
+      "read": "GET /:id",
+      "params": { "id": { "type": "id", "required": true } },
+      "shape": { "obj": { "id": "id", "kind": "enum", "title": "text", "summary": "text", "body": "text", "url": "text", "status": "enum", "plan_ref": "text", "returned_from": "text", "return_note": "text", "has_audio": "bool", "created_at": "datetime" } },
+      "perm": "token"
+    },
+    "ideas.meta": {
+      "read": "GET /meta",
+      "shape": { "obj": { "stt": "bool" } },
+      "perm": "token"
+    }
+  },
+  "actions": {
+    "ideas.list.create": { "call": "POST /", "params": { "kind": { "type": "enum" }, "body": { "type": "text", "max": 20000 }, "url": { "type": "text", "max": 2000 }, "client_id": { "type": "text", "max": 64 } }, "once": "client_id", "touches": ["ideas.list"], "perm": "token" },
+    "ideas.voice.create": { "call": "POST /voice", "params": { "client_id": { "type": "text", "max": 64 } }, "once": "client_id", "touches": ["ideas.list"], "perm": "token", "note": "请求体是录音本身（audio/*），不是 JSON" },
+    "ideas.item.update": { "call": "PATCH /:id", "params": { "id": { "type": "id", "required": true }, "title": { "type": "text", "max": 80 }, "summary": { "type": "text", "max": 600 }, "body": { "type": "text", "max": 20000 }, "status": { "type": "enum" } }, "touches": ["ideas.list", "ideas.item"], "perm": "token" },
+    "ideas.item.delete": { "call": "DELETE /:id", "params": { "id": { "type": "id", "required": true } }, "touches": ["ideas.list"], "confirm": true, "perm": "token" },
+    "ideas.item.plan": { "call": "POST /:id/plan", "params": { "id": { "type": "id", "required": true }, "ref": { "type": "text", "required": true, "max": 20 } }, "touches": ["ideas.list", "ideas.item"], "perm": "token" },
+    "ideas.item.return": { "call": "POST /:id/return", "params": { "id": { "type": "id", "required": true }, "note": { "type": "text", "max": 200 } }, "touches": ["ideas.list", "ideas.item"], "perm": "token" },
+    "ideas.item.retry": { "call": "POST /:id/retry", "params": { "id": { "type": "id", "required": true } }, "touches": ["ideas.item"], "perm": "token" }
+  }
+}

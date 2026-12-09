@@ -10,7 +10,7 @@ import { DEFAULT_CHAT_CONFIG } from '../../../../server/chat/config.mjs';
 
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 1, 2, 3, 4]);
 
-function baseConfig({ dbPath, dataDir, push = false, collab = true } = {}) {
+function baseConfig({ dbPath, dataDir, push = false, collab = true, collabExtra = {} } = {}) {
   return {
     port: 0,
     publicOrigin: 'http://board.test',
@@ -26,7 +26,7 @@ function baseConfig({ dbPath, dataDir, push = false, collab = true } = {}) {
     push: { enabled: push, publicKey: null, privateKey: null, subject: null, allowHosts: [] },
     chat: DEFAULT_CHAT_CONFIG,
     work: { pm: { agent: 'pm', names: { zh: 'PM', en: 'PM', ja: 'PM' }, allowDefault: [1] } },
-    collab: { enabled: collab, ownerId: 1, intake: 'inbox', leaseSec: 600, tokens: [], pushMergeSec: 60 },
+    collab: { enabled: collab, ownerId: 1, intake: 'inbox', leaseSec: 600, tokens: [], pushMergeSec: 60, ...collabExtra },
   };
 }
 
@@ -67,15 +67,15 @@ async function addUser(app, { username, role }) {
   return { ...user, password };
 }
 
-export async function hostFamily({ now = Date.now, pushSend, collab = true, push = false } = {}) {
+export async function hostFamily({ now = Date.now, pushSend, collab = true, push = false, collabExtra = {}, log } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'digitaq-board-host-'));
   const dataDir = join(root, 'data');
   mkdirSync(dataDir);
   const dbPath = join(root, 'board.db');
   const db = openDb(dbPath);
   migrate(db, [HOST_MIGRATION, ...migrations]);
-  const config = baseConfig({ dbPath, dataDir, push, collab });
-  let app = createApp({ config, db, now, pushSend, webDir: dataDir });
+  const config = baseConfig({ dbPath, dataDir, push, collab, collabExtra });
+  let app = createApp({ config, db, now, pushSend, webDir: dataDir, ...(log ? { log } : {}) });
   const users = {
     owner: await addUser(app, { username: 'owner', role: 'admin' }),
     member: await addUser(app, { username: 'member', role: 'user' }),
@@ -114,7 +114,7 @@ export async function hostFamily({ now = Date.now, pushSend, collab = true, push
     try { app.chatModule?.closeAll?.(); } catch {}
     try { app.collab?.stop?.(); } catch {}
     try { app.hub?.stop?.(); } catch {}
-    app = createApp({ config, db, now, pushSend, webDir: dataDir });
+    app = createApp({ config, db, now, pushSend, webDir: dataDir, ...(log ? { log } : {}) });
     return app;
   };
   const close = () => {
@@ -148,11 +148,11 @@ export async function sendVoice(browserSession, conversationId, { bytes = (() =>
   value.set([0x1a, 0x45, 0xdf, 0xa3], 0);
   value.set([119, 101, 98, 109], 20);
   return value;
-})(), durationMs = 2000 } = {}) {
+})(), durationMs = 2000, extra = {} } = {}) {
   const uploaded = await uploadChatFile(browserSession, conversationId, bytes, { name: 'synthetic.webm', type: 'audio/webm;codecs=opus', kind: 'voice' });
   if (uploaded.status !== 201) return uploaded;
   return browserSession.req('POST', `/api/chat/conversations/${encodeURIComponent(conversationId)}/messages`, {
-    json: { clientId: `voice-${Date.now().toString(36)}-synthetic`, kind: 'voice', fileId: uploaded.body.file.id, voice: { durationMs, waveform: [1, 20, 40, 10] } },
+    json: { clientId: `voice-${Date.now().toString(36)}-synthetic`, kind: 'voice', fileId: uploaded.body.file.id, voice: { durationMs, waveform: [1, 20, 40, 10] }, ...extra },
   });
 }
 

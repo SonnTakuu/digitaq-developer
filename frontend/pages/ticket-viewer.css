@@ -1,0 +1,36 @@
+/* 工单窗口看图（B9.5）：骨架（黑底、顶栏、分页、缩放、下滑关、底边回答面板、停靠）全在素材库 FullScreenCover，这里只写本页的几处样式。TW 占位原位换回。 */
+/*@@seg:v1*/
+.cblb{color:#fff}
+#cblb{overflow:clip}   /* 底边条的渐隐垫（素材库 SafeAreaInset::before）左右各伸出一个 inset，不许把全屏层撑得能横向滚动 */
+#cblb .glass.round{color:#fff}   /* 黑底上的玻璃键：图标一律白（亮色主题下默认的深色图标看不见） */
+.cblbn{font-size:15px;font-weight:600;color:#fff;font-variant-numeric:tabular-nums;padding:3px 12px;border-radius:999px;background:rgba(0,0,0,.66)}   /* 页码压在浅色图上也要看得清：自带深色底的胶囊 */
+.cblb.cmp .cblbn{visibility:hidden}
+.cblbm[aria-pressed=true]{background:var(--sel)}
+/* 分页里的画面：整张显示（素材库只写了单页 Media 的 img 尺寸，分页里的这一条本页补，缺口见交回） */
+.cblb [data-c=Media]{display:flex;align-items:center;justify-content:center}
+.cblb [data-c=Media]>:is(img,video){display:block;max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain;-webkit-user-drag:none;user-select:none}
+/* 并排对比：一排、同高（图按自己的比例排，放不下时一起收窄），点哪张回到哪张 */
+#cblb.cmp>[data-c=ScrollView][data-axis=horizontal]{scroll-snap-type:none;overflow:hidden;gap:12px;align-items:center;justify-content:center;padding:var(--dq-inset-top) var(--dq-inset-trailing) 16px var(--dq-inset-leading)}
+#cblb.cmp>[data-c=ScrollView][data-axis=horizontal]>[data-c=Media]{flex:0 1 auto;width:auto;height:min(100%,70vh);min-width:0;cursor:zoom-in}
+#cblb.cmp [data-c=Media]>:is(img,video){width:auto;border-radius:10px}
+/* 回答面板（本卡每项的回答）和说明、缩略条在底边条里；黑底上面板用页面底色实面（原来的淡灰卡底在黑上看不出来） */
+#cblb .cbipn{background:var(--page);color:var(--ink);box-shadow:0 0 0 .5px var(--imsep);border-radius:var(--r-alert);padding:12px 14px}   /* 全屏层是黑底：面板自己定前景色（不继承层的白字）；面板单独立在层上，圆角取档位 --r-alert，里面胶囊离边 14px，同心 */
+.cblbf{flex-direction:column;align-items:center;gap:10px}
+#cblb .cblbf::before{background:linear-gradient(to top,rgba(0,0,0,.55),transparent calc(100% - 20px))}
+.cblbc{margin:0;text-align:center;font-size:14px;line-height:1.35;color:#fff}
+.cblb.cbiv .cblbc{display:none}
+.cblb.cmp .cblbf{display:none}
+.cblbt{display:flex;gap:8px;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;padding:3px;scrollbar-width:none}
+.cblbt::-webkit-scrollbar{display:none}
+.cblbt button{flex:none;width:44px;height:52px;padding:0;border:0;border-radius:8px;overflow:hidden;background:var(--imsep);opacity:.5;cursor:pointer}
+.cblbt button img{display:block;width:100%;height:100%;object-fit:cover}
+.cblbt button[aria-current=true]{opacity:1;box-shadow:0 0 0 2px var(--accent)}
+.cblbt button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* 左右翻页钮：只在有鼠标的设备上出现 */
+.cblbp,.cblbq{position:absolute;top:50%;transform:translateY(-50%);display:none;z-index:2}
+.cblbp{left:12px}
+.cblbq{right:12px}
+.cblbp:disabled,.cblbq:disabled{opacity:.3}
+@media (hover:hover) and (pointer:fine){.cblb.multi:not(.cmp) .cblbp,.cblb.multi:not(.cmp) .cblbq{display:grid}}
+/* T-230：停靠时左边对话让出右半屏（素材库的停靠框占内容区右半），对话里的输入条照常能用 */
+body:has(>#cblb[data-dock=trailing]:not([data-dock-full])) #chat .imt{right:calc((100% - var(--cbSl) - var(--cbSr)) / 2 + var(--cbSr))!important}

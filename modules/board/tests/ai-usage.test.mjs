@@ -15,8 +15,8 @@ const snapshot = (over = {}) => ({
     { id: 'b', username: 'two@example.test', windows: [{ key: '604800', seconds: 604800, used: 100, reset_at: NOW + 86400 }], reset_credits: { available_count: 0 }, auto_reset: 'disabled' },
   ],
   claude: { attempted_at: NOW - 60, accounts: [
-    { id: 'pro', fetched_at: NOW - 100, windows: [win('5h', 3), win('weekly', 0, null)] },
-    { id: 'ultra', fetched_at: NOW - 100, windows: [win('weekly', 82), win('fable_weekly', 94)] },
+    { id: 'pro', name: 'Example Max', fetched_at: NOW - 100, windows: [win('5h', 3), win('weekly', 0, null)] },
+    { id: 'ultra', name: 'Example Ultra', fetched_at: NOW - 100, windows: [win('weekly', 82), win('fable_weekly', 94)] },
   ] },
   ...over,
 });
@@ -49,12 +49,47 @@ test('rows go unknown after their own limit, never showing old numbers', () => {
 test('missing, corrupt or oversized snapshot: unknown, no error', () => {
   for (const path of ['/nonexistent/x.php', file({ nope: 1 }), (() => { const p = file(snapshot()); writeFileSync(p, 'not php'); return p; })()]) {
     const r = readAiUsage(path, NAMES, NOW);
-    assert.equal(r.rows.length, 4);
-    assert.deepEqual(live(r), [false, false, false, false]);
+    assert.equal(r.rows.length, 0);
+    assert.deepEqual(live(r), []);
   }
 });
 
 test('invalid window values make that row unknown', () => {
   const s = snapshot(); s.claude.accounts[1].windows[0].used = 101;
   assert.deepEqual(live(readAiUsage(file(s), NAMES, NOW)), [true, true, true, false]);
+});
+
+for (const count of [0, 1, 2, 5]) test(`returns exactly ${count} snapshot accounts`, () => {
+  const base = snapshot();
+  const accounts = Array.from({ length: count }, (_, i) => ({ ...base.accounts[0], id: `id${i}`, username: `test${i}@example.test` }));
+  const r = readAiUsage(file(snapshot({ accounts, claude: { accounts: [] } })), NAMES, NOW);
+  assert.equal(r.rows.length, count);
+  assert.deepEqual(r.rows.map(x => x.id), accounts.map(x => x.id));
+  assert.ok(r.rows.every(x => x.windows));
+});
+
+test('Claude accounts follow snapshot count and identifiers without a fixed list', () => {
+  const a = snapshot().claude.accounts[0];
+  const accounts = Array.from({length: 5}, (_, i) => ({...a, id: `new${i}`, name: `Name ${i}`}));
+  const r = readAiUsage(file(snapshot({accounts: [], claude: {accounts}})), NAMES, NOW);
+  assert.deepEqual(r.rows.map(x => x.id), accounts.map(x => x.id));
+  assert.deepEqual(r.rows.map(x => x.name), accounts.map(x => x.name));
+  assert.ok(r.rows.every(x => x.windows));
+});
+
+test('Claude names stay with accounts after removal and reordering', () => {
+  const [first, second] = snapshot().claude.accounts;
+  for (const accounts of [[second], [second, first]]) {
+    const rows = readAiUsage(file(snapshot({accounts: [], claude: {accounts}})), NAMES, NOW).rows;
+    assert.deepEqual(rows.map(({id, name}) => ({id, name})), accounts.map(({id, name}) => ({id, name})));
+  }
+});
+
+test('malformed entries do not break other OpenAI or Claude accounts', () => {
+  const s = snapshot();
+  s.accounts.unshift(null, 'bad', []);
+  s.claude.accounts.unshift(null, 'bad', []);
+  const rows = readAiUsage(file(s), NAMES, NOW).rows;
+  assert.deepEqual(rows.map(x => x.name), ['one@example.test', 'two@example.test', 'Example Max', 'Example Ultra']);
+  assert.ok(rows.every(x => x.windows));
 });

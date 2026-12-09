@@ -1,0 +1,26 @@
+diff --git a/tools/nweb-pm/nweb_pm.py b/tools/nweb-pm/nweb_pm.py
+index 0b4169d2..02d6ac47 100755
+--- a/tools/nweb-pm/nweb_pm.py
++++ b/tools/nweb-pm/nweb_pm.py
+@@ -522,7 +522,10 @@ def cmd_ticket_new(ctx, a):
+ 
+ def cmd_ticket_set(ctx, a):
+     flag = {"title": a.title, "type": a.type, "project": a.project, "understanding": tx(a, "got"),
+-            "state": a.state, "ifRev": a.if_rev, "via": "system" if a.system else None}
++            "state": a.state, "ifRev": a.if_rev, "via": "system" if a.system else None,
++            "fromInbox": int_list(a.from_inbox)}
++    if a.from_inbox and a.add_said:
++        raise usage("--from-inbox takes the said words from the inbox item; do not combine with --add-said")
+     if a.next is not None and a.no_next:
+         raise usage("--next and --no-next exclude each other")
+     if a.next is not None:
+@@ -1502,6 +1505,9 @@ def build_parser():
+     p.add_argument("--depends", action="append")
+     p.add_argument("--no-depends", action="store_true")
+     p.add_argument("--state", choices=["queue", "run", "dropped"])
++    p.add_argument("--from-inbox", action="append", type=int, metavar="SEQ",
++                   help="verify the source from his own inbox item whose result points at this ticket (or one of its cards); "
++                        "on success the source becomes owner and the said words come from that item")
+     p.add_argument("--if-rev", type=int)
+     add_ask_args(p)
+     p.add_argument("--ask-done", type=int, metavar="N", help="mark ask N done; needs --ask-note[-file] = what came of it")

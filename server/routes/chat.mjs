@@ -9,6 +9,7 @@ import { requireLogin, requireAdmin } from './auth.mjs';
 import { parseRange, safeContentType, wantsThumbnail } from './files.mjs';
 import { isInlineType } from '../store/filetype.mjs';
 import { PAGE_DEFAULT, PAGE_MAX } from '../chat/service.mjs';
+import { MAX_VOICE_BYTES } from '../chat/voice.mjs';
 import { ALL_INSTANCE_GROUPS } from '../instance-schema.mjs';
 
 const JSON_LIMIT = 64 * 1024;
@@ -133,9 +134,18 @@ export function chatRoutes(deps) {
     const b = await json(c);
     return c.json(chat.read(uid(c), c.req.param('cid'), b.seq));
   });
+  r.put('/conversations/:cid/view', async (c) => {
+    const b = await json(c);
+    return c.json(chat.setView(uid(c), c.req.param('cid'), b));
+  });
   r.put('/conversations/:cid/unread', (c) => c.json({ conversation: chat.markUnread(uid(c), c.req.param('cid')) }));
   r.post('/conversations/:cid/typing', (c) => c.json(chat.typing(uid(c), c.req.param('cid'))));
   // 消息
+  // 最近对话（T-394）：跨 PM 会话最新几条摘要，一次请求。limit 1–20，默认 5。
+  r.get('/recent', (c) => {
+    const limit = intParam(c.req.query('limit'), 'limit') ?? 5;
+    return c.json(chat.recent(uid(c), { limit: Math.min(Math.max(limit, 1), 20) }));
+  });
   r.get('/conversations/:cid/messages', (c) => {
     const limit = intParam(c.req.query('limit'), 'limit') ?? PAGE_DEFAULT;
     return c.json(chat.messages(uid(c), c.req.param('cid'), {
@@ -144,6 +154,15 @@ export function chatRoutes(deps) {
   });
   r.post('/conversations/:cid/messages', bodyLimit({ maxSize: JSON_LIMIT, onError: tooLarge }), async (c) => {
     const res = await chat.send(uid(c), c.req.param('cid'), await json(c));
+    return c.json({ message: res.message }, res.created ? 201 : 200);
+  });
+  r.post('/conversations/:cid/voice', bodyLimit({ maxSize: MAX_VOICE_BYTES + JSON_LIMIT, onError: tooLarge }), async (c) => {
+    const form = await c.req.parseBody({ all: true }).catch(() => null);
+    if (typeof form?.message !== 'string' || !(form.file instanceof File)) return apiError(c, 400, 'bad_request', '请上传一段语音和消息目标');
+    let message;
+    try { message = JSON.parse(form.message); } catch { return apiError(c, 400, 'bad_request', '请求格式不对'); }
+    if (!message || typeof message !== 'object' || Array.isArray(message)) return apiError(c, 400, 'bad_request', '请求格式不对');
+    const res = await chat.submitWatchVoice(uid(c), c.req.param('cid'), message, form.file);
     return c.json({ message: res.message }, res.created ? 201 : 200);
   });
   r.patch('/conversations/:cid/messages/:mid', async (c) => {
@@ -155,8 +174,37 @@ export function chatRoutes(deps) {
   // 转文字（0.6.2，05 §23.4）：语音自动转写；这两个接口用于 none / failed / skipped 时手动重新排队。排上了 202，其余 200（回当前状态）。
   r.post('/messages/:mid/transcribe', (c) => { const res = chat.transcribeById(uid(c), c.req.param('mid')); return c.json(res, res.queued ? 202 : 200); });
 
+  const videoPath = '/conversations/:cid/video-uploads/:uploadId';
+  const uploads = chatStore.videoUploads;
+  const uploadKey = c => ({ id: c.req.param('uploadId'), userId: uid(c),
+    convId: chat.uploadConversation(uid(c), c.req.param('cid')).id });
+  r.put(videoPath, bodyLimit({ maxSize: JSON_LIMIT, onError: tooLarge }), async c => {
+    const meta = await json(c);
+    const state = uploads.begin(uploadKey(c), meta, () => chat.chargeUpload(uid(c)));
+    return c.json({ received: state.received, ...(state.file ? { file: chat.fileView(state.file) } : {}) });
+  });
+  r.put(`${videoPath}/parts/:index`, async c => {
+    const index = /^(0|[1-9]\d*)$/.test(c.req.param('index')) ? Number(c.req.param('index')) : NaN;
+    const { length, uid: fileUid } = uploads.part(uploadKey(c), index);
+    const invalid = () => new AppError(400, 'bad_chunk', '视频分片的长度不对');
+    const declared = c.req.header('content-length');
+    if (declared !== undefined && Number(declared) !== length) throw invalid();
+    const body = c.req.raw.body;
+    if (!body) throw invalid();
+    const bytes = Buffer.allocUnsafe(length);
+    let offset = 0;
+    for await (const chunk of body) {
+      if (offset + chunk.length > length) throw invalid();
+      bytes.set(chunk, offset); offset += chunk.length;
+    }
+    if (offset !== length) throw invalid();
+    uploads.put(uploadKey(c), index, fileUid, bytes);
+    return c.json({ ok: true });
+  });
+  r.post(`${videoPath}/complete`, c => c.json({ file: chat.fileView(uploads.complete(uploadKey(c))) }));
+
   // 文件：先传（拿到 file.id），再发消息时带 fileId。
-  r.post('/conversations/:cid/files', bodyLimit({ maxSize: 100 * 1024 * 1024, onError: tooLarge }), async (c) => {
+  r.post('/conversations/:cid/files', bodyLimit({ maxSize: 100 * 1024 * 1024, onError: c => apiError(c, 413, 'file_too_large', '单个视频不能超过 100 MB（100,000,000 字节）') }), async (c) => {
     const form = await c.req.parseBody().catch(() => null);
     if (!form) return apiError(c, 400, 'bad_request', '请用 multipart/form-data 上传');
     const file = form.file;

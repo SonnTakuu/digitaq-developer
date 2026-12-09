@@ -1,0 +1,122 @@
+{
+ "v": 1,
+ "app": "Sora",
+ "page": "today",
+ "root": {
+  "id": "st-page",
+  "t": "NavigationStack",
+  "p": {},
+  "c": [
+   {
+    "id": "st-top",
+    "t": "Toolbar",
+    "p": {
+     "place": "top"
+    },
+    "c": [
+     {
+      "id": "st-prev",
+      "t": "ui.round-button",
+      "p": {
+       "icon": "chevron-left",
+       "text": "前一天",
+       "tiers": [
+        "m",
+        "w"
+       ]
+      }
+     },
+     {
+      "id": "st-date",
+      "t": "ui.capsule",
+      "p": {
+       "text": "12月2日 周三"
+      }
+     },
+     {
+      "id": "st-next",
+      "t": "ui.round-button",
+      "p": {
+       "icon": "chevron-right",
+       "text": "后一天",
+       "tiers": [
+        "m",
+        "w"
+       ]
+      }
+     },
+     {
+      "id": "st-spacer",
+      "t": "Spacer"
+     },
+     {
+      "id": "st-more",
+      "t": "ui.round-button",
+      "p": {
+       "icon": "ellipsis",
+       "text": "更多"
+      }
+     },
+     {
+      "id": "st-add",
+      "t": "ui.round-button",
+      "p": {
+       "icon": "plus",
+       "text": "新建"
+      }
+     }
+    ]
+   },
+   {
+    "id": "st-main",
+    "t": "HStack",
+    "p": {
+     "spacing": "s",
+     "align": "top",
+     "justify": "leading"
+    },
+    "c": [
+     {
+      "id": "st-left",
+      "t": "VStack",
+      "p": {
+       "spacing": "s",
+       "pad": "0",
+       "align": "leading",
+       "justify": "top"
+      },
+      "c": [
+       {
+        "id": "st-tl",
+        "t": "ui.day-timeline",
+        "p": {
+         "text": "已排 0 小时 · 可排 13 小时 · 还空 13 小时",
+         "start": 9,
+         "end": 22,
+         "gap": "空 13 小时",
+         "close": "收工 22:30 · 之后要排得再确认"
+        }
+       },
+       {
+        "id": "st-review",
+        "t": "ui.text-button",
+        "p": {
+         "text": "一天回顾"
+        }
+       }
+      ]
+     },
+     {
+      "id": "st-tray",
+      "t": "ui.plan-tray",
+      "p": {
+       "text": "待排",
+       "count": 0,
+       "empty": "没有要排的了。今天到期、逾期和本周主线都排上了。"
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

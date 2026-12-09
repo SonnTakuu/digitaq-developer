@@ -11,6 +11,7 @@ PRODUCT_BUNDLE_IDENTIFIER = $(DD_BUNDLE_ID)
 PRODUCT_NAME = DigitaqDev
 PRODUCT_MODULE_NAME = DigitaqDev
 INFOPLIST_KEY_CFBundleDisplayName = Digitaq Dev
+// 版本：苹果显示版本直接用三位新编号（0.SDK版号.功能版），build 号照旧只增不减。
 MARKETING_VERSION = 0.1.0
 // release-ios.sh passes the real build number on the command line.
 CURRENT_PROJECT_VERSION = 1
@@ -29,6 +30,8 @@ INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = UIInterfaceOrientationPort
 // Only what the web client uses: voice messages (microphone) and taking a photo to attach (camera).
 INFOPLIST_KEY_NSCameraUsageDescription = Digitaq Dev uses the camera when you take a photo to attach.
 INFOPLIST_KEY_NSMicrophoneUsageDescription = Digitaq Dev uses the microphone to record voice messages.
+// T-088: the board progress Live Activity (also shown in the Apple Watch Smart Stack).
+INFOPLIST_KEY_NSSupportsLiveActivities = YES
 
 LD_RUNPATH_SEARCH_PATHS = $(inherited) @executable_path/Frameworks
 SUPPORTED_PLATFORMS = iphoneos iphonesimulator

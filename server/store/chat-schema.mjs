@@ -209,7 +209,55 @@ export const CHAT_MIGRATION_BOARD = Object.freeze({
   ],
 });
 
-export const CHAT_MIGRATIONS = Object.freeze([
+// v53: message attention state.  `quiet` is persisted instead of being kept
+// only in the delivery call, so every device can derive the same unread
+// counts after a restart.  Existing ordinary messages remain ordinary (`0`);
+// legacy system-origin rows are recovered as quiet below.
+export const CHAT_MIGRATION_QUIET = Object.freeze({
+  version: 53,
+  verify: (db) => hasColumn(db, 'nweb_chat_msg', 'quiet'),
+  run: (db) => {
+    addColumn(db, 'nweb_chat_msg', 'quiet', 'INTEGER NOT NULL DEFAULT 0');
+    // Older releases kept Supervisor's quiet decision only in the
+    // collaboration descriptor.  Recover routine progress and early
+    // judgment bounces when that table is already present; fresh installs
+    // simply have no rows to update.
+    const hasState = Boolean(db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='nweb_collab_state'").get());
+    if (hasState) {
+      db.exec(`UPDATE nweb_chat_msg SET quiet = 1
+        WHERE sender_type = 'system' OR kind = 'system'
+           OR EXISTS (
+             SELECT 1 FROM nweb_collab_state s
+              WHERE s.key = ('sv:' || nweb_chat_msg.uid)
+                AND json_valid(s.value)
+                AND (json_extract(s.value, '$.kind') = 'progress'
+                  OR (json_extract(s.value, '$.kind') = 'judgment'
+                    AND coalesce(json_extract(s.value, '$.bounce'), 0) < 3))
+           )`);
+    } else {
+      db.exec("UPDATE nweb_chat_msg SET quiet = 1 WHERE sender_type = 'system' OR kind = 'system'");
+    }
+  },
+  statements: [],
+});
+
+const CHAT_VIDEO_UPLOADS = {
+  version: 68,
+  tables: ['nweb_chat_video_upload'],
+  statements: [
+    `CREATE TABLE IF NOT EXISTS nweb_chat_video_upload (
+      id TEXT PRIMARY KEY, conv_id INTEGER NOT NULL, uploader_id INTEGER NOT NULL,
+      name TEXT NOT NULL, size INTEGER NOT NULL, file_uid TEXT NOT NULL UNIQUE,
+      reference TEXT NOT NULL, mask TEXT NOT NULL DEFAULT '0',
+      done INTEGER NOT NULL DEFAULT 0, updated_ms INTEGER NOT NULL
+    )`,
+    `CREATE INDEX IF NOT EXISTS nweb_chat_video_expiry ON nweb_chat_video_upload(updated_ms) WHERE done=0`,
+    `CREATE TRIGGER IF NOT EXISTS nweb_chat_video_forget AFTER DELETE ON nweb_chat_file
+       BEGIN DELETE FROM nweb_chat_video_upload WHERE file_uid=OLD.uid; END`,
+  ],
+};
+
+export const CHAT_MIGRATIONS = Object.freeze([CHAT_VIDEO_UPLOADS,
   CHAT_MIGRATION, CHAT_MIGRATION_2, CHAT_MIGRATION_3,
-  CHAT_MIGRATION_4, CHAT_MIGRATION_6, CHAT_MIGRATION_BOARD,
+  CHAT_MIGRATION_4, CHAT_MIGRATION_6, CHAT_MIGRATION_BOARD, CHAT_MIGRATION_QUIET,
 ]);

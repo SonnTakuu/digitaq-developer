@@ -14,12 +14,6 @@ test('collab configuration is off by default and validates enabled prerequisites
   );
   assert.equal(Object.hasOwn(config, 'undoSec'), false);
   assert.equal(config.pushMergeSec, 60);
-  assert.deepEqual(config.digestProjects, []);
-  assert.deepEqual(parseCollabConfig({ NWEB_COLLAB_DIGEST_PROJECTS: ' beta:贝塔 , alpha:阿尔法:示例 ' }).digestProjects,
-    [['beta', '贝塔'], ['alpha', '阿尔法:示例']]);
-  for (const value of ['alpha', 'alpha:', ':Alpha', 'Bad:Alpha', 'alpha:A,alpha:B']) {
-    assert.throws(() => parseCollabConfig({ NWEB_COLLAB_DIGEST_PROJECTS: value }));
-  }
   assert.equal(parseCollabConfig({ NWEB_COLLAB_PUSH_MERGE_SEC: '1' }).pushMergeSec, 1);
   assert.equal(parseCollabConfig({ NWEB_COLLAB_PUSH_MERGE_SEC: '300' }).pushMergeSec, 300);
   for (const value of ['0', '301', '1.5']) {

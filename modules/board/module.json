@@ -1,0 +1,1327 @@
+{
+  "id": "board",
+  "version": "0.103.0",
+  "needs": [
+    "host.app",
+    "host.db",
+    "host.config",
+    "host.store",
+    "host.session",
+    "host.chat",
+    "host.chatStore",
+    "host.hub",
+    "host.push",
+    "host.workAccess",
+    "host.log",
+    "host.now"
+  ],
+  "note": "团队看板：项目、工单、卡、灵感、PM 收件箱、对话线、活动、日报、顾问与设计器文档、手表接口。表 nweb_collab_*（迁移 57、60–67、71，原号）。正本 Developer；Sora 的 modules/board 是停用的旧抄本（不加载）；NWEB backend/src/work、collab 是关着的老版（TYDD 表为空），二者都不登记。/api/tickets/* 是 /api/collab/tickets/* 同一组路由的另一个挂载点，目录只记 /api/collab 那一份。board.tickets、board.cards 是「已结的工单」「已答的卡」历史列表（路由把 state 固定成 done、answered），进行中的从 board.board 读。路径都写全（/api/collab、/api/digest、/api/asc、/api/admin/collab 几处前缀不同），所以不写 mount。",
+  "data": {
+    "board.ideas": {
+      "read": "GET /api/collab/ideas",
+      "params": {
+        "state": {
+          "type": "enum",
+          "values": [
+            "raw",
+            "open",
+            "talking",
+            "asked",
+            "dropped",
+            "converted"
+          ]
+        },
+        "project": {
+          "type": "id"
+        },
+        "limit": {
+          "type": "count"
+        },
+        "before": {
+          "type": "datetime"
+        }
+      },
+      "pick": "ideas",
+      "shape": {
+        "list": {
+          "id": "id",
+          "project": "id",
+          "title": "text",
+          "text": "text",
+          "state": "enum",
+          "unread": "count",
+          "createdAt": "datetime",
+          "updatedAt": "datetime",
+          "rev": "count"
+        }
+      },
+      "live": [
+        "collab.update"
+      ],
+      "perm": "board"
+    },
+    "board.activity": {
+      "read": "GET /api/collab/activity",
+      "auto": true
+    },
+    "board.activity.item": {
+      "read": "GET /api/collab/activity/:seq",
+      "params": {
+        "seq": {
+          "type": "id",
+          "required": true
+        }
+      },
+      "auto": true
+    },
+    "board.admin.tokens": {
+      "read": "GET /api/admin/collab/tokens",
+      "perm": "admin",
+      "auto": true
+    },
+    "board.adv": {
+      "read": "GET /api/collab/adv",
+      "auto": true
+    },
+    "board.adv.doc": {
+      "read": "GET /api/collab/adv/:id/doc",
+      "params": {
+        "id": {
+          "type": "id",
+          "required": true
+        }
+      },
+      "auto": true
+    },
+    "board.adv.doc.check": {
+      "read": "GET /api/collab/adv/:id/doc/check",
+      "params": {
+        "id": {
+          "type": "id",
+          "required": true
+        }
+      },
+      "auto": true
+    },
+    "board.ai-usage": {
+      "read": "GET /api/collab/ai-usage",
+      "auto": true
+    },
+    "board.ops": {
+      "read": "GET /api/collab/ops",
+      "auto": true
+    },
+    "board.board": {
+      "read": "GET /api/collab/board",
+      "auto": true
+    },
+    "board.board-notice": {
+      "read": "GET /api/collab/board-notice",
+      "auto": true
+    },
+    "board.todo-list": {
+      "read": "GET /api/collab/todo-list",
+      "auto": true
+    },
+    "board.cards": {
+      "read": "GET /api/collab/cards",
+      "params": {
+        "project": {
+          "type": "id"
+        },
+        "ticket": {
+          "type": "id"
+        },
+        "limit": {
+          "type": "count"
+        },
+        "before": {
+          "type": "datetime"
+        }
+      },
+      "pick": "cards",
+      "shape": {
+        "list": {
+          "id": "id",
+          "ticket": "id",
+          "project": "id",
+          "kind": "enum",
+          "state": "enum",
+          "issuedAt": "datetime",
+          "seenAt": "datetime",
+          "rev": "count"
+        }
+      },
+      "live": [
+        "collab.update"
+      ],
+      "perm": "board"
+    },
+    "board.commands": {
+      "read": "GET /api/collab/commands",
+      "auto": true
+    },
+    "board.digest": {
+      "read": "GET /api/digest",
+      "auto": true
+    },
+    "board.digest.draft": {
+      "read": "GET /api/digest/draft",
+      "auto": true
+    },
+    "board.digest.history": {
+      "read": "GET /api/digest/history",
+      "auto": true
+    },
+    "board.digest.history.days": {
+      "read": "GET /api/digest/history/days",
+      "auto": true
+    },
+    "board.feed": {
+      "read": "GET /api/collab/feed",
+      "auto": true
+    },
+    "board.files.item": {
+      "read": "GET /api/collab/files/:fileId",
+      "params": {
+        "fileId": {
+          "type": "id",
+          "required": true
+        }
+      },
+      "auto": true
+    },
+    "board.glasses-board": {
+      "read": "GET /api/collab/glasses-board",
+      "auto": true
+    },
+    "board.ideas.item": {
+      "read": "GET /api/collab/ideas/:id",
+      "params": {
+        "id": {
+          "type": "id",
+          "required": true
+        }
+      },
+      "auto": true
+    },
+    "board.inbox": {
+      "read": "GET /api/collab/inbox",
+      "auto": true
+    },
+    "board.lines": {
+      "read": "GET /api/collab/lines",
+      "auto": true
+    },
+    "board.live": {
+      "read": "GET /api/collab/live",
+      "auto": true
+    },
+    "board.pm.activity.item": {
+      "read": "GET /api/collab/pm/activity/:seq",
+      "params": {
+        "seq": {
+          "type": "id",
+          "required": true
+        }
+      },
+      "perm": "pm",
+      "auto": true
+    },
+    "board.pm.adv": {
+      "read": "GET /api/collab/pm/adv",
+      "perm": "pm",
+      "auto": true
+    },
+    "board.pm.adv.doc": {
+      "read": "GET /api/collab/pm/adv/:id/doc",
+      "params": {
+        "id": {
+          "type": "id",
+          "required": true
+        }
+      },
+      "perm": "pm",
+      "auto": true
+    },
+    "board.pm.adv.doc.check": {
+      "read": "GET /api/collab/pm/adv/:id/doc/check",
+      "params": {
+        "id": {
+          "type": "id",
+          "required": true
+        }
+      },
+      "perm": "pm",
+      "auto": true
+    },
+    "board.pm.board": {
+      "read": "GET /api/collab/pm/board",
+      "perm": "pm",
+      "auto": true
+    },
+    "board.pm.cards": {
+      "read": "GET /api/collab/pm/cards",
+      "perm": "pm",
+      "auto": true
+    },
+    "board.pm.cards.item": {
+      "read": "GET /api/collab/pm/cards/:id",
+      "params": {
+        "id": {
+          "type": "id",
+          "required": true
+        }
+      },
+      "perm": "pm",
+      "auto": true
+    },
+    "board.pm.channels": {
+      "read": "GET /api/collab/pm/channels",
+      "perm": "pm",
+      "auto": true
+    },
+    "board.pm.export": {
+      "read": "GET /api/collab/pm/export",
+      "perm": "pm",
+      "auto": true
+    },
+    "board.pm.feed": {
+      "read": "GET /api/collab/pm/feed",
+      "perm": "pm",
+      "auto": true
+    },
+    "board.pm.ideas": {
+      "read": "GET /api/collab/pm/ideas",
+      "perm": "pm",
+      "auto": true
+    },
+    "board.pm.ideas.item": {
+      "read": "GET /api/collab/pm/ideas/:id",
+      "params": {
+        "id": {
+          "type": "id",
+          "required": true
+        }
+      },
+      "perm": "pm",
+      "auto": true
+    },
+    "board.pm.inbox": {
+      "read": "GET /api/collab/pm/inbox",
+      "perm": "pm",
+      "auto": true
+    },
+    "board.pm.inbox.files.item": {
+      "read": "GET /api/collab/pm/inbox/:seq/files/:n",
+      "params": {
+        "seq": {
+          "type": "id",
+          "required": true
+        },
+        "n": {
+          "type": "id",
+          "required": true
+        }
+      },
+      "perm": "pm",
+      "auto": true
+    },
+    "board.pm.inbox.item": {
+      "read": "GET /api/collab/pm/inbox/:seq",
+      "params": {
+        "seq": {
+          "type": "id",
+          "required": true
+        }
+      },
+      "perm": "pm",
+      "auto": true
+    },
+    "board.pm.me": {
+      "read": "GET /api/collab/pm/me",
+      "perm": "pm",
+      "auto": true
+    },
+    "board.pm.messages": {
+      "read": "GET /api/collab/pm/messages",
+      "perm": "pm",
+      "auto": true
+    },
+    "board.pm.projects": {
+      "read": "GET /api/collab/pm/projects",
+      "perm": "pm",
+      "auto": true
+    },
+    "board.pm.pulse": {
+      "read": "GET /api/collab/pm/pulse",
+      "perm": "pm",
+      "auto": true
+    },
+    "board.pm.result-summary.pending": {
+      "read": "GET /api/collab/pm/result-summary/pending",
+      "perm": "pm",
+      "auto": true
+    },
+    "board.pm.sv.judgments": {
+      "read": "GET /api/collab/pm/sv/judgments",
+      "perm": "pm",
+      "auto": true
+    },
+    "board.pm.tickets": {
+      "read": "GET /api/collab/pm/tickets",
+      "perm": "pm",
+      "auto": true
+    },
+    "board.pm.tickets.item": {
+      "read": "GET /api/collab/pm/tickets/:id",
+      "params": {
+        "id": {
+          "type": "id",
+          "required": true
+        }
+      },
+      "perm": "pm",
+      "auto": true
+    },
+    "board.pm.vault-drops": {
+      "read": "GET /api/collab/pm/vault-drops",
+      "perm": "pm",
+      "auto": true
+    },
+    "board.pm.wishes": {
+      "read": "GET /api/collab/pm/wishes",
+      "perm": "pm",
+      "auto": true
+    },
+    "board.pm.wishes.item": {
+      "read": "GET /api/collab/pm/wishes/:id",
+      "params": {
+        "id": {
+          "type": "id",
+          "required": true
+        }
+      },
+      "perm": "pm",
+      "auto": true
+    },
+    "board.pm.workflow": {
+      "read": "GET /api/collab/pm/workflow",
+      "perm": "pm",
+      "auto": true
+    },
+    "board.root": {
+      "read": "GET /api/collab",
+      "auto": true
+    },
+    "board.rules": {
+      "read": "GET /api/collab/rules",
+      "auto": true
+    },
+    "board.rules.item": {
+      "read": "GET /api/collab/rules/:file",
+      "params": {
+        "file": {
+          "type": "text",
+          "required": true
+        }
+      },
+      "auto": true
+    },
+    "board.sv.judgments": {
+      "read": "GET /api/collab/sv/judgments",
+      "auto": true
+    },
+    "board.tickets": {
+      "read": "GET /api/collab/tickets",
+      "params": {
+        "project": {
+          "type": "id"
+        },
+        "q": {
+          "type": "text"
+        },
+        "limit": {
+          "type": "count"
+        },
+        "before": {
+          "type": "datetime"
+        }
+      },
+      "pick": "tickets",
+      "shape": {
+        "list": {
+          "id": "id",
+          "project": "id",
+          "title": "text",
+          "type": "enum",
+          "state": "enum",
+          "column": "enum",
+          "step": "text",
+          "stepIndex": "count",
+          "stepCount": "count",
+          "unread": "count",
+          "newLines": "count",
+          "updatedAt": "datetime",
+          "closedAt": "datetime",
+          "rev": "count"
+        }
+      },
+      "live": [
+        "collab.update"
+      ],
+      "perm": "board"
+    },
+    "board.tickets.item": {
+      "read": "GET /api/collab/tickets/:id",
+      "params": {
+        "id": {
+          "type": "id",
+          "required": true
+        }
+      },
+      "pick": "ticket",
+      "shape": {
+        "obj": {
+          "id": "id",
+          "title": "text",
+          "state": "enum",
+          "column": "enum",
+          "understanding": "text",
+          "steps": "list",
+          "pendingCards": "list",
+          "files": "list",
+          "result": "text",
+          "rev": "count"
+        }
+      },
+      "live": [
+        "collab.update"
+      ],
+      "perm": "board"
+    },
+    "board.watch": {
+      "read": "GET /api/collab/watch",
+      "auto": true
+    },
+    "board.watch.cards.item": {
+      "read": "GET /api/collab/watch/cards/:id",
+      "params": {
+        "id": {
+          "type": "id",
+          "required": true
+        }
+      },
+      "auto": true
+    },
+    "board.watch.messages": {
+      "read": "GET /api/collab/watch/messages",
+      "auto": true
+    },
+    "board.watch.messages.item": {
+      "read": "GET /api/collab/watch/messages/:id",
+      "params": {
+        "id": {
+          "type": "id",
+          "required": true
+        }
+      },
+      "auto": true
+    },
+    "board.watch.projects.item": {
+      "read": "GET /api/collab/watch/projects/:id",
+      "params": {
+        "id": {
+          "type": "id",
+          "required": true
+        }
+      },
+      "auto": true
+    },
+    "board.watch.source.item": {
+      "read": "GET /api/collab/watch/source/:conv/:id",
+      "params": {
+        "conv": {
+          "type": "text",
+          "required": true
+        },
+        "id": {
+          "type": "id",
+          "required": true
+        }
+      },
+      "auto": true
+    },
+    "board.watch.typing.item": {
+      "read": "GET /api/collab/watch/typing/:conv",
+      "params": {
+        "conv": {
+          "type": "text",
+          "required": true
+        }
+      },
+      "auto": true
+    },
+    "board.wishes": {
+      "read": "GET /api/collab/wishes",
+      "auto": true
+    },
+    "board.wishes.item": {
+      "read": "GET /api/collab/wishes/:id",
+      "params": {
+        "id": {
+          "type": "id",
+          "required": true
+        }
+      },
+      "auto": true
+    }
+  },
+  "actions": {
+    "board.ideas.create": {
+      "call": "POST /api/collab/ideas",
+      "params": {
+        "text": {
+          "type": "text",
+          "required": true,
+          "max": 2000
+        },
+        "project": {
+          "type": "id"
+        }
+      },
+      "once": "clientId",
+      "returns": {
+        "obj": {
+          "version": "count",
+          "idea": {
+            "obj": {
+              "id": "id",
+              "title": "text",
+              "state": "enum"
+            }
+          }
+        }
+      },
+      "touches": [
+        "board.ideas"
+      ],
+      "perm": "owner"
+    },
+    "board.ideas.drop": {
+      "call": "POST /api/collab/ideas/:id/action",
+      "params": {
+        "id": {
+          "type": "id",
+          "required": true
+        }
+      },
+      "fixed": {
+        "action": "drop"
+      },
+      "once": "clientId",
+      "returns": {
+        "obj": {
+          "version": "count",
+          "idea": {
+            "obj": {
+              "id": "id",
+              "title": "text",
+              "state": "enum",
+              "updatedAt": "datetime"
+            }
+          }
+        }
+      },
+      "touches": [
+        "board.ideas"
+      ],
+      "perm": "owner"
+    },
+    "board.ideas.make_ticket": {
+      "call": "POST /api/collab/ideas/:id/action",
+      "params": {
+        "id": {
+          "type": "id",
+          "required": true
+        }
+      },
+      "fixed": {
+        "action": "make_ticket"
+      },
+      "once": "clientId",
+      "returns": {
+        "obj": {
+          "version": "count",
+          "idea": {
+            "obj": {
+              "id": "id",
+              "title": "text",
+              "state": "enum",
+              "updatedAt": "datetime"
+            }
+          }
+        }
+      },
+      "touches": [
+        "board.ideas"
+      ],
+      "perm": "owner"
+    },
+    "board.ideas.park": {
+      "call": "POST /api/collab/ideas/:id/action",
+      "params": {
+        "id": {
+          "type": "id",
+          "required": true
+        }
+      },
+      "fixed": {
+        "action": "park"
+      },
+      "once": "clientId",
+      "returns": {
+        "obj": {
+          "version": "count",
+          "idea": {
+            "obj": {
+              "id": "id",
+              "title": "text",
+              "state": "enum",
+              "updatedAt": "datetime"
+            }
+          }
+        }
+      },
+      "touches": [
+        "board.ideas"
+      ],
+      "perm": "owner"
+    },
+    "board.ideas.restore": {
+      "call": "POST /api/collab/ideas/:id/action",
+      "params": {
+        "id": {
+          "type": "id",
+          "required": true
+        }
+      },
+      "fixed": {
+        "action": "restore"
+      },
+      "once": "clientId",
+      "returns": {
+        "obj": {
+          "version": "count",
+          "idea": {
+            "obj": {
+              "id": "id",
+              "title": "text",
+              "state": "enum",
+              "updatedAt": "datetime"
+            }
+          }
+        }
+      },
+      "touches": [
+        "board.ideas"
+      ],
+      "perm": "owner"
+    },
+    "board.admin.tokens.create": {
+      "call": "POST /api/admin/collab/tokens",
+      "perm": "admin",
+      "auto": true
+    },
+    "board.admin.tokens.delete": {
+      "call": "DELETE /api/admin/collab/tokens/:id",
+      "params": {
+        "id": {
+          "type": "id",
+          "required": true
+        }
+      },
+      "perm": "admin",
+      "auto": true
+    },
+    "board.adv.archive": {
+      "call": "POST /api/collab/adv/:id/archive",
+      "params": {
+        "id": {
+          "type": "id",
+          "required": true
+        }
+      },
+      "auto": true
+    },
+    "board.adv.doc.commit": {
+      "call": "POST /api/collab/adv/:id/doc/commit",
+      "params": {
+        "id": {
+          "type": "id",
+          "required": true
+        }
+      },
+      "auto": true
+    },
+    "board.adv.doc.set": {
+      "call": "PUT /api/collab/adv/:id/doc",
+      "params": {
+        "id": {
+          "type": "id",
+          "required": true
+        }
+      },
+      "auto": true
+    },
+    "board.adv.msg.act": {
+      "call": "POST /api/collab/adv/msg/:msgUid/act",
+      "params": {
+        "msgUid": {
+          "type": "text",
+          "required": true
+        }
+      },
+      "auto": true
+    },
+    "board.adv.new": {
+      "call": "POST /api/collab/adv/new",
+      "auto": true
+    },
+    "board.adv.polish": {
+      "call": "POST /api/collab/adv/polish",
+      "auto": true
+    },
+    "board.adv.restore": {
+      "call": "POST /api/collab/adv/:id/restore",
+      "params": {
+        "id": {
+          "type": "id",
+          "required": true
+        }
+      },
+      "auto": true
+    },
+    "board.asc.webhook": {
+      "call": "POST /api/asc/webhook",
+      "auto": true
+    },
+    "board.cards.check": {
+      "call": "POST /api/collab/cards/:id/check",
+      "params": {
+        "id": {
+          "type": "id",
+          "required": true
+        }
+      },
+      "auto": true
+    },
+    "board.cards.reply": {
+      "call": "POST /api/collab/cards/:id/reply",
+      "params": {
+        "id": {
+          "type": "id",
+          "required": true
+        }
+      },
+      "auto": true
+    },
+    "board.cards.upload": {
+      "call": "POST /api/collab/cards/:id/upload",
+      "params": {
+        "id": {
+          "type": "id",
+          "required": true
+        }
+      },
+      "auto": true
+    },
+    "board.cards.voice": {
+      "call": "POST /api/collab/cards/:id/voice",
+      "params": {
+        "id": {
+          "type": "id",
+          "required": true
+        }
+      },
+      "auto": true
+    },
+    "board.digest.prose.set": {
+      "call": "PUT /api/digest/:id/prose",
+      "params": {
+        "id": {
+          "type": "id",
+          "required": true
+        }
+      },
+      "auto": true
+    },
+    "board.digest.seen": {
+      "call": "POST /api/digest/seen",
+      "auto": true
+    },
+    "board.draft-transcription.run": {
+      "call": "POST /api/collab/draft-transcription",
+      "auto": true
+    },
+    "board.ideas.action": {
+      "call": "POST /api/collab/ideas/:id/action",
+      "params": {
+        "id": {
+          "type": "id",
+          "required": true
+        }
+      },
+      "auto": true
+    },
+    "board.kit.apply": {
+      "call": "POST /api/collab/kit/apply",
+      "auto": true
+    },
+    "board.live.tokens": {
+      "call": "POST /api/collab/live/tokens",
+      "auto": true
+    },
+    "board.live.tokens.remove": {
+      "call": "POST /api/collab/live/tokens/remove",
+      "auto": true
+    },
+    "board.menu.pick": {
+      "call": "POST /api/collab/menu/:msgUid/pick",
+      "params": {
+        "msgUid": {
+          "type": "text",
+          "required": true
+        }
+      },
+      "auto": true
+    },
+    "board.pm.activity.end": {
+      "call": "POST /api/collab/pm/activity/end",
+      "perm": "pm",
+      "auto": true
+    },
+    "board.pm.activity.progress": {
+      "call": "POST /api/collab/pm/activity/progress",
+      "perm": "pm",
+      "auto": true
+    },
+    "board.pm.activity.steps": {
+      "call": "POST /api/collab/pm/activity/steps",
+      "perm": "pm",
+      "auto": true
+    },
+    "board.pm.activity.typing": {
+      "call": "POST /api/collab/pm/activity/typing",
+      "perm": "pm",
+      "auto": true
+    },
+    "board.pm.adv.doc.set": {
+      "call": "PUT /api/collab/pm/adv/:id/doc",
+      "params": {
+        "id": {
+          "type": "id",
+          "required": true
+        }
+      },
+      "perm": "pm",
+      "auto": true
+    },
+    "board.pm.adv.doc.shots": {
+      "call": "POST /api/collab/pm/adv/:id/doc/shots",
+      "params": {
+        "id": {
+          "type": "id",
+          "required": true
+        }
+      },
+      "perm": "pm",
+      "auto": true
+    },
+    "board.pm.adv.meta": {
+      "call": "POST /api/collab/pm/adv/meta",
+      "perm": "pm",
+      "auto": true
+    },
+    "board.pm.adv.say": {
+      "call": "POST /api/collab/pm/adv/say",
+      "perm": "pm",
+      "auto": true
+    },
+    "board.pm.cards.create": {
+      "call": "POST /api/collab/pm/cards",
+      "perm": "pm",
+      "auto": true
+    },
+    "board.pm.cards.historical-copy.update": {
+      "call": "PATCH /api/collab/pm/cards/:id/historical-copy",
+      "params": {
+        "id": {
+          "type": "id",
+          "required": true
+        }
+      },
+      "perm": "pm",
+      "auto": true
+    },
+    "board.pm.cards.settle": {
+      "call": "POST /api/collab/pm/cards/:id/settle",
+      "params": {
+        "id": {
+          "type": "id",
+          "required": true
+        }
+      },
+      "perm": "pm",
+      "auto": true
+    },
+    "board.pm.cards.update": {
+      "call": "PATCH /api/collab/pm/cards/:id",
+      "params": {
+        "id": {
+          "type": "id",
+          "required": true
+        }
+      },
+      "perm": "pm",
+      "auto": true
+    },
+    "board.pm.cards.withdraw": {
+      "call": "POST /api/collab/pm/cards/:id/withdraw",
+      "params": {
+        "id": {
+          "type": "id",
+          "required": true
+        }
+      },
+      "perm": "pm",
+      "auto": true
+    },
+    "board.pm.channels.set": {
+      "call": "PUT /api/collab/pm/channels/:key",
+      "params": {
+        "key": {
+          "type": "text",
+          "required": true
+        }
+      },
+      "perm": "pm",
+      "auto": true
+    },
+    "board.pm.commands.set": {
+      "call": "PUT /api/collab/pm/commands/:conv",
+      "params": {
+        "conv": {
+          "type": "text",
+          "required": true
+        }
+      },
+      "perm": "pm",
+      "auto": true
+    },
+    "board.pm.files": {
+      "call": "POST /api/collab/pm/files",
+      "perm": "pm",
+      "auto": true
+    },
+    "board.pm.ideas.convert": {
+      "call": "POST /api/collab/pm/ideas/:id/convert",
+      "params": {
+        "id": {
+          "type": "id",
+          "required": true
+        }
+      },
+      "perm": "pm",
+      "auto": true
+    },
+    "board.pm.ideas.create": {
+      "call": "POST /api/collab/pm/ideas",
+      "perm": "pm",
+      "auto": true
+    },
+    "board.pm.ideas.update": {
+      "call": "PATCH /api/collab/pm/ideas/:id",
+      "params": {
+        "id": {
+          "type": "id",
+          "required": true
+        }
+      },
+      "perm": "pm",
+      "auto": true
+    },
+    "board.pm.import": {
+      "call": "POST /api/collab/pm/import",
+      "perm": "pm",
+      "auto": true
+    },
+    "board.pm.inbox.ack": {
+      "call": "POST /api/collab/pm/inbox/ack",
+      "perm": "pm",
+      "auto": true
+    },
+    "board.pm.inbox.joined": {
+      "call": "POST /api/collab/pm/inbox/:seq/joined",
+      "params": {
+        "seq": {
+          "type": "id",
+          "required": true
+        }
+      },
+      "perm": "pm",
+      "auto": true
+    },
+    "board.pm.inbox.release": {
+      "call": "POST /api/collab/pm/inbox/release",
+      "perm": "pm",
+      "auto": true
+    },
+    "board.pm.inbox.reopen": {
+      "call": "POST /api/collab/pm/inbox/:seq/reopen",
+      "params": {
+        "seq": {
+          "type": "id",
+          "required": true
+        }
+      },
+      "perm": "pm",
+      "auto": true
+    },
+    "board.pm.messages.create": {
+      "call": "POST /api/collab/pm/messages",
+      "perm": "pm",
+      "auto": true
+    },
+    "board.pm.messages.retract": {
+      "call": "POST /api/collab/pm/messages/:id/retract",
+      "params": {
+        "id": {
+          "type": "id",
+          "required": true
+        }
+      },
+      "perm": "pm",
+      "auto": true
+    },
+    "board.pm.projects.create": {
+      "call": "POST /api/collab/pm/projects",
+      "perm": "pm",
+      "auto": true
+    },
+    "board.pm.projects.update": {
+      "call": "PATCH /api/collab/pm/projects/:id",
+      "params": {
+        "id": {
+          "type": "id",
+          "required": true
+        }
+      },
+      "perm": "pm",
+      "auto": true
+    },
+    "board.pm.pulse.set": {
+      "call": "PUT /api/collab/pm/pulse",
+      "perm": "pm",
+      "auto": true
+    },
+    "board.pm.result-summary.set": {
+      "call": "PUT /api/collab/pm/result-summary/:key",
+      "params": {
+        "key": {
+          "type": "text",
+          "required": true
+        }
+      },
+      "perm": "pm",
+      "auto": true
+    },
+    "board.pm.say": {
+      "call": "POST /api/collab/pm/say",
+      "perm": "pm",
+      "auto": true
+    },
+    "board.pm.sv.say": {
+      "call": "POST /api/collab/pm/sv/say",
+      "perm": "pm",
+      "auto": true
+    },
+    "board.pm.tickets.create": {
+      "call": "POST /api/collab/pm/tickets",
+      "perm": "pm",
+      "auto": true
+    },
+    "board.pm.tickets.lanes.activity.set": {
+      "call": "PUT /api/collab/pm/tickets/:id/lanes/:laneId/activity",
+      "params": {
+        "id": {
+          "type": "id",
+          "required": true
+        },
+        "laneId": {
+          "type": "id",
+          "required": true
+        }
+      },
+      "perm": "pm",
+      "auto": true
+    },
+    "board.pm.tickets.lanes.delete": {
+      "call": "DELETE /api/collab/pm/tickets/:id/lanes/:laneId",
+      "params": {
+        "id": {
+          "type": "id",
+          "required": true
+        },
+        "laneId": {
+          "type": "id",
+          "required": true
+        }
+      },
+      "perm": "pm",
+      "auto": true
+    },
+    "board.pm.tickets.lanes.set": {
+      "call": "PUT /api/collab/pm/tickets/:id/lanes/:laneId",
+      "params": {
+        "id": {
+          "type": "id",
+          "required": true
+        },
+        "laneId": {
+          "type": "id",
+          "required": true
+        }
+      },
+      "perm": "pm",
+      "auto": true
+    },
+    "board.pm.tickets.reach.set": {
+      "call": "PUT /api/collab/pm/tickets/:id/reach/:channel",
+      "params": {
+        "id": {
+          "type": "id",
+          "required": true
+        },
+        "channel": {
+          "type": "text",
+          "required": true
+        }
+      },
+      "perm": "pm",
+      "auto": true
+    },
+    "board.pm.tickets.step": {
+      "call": "POST /api/collab/pm/tickets/:id/step",
+      "params": {
+        "id": {
+          "type": "id",
+          "required": true
+        }
+      },
+      "perm": "pm",
+      "auto": true
+    },
+    "board.pm.tickets.steps.set": {
+      "call": "PUT /api/collab/pm/tickets/:id/steps",
+      "params": {
+        "id": {
+          "type": "id",
+          "required": true
+        }
+      },
+      "perm": "pm",
+      "auto": true
+    },
+    "board.pm.tickets.track.set": {
+      "call": "PUT /api/collab/pm/tickets/:id/track",
+      "params": {
+        "id": {
+          "type": "id",
+          "required": true
+        }
+      },
+      "perm": "pm",
+      "auto": true
+    },
+    "board.pm.tickets.update": {
+      "call": "PATCH /api/collab/pm/tickets/:id",
+      "params": {
+        "id": {
+          "type": "id",
+          "required": true
+        }
+      },
+      "perm": "pm",
+      "auto": true
+    },
+    "board.pm.vault-drops.done": {
+      "call": "POST /api/collab/pm/vault-drops/:id/done",
+      "params": {
+        "id": {
+          "type": "id",
+          "required": true
+        }
+      },
+      "perm": "pm",
+      "auto": true
+    },
+    "board.pm.wishes.triage": {
+      "call": "POST /api/collab/pm/wishes/triage",
+      "perm": "pm",
+      "auto": true
+    },
+    "board.read.run": {
+      "call": "POST /api/collab/read",
+      "auto": true
+    },
+    "board.result-batch.run": {
+      "call": "POST /api/collab/result-batch",
+      "auto": true
+    },
+    "board.result-summary.run": {
+      "call": "POST /api/collab/result-summary",
+      "auto": true
+    },
+    "board.sv.pick": {
+      "call": "POST /api/collab/sv/:msgUid/pick",
+      "params": {
+        "msgUid": {
+          "type": "text",
+          "required": true
+        }
+      },
+      "auto": true
+    },
+    "board.tickets.release-request": {
+      "call": "POST /api/collab/tickets/:id/release-request",
+      "params": {
+        "id": {
+          "type": "id",
+          "required": true
+        }
+      },
+      "auto": true
+    },
+    "board.tickets.release-suggest.accept": {
+      "call": "POST /api/collab/tickets/:id/release-suggest/accept",
+      "params": {
+        "id": {
+          "type": "id",
+          "required": true
+        }
+      },
+      "auto": true
+    },
+    "board.tickets.release-suggest.undo": {
+      "call": "POST /api/collab/tickets/:id/release-suggest/undo",
+      "params": {
+        "id": {
+          "type": "id",
+          "required": true
+        }
+      },
+      "auto": true
+    }
+  }
+}

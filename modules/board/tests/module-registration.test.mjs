@@ -30,7 +30,7 @@ test('board module registers its routes and migrations through the host contract
       workAccess: { allowed: () => false },
     });
     assert.equal(registered.id, 'board');
-    assert.deepEqual(registered.migrations.map((migration) => migration.version), [57, 60, 61, 62, 64]);
+    assert.deepEqual(registered.migrations.map((migration) => migration.version), [57, 60, 61, 62, 63, 64, 65, 66, 67, 71]);
     assert.equal((await app.request('/api/collab')).status, 404);
     registered.stop();
   } finally {

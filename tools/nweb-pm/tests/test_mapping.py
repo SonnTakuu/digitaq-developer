@@ -1,3 +1,4 @@
+import hashlib
 import json
 import os
 import unittest
@@ -14,6 +15,8 @@ class MappingTests(CliTestCase):
         r = self.run_cli(*full)
         self.assertEqual(r.code, 0, "%s -> %s" % (argv, r.err))
         rs = self.srv.reqs()
+        if argv[:2] == ["card", "issue"]:   # t_2dc46fe1：体验验收检查先读一次工单详情（只读）
+            rs = [r for r in rs if not (r.method == "GET" and r.path.startswith("/tickets/"))]
         self.assertEqual(len(rs), 1, argv)
         rq = rs[0]
         self.assertEqual((rq.method, rq.path), (method, path), argv)
@@ -47,10 +50,6 @@ class MappingTests(CliTestCase):
         self.check(["inbox", "list", "--state", "all", "--after", "10", "--before", "50", "--limit", "7"], "GET",
                    "/inbox", query={"state": "all", "after": "10", "before": "50", "limit": "7"}, add_op=False)
         self.check(["inbox", "show", "131"], "GET", "/inbox/131", add_op=False)
-
-    def test_inbox_joined(self):
-        self.check(["inbox", "joined", "131", "--run", "run_ab12"], "POST", "/inbox/131/joined", {"runId": "run_ab12"})
-        self.check(["inbox", "joined", "131"], "POST", "/inbox/131/joined", {})
 
     def test_import_export(self):
         f = self.tmpfile("seed.json", json.dumps({"projects": [{"id": "nweb"}], "tickets": []}))
@@ -107,6 +106,10 @@ class MappingTests(CliTestCase):
                     "fromIdea": "I-001", "fromInbox": [131, 132]})
         self.check(["ticket", "new", "--project", "nweb", "--title", "x", "--queue"], "POST", "/tickets",
                    {"project": "nweb", "title": "x", "state": "queue"})
+
+    def test_ticket_verified_source(self):
+        self.check(["ticket", "new", "--project", "nweb", "--title", "x", "--source", "owner", "--said", "核实过的原话"],
+                   "POST", "/tickets", {"project": "nweb", "title": "x", "source": "owner", "said": ["核实过的原话"]})
 
     def test_ticket_asks_and_result(self):  # BT1
         f = self.tmpfile("ask.txt", "视频也要能编辑\n")
@@ -190,10 +193,47 @@ class MappingTests(CliTestCase):
                         query={"opId": "op-test-0001"}, add_op=True)
         self.assertIsNone(rq.json)
 
+    def test_ticket_step_system(self):
+        self.check(["ticket", "step", "T-014", "--to", "review", "--system"], "POST", "/tickets/T-014/step",
+                   {"to": "review", "via": "system"})
+
+    def test_ticket_set_from_inbox_verifies_source(self):
+        self.check(["ticket", "set", "T-196", "--from-inbox", "529"], "PATCH", "/tickets/T-196", {"fromInbox": [529]})
+        r = self.run_cli("ticket", "set", "T-196", "--from-inbox", "529", "--add-said", "x")
+        self.assertNotEqual(r.code, 0)
+
+    def test_ticket_set_system(self):
+        self.check(["ticket", "set", "T-014", "--waiting-on", "dev", "--system"], "PATCH", "/tickets/T-014",
+                   {"waitingOn": {"who": "dev", "note": None}, "via": "system"})
+
+    def test_ticket_lane_activity(self):
+        items = [{"at": "2026-11-23T01:00:00.000Z", "kind": "comment", "who": "dev", "text": "进展"}]
+        f = self.tmpfile("act.json", json.dumps(items))
+        self.check(["ticket", "lane-activity", "T-014", "L2", "--json", f], "PUT", "/tickets/T-014/lanes/L2/activity", {"items": items})
+        f2 = self.tmpfile("act2.json", json.dumps({"items": items}))
+        self.check(["ticket", "lane-activity", "T-014", "L2", "--json", f2], "PUT", "/tickets/T-014/lanes/L2/activity", {"items": items})
+        r = self.run_cli("ticket", "lane-activity", "T-014", "L2")
+        self.assertNotEqual(r.code, 0)
+
+    def test_feed(self):
+        self.check(["feed"], "GET", "/feed", query={}, add_op=False)
+        self.check(["feed", "--project", "nweb", "--ticket", "T-014", "--before", "40", "--limit", "10"], "GET", "/feed",
+                   query={"project": "nweb", "ticket": "T-014", "before": "40", "limit": "10"}, add_op=False)
+
     CARD = ["--ticket", "T-014", "--kind", "plan", "--todo", "定 3 件事", "--if-not", "不开工"]
+
+    def native_receipts(self, *ids):
+        # This request-mapping test uses already checked native uploads.
+        state = os.path.join(self.tmp, ".local", "state", "nweb-pm", "owner-shots",
+                             hashlib.sha256(self.srv.url.encode()).hexdigest())
+        os.makedirs(state)
+        for file_id in ids:
+            with open(os.path.join(state, file_id + ".json"), "w") as f:
+                json.dump({"source": "原生模拟器"}, f)
 
     def test_card_issue_full(self):
         rf = self.tmpfile("r.md", "**做法**：……\n")
+        self.native_receipts("f_1", "f_2")
         self.check(["card", "issue", "--ticket", "T-014", "--kind", "plan", "--todo", "定 3 件事", "--if-not", "不开工",
                     "--see-text", "报告在卡里", "--path", "照片", "--path", "菜单", "--label", "去看",
                     "--link-channel", "proto", "--link-query", "go=x", "--report-file", rf,
@@ -215,24 +255,20 @@ class MappingTests(CliTestCase):
                     "more": [["对照", "内容"]], "after": {"ok": {"step": "proto"}, "fix": {"step": None}}})
 
     def test_card_issue_choice_and_try_none(self):
-        self.check(["card", "issue", "--ticket", "T-014", "--kind", "proto", "--todo", "定 3 件事",
+        # kind plan: proto cards go through the trial gate (tests/test_trial_gate.py)
+        # todo is one question: a choice card asking 定 3 件事 is refused by the multi-ask gate (t_e9857cab)
+        self.check(["card", "issue", "--ticket", "T-014", "--kind", "plan", "--todo", "定一件事：A 版还是 B 版",
                     "--if-not", "不开工",
-                    "--try-none", "不用动手", "--option", "A::A 版::补充::rec", "--option", "B::B 版"],
+                    "--try-none", "不用动手", "--option", "A::A 版::补充::rec", "--option", "B::B 版::另一种"],
                    "POST", "/cards",
-                   {"ticket": "T-014", "kind": "proto", "todo": "定 3 件事", "ifNot": "不开工",
+                   {"ticket": "T-014", "kind": "plan", "todo": "定一件事：A 版还是 B 版", "ifNot": "不开工",
                     "try": {"none": "不用动手"},
                     "reply": {"mode": "choice", "options": [
                         {"key": "A", "title": "A 版", "sub": "补充", "rec": True},
-                        {"key": "B", "title": "B 版", "sub": "", "rec": False}]}})
+                        {"key": "B", "title": "B 版", "sub": "另一种", "rec": False}]}})
         self.check(["card", "issue"] + self.CARD + ["--try-none", "x", "--mode", "approve"], "POST", "/cards",
                    {"ticket": "T-014", "kind": "plan", "todo": "定 3 件事", "ifNot": "不开工",
                     "try": {"none": "x"}, "reply": {"mode": "approve"}})
-
-    def test_card_issue_upload(self):
-        self.check(["card", "issue"] + self.CARD + ["--try-none", "x", "--accept", ".p8,.pem", "--max-files", "2",
-                                                     "--secret", "--upload-label", "APNs key"], "POST", "/cards",
-                   {"ticket": "T-014", "kind": "plan", "todo": "定 3 件事", "ifNot": "不开工", "try": {"none": "x"},
-                    "reply": {"mode": "upload", "accept": [".p8", ".pem"], "max": 2, "secret": True, "label": "APNs key"}})
 
     def test_card_issue_text_files(self):
         t = self.tmpfile("todo.txt", "做这个\n多行")
@@ -250,6 +286,8 @@ class MappingTests(CliTestCase):
                    {"reason": "不需要了"})
 
     def test_msg_say(self):
+        self.check(["say", "--text", "My understanding", "--restate", "--reply-to", "7"], "POST", "/say",
+                   {"text": "My understanding", "restate": True, "replyTo": 7})
         self.check(["msg", "post", "--kind", "ready", "--ticket", "T-012", "--text", "已更新"], "POST", "/messages",
                    {"kind": "ready", "ticket": "T-012", "text": "已更新"})
         self.check(["msg", "post", "--kind", "info", "--project", "nweb", "--text", "x", "--no-advance"], "POST",
@@ -288,6 +326,9 @@ class MappingTests(CliTestCase):
 
     def test_file_put_sends_raw_bytes_with_type(self):
         png = self.tmpfile("shot.png", b"\x89PNG\r\nDATA", binary=True)
+        self.tmpfile("shot.json", json.dumps(dict(source="WebKit", device="Mac", screen="900×520", version="1.0.0",
+                                                    commit="abc1234", time="2026-11-26T05:00:00+09:00",
+                                                    sha256=hashlib.sha256(b"\x89PNG\r\nDATA").hexdigest())))
         self.srv.route("POST", "/files", (201, {"fileId": "f_9", "name": "shot.png", "size": 9, "type": "image/png"}))
         rq = self.check(["file", "put", png], "POST", "/files", query={"opId": "op-test-0001", "name": "shot.png"})
         self.assertEqual(rq.raw, b"\x89PNG\r\nDATA")
@@ -343,13 +384,14 @@ class MappingTests(CliTestCase):
                                "type": "bug"})
 
     def test_json_dict_fields_merge_one_level(self):
+        self.native_receipts("f1")
         body = {"ticket": "T-1", "kind": "plan", "todo": "t", "ifNot": "n",
                 "see": {"images": [{"fileId": "f1"}], "text": "old"}}
         f = self.tmpfile("c.json", json.dumps(body))
         self.srv.requests[:] = []
         r = self.run_cli("card", "issue", "--json", f, "--see-text", "new", "--try-none", "x", "--op", "op-test-0001")
         self.assertEqual(r.code, 0, r.err)
-        got = self.srv.reqs()[0].json
+        got = self.srv.reqs("POST", "/cards")[0].json   # t_2dc46fe1：前面多了一次只读的工单详情
         self.assertEqual(got["see"], {"images": [{"fileId": "f1"}], "text": "new"})
         self.assertEqual(got["try"], {"none": "x"})
 
@@ -368,9 +410,24 @@ class MappingTests(CliTestCase):
         self.run_cli("ticket", "show", "T/../x")
         self.assertNotIn("/../", self.srv.reqs()[0].path)
 
+    def test_inbox_joined(self):
+        self.check(["inbox", "joined", "131", "--run", "run_ab12"], "POST", "/inbox/131/joined", {"runId": "run_ab12"})
+        self.check(["inbox", "joined", "131"], "POST", "/inbox/131/joined", {})
 
-if __name__ == "__main__":
-    unittest.main()
+    def test_card_settle(self):
+        self.check(["card", "settle", "C-042", "--pass"], "POST", "/cards/C-042/settle", {"ok": True})
+        self.check(["card", "settle", "C-042", "--reject"], "POST", "/cards/C-042/settle", {"ok": False})
+        r = self.run_cli("card", "settle", "C-042")
+        self.assertNotEqual(r.code, 0)
+        self.check(["card", "settle", "C-042", "--pass", "--choice", "B"], "POST", "/cards/C-042/settle",
+                   {"ok": True, "choice": "B"})
+        self.check(["card", "settle", "C-042", "--pass", "--pick", "1=yes", "--pick", "2=no"], "POST",
+                   "/cards/C-042/settle", {"ok": True, "picks": {"1": True, "2": False}})
+        self.assertNotEqual(self.run_cli("card", "settle", "C-042", "--pass", "--pick", "1=maybe").code, 0)
+        self.assertNotEqual(self.run_cli("card", "settle", "C-042", "--reject", "--choice", "B").code, 0)
+        self.check(["card", "settle", "C-042", "--reopen"], "POST", "/cards/C-042/settle", {"decision": "reopen"})
+        self.assertNotEqual(self.run_cli("card", "settle", "C-042", "--reopen", "--pass").code, 0)
+        self.assertNotEqual(self.run_cli("card", "settle", "C-042", "--reopen", "--choice", "B").code, 0)
 
 
 
@@ -415,3 +472,7 @@ class ActivityMappingTests(CliTestCase):
         r = self.run_cli("step", "add", "61")
         self.assertEqual(r.code, 1, r.err)   # usage error
         self.assertEqual(json.loads(r.err)["error"]["code"], "usage")
+
+
+if __name__ == "__main__":
+    unittest.main()

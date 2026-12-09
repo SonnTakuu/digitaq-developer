@@ -18,8 +18,6 @@
 @media(prefers-reduced-motion:reduce){.t056-card,.t056-actions button{transition:none!important}}
 .t056-time-row{align-items:flex-start;gap:12px}
 .t056-time-row .sxt{padding-top:5px}
-.t056-fixed-seg{display:flex;align-items:center;justify-content:center;min-height:32px;padding:2px 12px;border-radius:10px;background:rgba(120,120,128,.16);color:var(--ink2);font-size:14px;font-weight:600}
-.t056-fixed-vis{display:flex;align-items:center;gap:5px;white-space:nowrap}
 .t056-times{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:6px;min-width:0;flex:1}
 .t056-times label{display:flex;align-items:center;gap:5px;color:var(--ink2);font-size:12px}
 .t056-times input{width:76px;height:36px;border:0;border-radius:10px;background:rgba(120,120,128,.14);color:var(--ink);font:inherit;font-size:14px;text-align:center;outline:0}

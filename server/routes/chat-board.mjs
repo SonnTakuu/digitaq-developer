@@ -9,12 +9,16 @@ const ALLOWED = [
   /^\/conversations(?:\/[^/]+)?$/,
   /^\/conversations\/[^/]+\/messages(?:\/[^/]+)?$/,
   /^\/conversations\/[^/]+\/messages\/[^/]+\/(?:transcribe|heard)$/,
+  /^\/conversations\/[^/]+\/(?:read|view)$/,
+  /^\/conversations\/[^/]+\/voice$/,
   /^\/messages\/[^/]+\/transcribe$/,
   /^\/conversations\/[^/]+\/files(?:\/[^/]+)?$/,
+  /^\/conversations\/[^/]+\/video-uploads\/[^/]+(?:\/parts\/[^/]+|\/complete)?$/,
   /^\/files\/[^/]+$/,
   /^\/events$/,
   /^\/presence$/,
   /^\/unread$/,
+  /^\/recent$/,
   /^\/me$/,
 ];
 

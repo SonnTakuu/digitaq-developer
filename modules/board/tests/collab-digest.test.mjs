@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { collabCore, seedProject, seedTicket, issueCard } from './fixtures/collab.mjs';
-import { parseCollabConfig } from '../server/collab/config.mjs';
 import { jstDay } from '../server/collab/digest.mjs';
 
 const OWNER = 'u1';
@@ -11,26 +11,77 @@ const facts = (d, key) => d.projects.find(p => p.key === key);
 const all = d => d.projects.flatMap(p => Object.values(p.groups).flat());
 function setup(config = {}) {
   const core = collabCore({ config });
-  for (const [id, name] of [['nweb', 'NWEB'], ['developer', 'Developer'], ['alpha', 'Alpha']]) seedProject(core, id, name);
+  for (const [id, name] of [['nweb', 'NWEB'], ['developer', 'Developer'], ['tydd', 'TYDD']]) seedProject(core, id, name);
   core.tick(MIN);
   return core;
 }
 
-test('configured projects lead in the given order and use configured labels', () => {
-  const core = setup({ collab: parseCollabConfig({ NWEB_COLLAB_DIGEST_PROJECTS: ' beta:贝塔 , alpha:阿尔法 ' }) });
+const selfCheck = 'done:team-self-check';
+const boardLine = '团队自查：修正了看板上几处浅色小字、项目标签和关闭按钮不够清楚的问题，不用你逐项确认。';
+test('T-239/241/242: the internal trio keeps its own line when another check closes', () => {
+  const core = setup();
   try {
-    seedTicket(core, { project: 'nweb' });
-    seedTicket(core, { project: 'developer' });
-    seedTicket(core, { project: 'alpha' });
-    core.tick(MIN);
-    const d = core.digest.get(OWNER, 'today');
-    assert.deepEqual(d.projects.map(p => [p.key, p.label]), [['beta', '贝塔'], ['alpha', '阿尔法'], ['developer', 'developer'], ['nweb', 'nweb']]);
-    assert.equal(d.projects[0].empty, true);
-    assert.equal(d.projects[1].empty, false);
+    core.store.setState('counter:T', 238);
+    const make = (title, source = 'internal') => seedTicket(core, { title, source, said: ['本人原话'] });
+    const a = make('浅色小字'), owner = make('本人事项', 'owner'), b = make('项目标签'), c = make('关闭按钮');
+    assert.deepEqual([a.id, b.id, c.id], ['T-239', 'T-241', 'T-242']);
+    const unknown = make('来源不明事项', 'unknown'), other = make('另一项检查');
+    const done = t => core.writer.step(t.id, { close: true });
+    [a, b, owner, unknown].forEach(done);
+    const checkLine = (d, text) => assert.deepEqual(facts(d, 'hermes').groups.done.map(f => [f.id, f.text]), [[selfCheck, text]]);
+    const before = core.digest.draft();
+    checkLine(before, '团队自查：浅色小字、项目标签，不用你逐项确认。');
+    const original = facts(before, 'nweb').groups.done;
+    assert.deepEqual(original.map(f => f.text), ['本人原话', '来源不明事项']);
+    done(c);
+    const d = core.digest.draft();
+    checkLine(d, boardLine);
+    assert.deepEqual(facts(d, 'nweb').groups.done, original);
+    core.digest.putProse(d.id, { factsRev: d.factsRev, summary: '', model: 'test', items: Object.fromEntries(all(d).map(f => [f.id, '改写'])) });
+    const stored = core.store.getState('digestDraft').body;
+    assert.equal(stored.prose.items[selfCheck], boardLine);
+    assert.deepEqual(core.digest.get(OWNER, 'since').prose, stored.prose);
+    done(other);
+    core.digest.stop();
+    const cache = core.store.getState('digestDraft');
+    core.store.setState('digestDraft', { ...cache, format: 1 }); // Fresh pre-upgrade cache: no timer to force a read-through.
+    const four = core.digest.draft();
+    const lines = Object.fromEntries(facts(four, 'hermes').groups.done.map(f => [f.id, f.text]));
+    assert.deepEqual(lines, { [selfCheck]: boardLine, [`${selfCheck}:other`]: '团队自查：另一项检查，不用你逐项确认。' });
+    core.digest.putProse(four.id, { factsRev: four.factsRev, summary: '', model: 'test', items: Object.fromEntries(all(four).map(f => [f.id, '改写'])) });
+    const items = core.digest.draft().prose.items;
+    for (const [id, text] of Object.entries(lines)) assert.equal(items[id], text);
+    assert.equal(four.prose, null);
   } finally { core.close(); }
 });
 
-test('five fact groups, only active projects in key order by default, totals', () => {
+for (const otherChanged of [false, true]) test(`fresh legacy draft: migrate only the self-check copy (other fact changed: ${otherChanged})`, () => {
+  const core = setup();
+  try {
+    core.store.setState('counter:T', 238);
+    for (const source of ['internal', 'owner', 'internal', 'internal']) {
+      const t = seedTicket(core, { source });
+      core.writer.step(t.id, { close: true });
+    }
+    core.digest.stop();
+    core.digest.recomputeDraft();
+    const { from, rev, computedAt, body } = core.store.getState('digestDraft');
+    const original = facts(body, 'nweb').groups.done;
+    const check = facts(body, 'hermes').groups.done[0];
+    check.text = '团队自查：旧拼接标题，不用你逐项确认。';
+    body.prose = { summary: '已整理好本期进展。', items: Object.fromEntries(all(body).map(f => [f.id, f.id === selfCheck ? check.text : `已润色 ${f.id}`])), model: 'test', at: body.to };
+    if (otherChanged) facts(body, 'nweb').groups.started[0].text = '不同的事实';
+    const hash = createHash('sha1').update(JSON.stringify([body.projects, body.totals])).digest('hex');
+    core.store.setState('digestDraft', { from, rev, computedAt, body, hash });
+    const d = core.digest.draft();
+    assert.deepEqual(facts(d, 'hermes').groups.done.map(f => f.text), [boardLine]);
+    assert.deepEqual(d.prose, otherChanged ? null : { ...body.prose, items: { ...body.prose.items, [selfCheck]: boardLine } });
+    assert.deepEqual(facts(d, 'nweb').groups.done, original);
+    assert.deepEqual(core.store.getState('digestDraft').body, d);
+  } finally { core.close(); }
+});
+
+test('five fact groups, project blocks in fixed order, totals', () => {
   const core = setup();
   try {
     const t0 = core.now();
@@ -50,8 +101,9 @@ test('five fact groups, only active projects in key order by default, totals', (
     const card = issueCard(core, e.id, 'dev');
     core.tick(MIN);
     const d = core.digest.get(OWNER, 'since');
-    assert.deepEqual(d.projects.map(p => p.key), ['developer', 'nweb']);
-    assert.equal(facts(d, 'alpha'), undefined);
+    assert.deepEqual(d.projects.map(p => p.key), ['nweb', 'developer', 'tydd', 'mini', 'hermes']);
+    assert.equal(facts(d, 'tydd').empty, true);
+    assert.equal(facts(d, 'mini').empty, true);
     assert.equal(facts(d, 'nweb').empty, false);
     // done: said[0] of the ticket, in his own words
     assert.equal(facts(d, 'developer').groups.done[0].text, '丙当初这样说的');
@@ -68,7 +120,7 @@ test('five fact groups, only active projects in key order by default, totals', (
     // waiting: owner wait (no card), pending card with cardId, blocked lane
     assert.ok(facts(d, 'nweb').groups.waiting.some(x => x.ticket === b.id && x.text.includes('定方向')));
     assert.ok(facts(d, 'nweb').groups.waiting.some(x => x.cardId === card.id));
-    assert.ok(facts(d, 'developer').groups.waiting.some(x => x.text === '卡住：等密钥' && x.laneRef === 'L1'));
+    assert.ok(facts(d, 'developer').groups.waiting.some(x => x.text === '阻塞：等密钥' && x.laneRef === 'L1'));
     // soon: step merge
     assert.ok(facts(d, 'nweb').groups.soon.some(x => x.ticket === e.id && x.text.includes('合并')));
     assert.deepEqual(d.totals, { done: 1, advanced: 2, started: 5, waiting: 3, soon: 1, linesDoing: 1 });
@@ -82,7 +134,7 @@ test('five fact groups, only active projects in key order by default, totals', (
 test('started by first build / first doing lane, soon by lane phase, ids stable across recompute', () => {
   const core = setup();
   try {
-    const a = seedTicket(core, { project: 'alpha', title: '老工单', flow: 'rule' });
+    const a = seedTicket(core, { project: 'tydd', title: '老工单', flow: 'rule' });
     const g = core.digest.get(OWNER, 'since');
     core.digest.seen(OWNER, g.id);
     core.tick(11 * MIN);
@@ -90,10 +142,10 @@ test('started by first build / first doing lane, soon by lane phase, ids stable 
     lane(core, a.id, 'L1', { state: 'doing', phase: 'merge' });
     core.tick(MIN);
     const d = core.digest.get(OWNER, 'since');
-    const alpha = facts(d, 'alpha').groups;
-    assert.equal(alpha.started.length, 1);
-    assert.equal(alpha.started[0].text, '老工单：开始制作');
-    assert.ok(alpha.soon.some(x => x.laneRef === 'L1' && x.text === '老工单：做后端在合并'));
+    const tydd = facts(d, 'tydd').groups;
+    assert.equal(tydd.started.length, 1);
+    assert.equal(tydd.started[0].text, '老工单：开始制作');
+    assert.ok(tydd.soon.some(x => x.laneRef === 'L1' && x.text === '老工单：做后端在合并'));
     const before = all(d).map(x => x.id).sort();
     core.tick(3 * MIN);                                       // pure time passing: recompute, same ids, same revision
     const again = core.digest.draft();
@@ -104,7 +156,154 @@ test('started by first build / first doing lane, soon by lane phase, ids stable 
     core.tick(11 * MIN);
     lane(core, a.id, 'L2', { state: 'doing' });
     core.tick(MIN);
-    assert.equal(facts(core.digest.get(OWNER, 'since'), 'alpha').groups.started.length, 0);
+    assert.equal(facts(core.digest.get(OWNER, 'since'), 'tydd').groups.started.length, 0);
+  } finally { core.close(); }
+});
+
+test('soon combines a ticket and two merge lanes into one entry', () => {
+  const core = setup();
+  try {
+    const t = seedTicket(core, { project: 'nweb', title: '合并工单' });
+    core.tick(MIN);
+    core.writer.step(t.id, { to: 'merge' });
+    lane(core, t.id, 'L1', { phase: 'merge' });
+    lane(core, t.id, 'L2', { phase: 'merge' });
+    core.tick(MIN);
+    const soon = facts(core.digest.get(OWNER, 'since'), 'nweb').groups.soon;
+    assert.equal(soon.length, 1);
+    assert.equal(soon[0].ticket, t.id);
+  } finally { core.close(); }
+});
+
+test('soon uses latest in-window phase event, not later lane note edits', () => {
+  const core = setup();
+  try {
+    const t = seedTicket(core, { project: 'nweb', title: '合并工单' });
+    const from = core.now();
+    core.tick(MIN);
+    core.writer.step(t.id, { to: 'merge' });
+    lane(core, t.id, 'L1', { phase: 'merge' });
+    core.tick(MIN);
+    lane(core, t.id, 'L2', { phase: 'merge' });
+    const expected = core.now();
+    const end = core.now();
+    core.tick(MIN);
+    lane(core, t.id, 'L1', { phase: 'merge', note: '窗口后修改' });
+    lane(core, t.id, 'L2', { phase: 'merge', note: '窗口后修改' });
+    const soon = facts(core.digest.compute(from, end, 'since'), 'nweb').groups.soon;
+    assert.equal(soon.length, 1);
+    assert.equal(soon[0].at, new Date(expected).toISOString());
+  } finally { core.close(); }
+});
+
+test('soon timestamp follows latest ticket step when it is newer than lane phase', () => {
+  const core = setup();
+  try {
+    const t = seedTicket(core, { project: 'nweb', title: '阶段变更' });
+    lane(core, t.id, 'L1');
+    const from = core.now();
+    core.tick(MIN);
+    lane(core, t.id, 'L1', { phase: 'merge' });
+    core.tick(MIN);
+    core.writer.step(t.id, { to: 'merge' });
+    const end = core.now();
+    core.tick(MIN);
+    lane(core, t.id, 'L1', { phase: 'merge', note: '之后备注' });
+    const soon = facts(core.digest.compute(from, end, 'since'), 'nweb').groups.soon;
+    assert.equal(soon.length, 1);
+    assert.equal(soon[0].at, new Date(end).toISOString());
+  } finally { core.close(); }
+});
+
+test('soon ignores a lane created as build that reaches merge only after the window', () => {
+  const core = setup();
+  try {
+    const t = seedTicket(core, { project: 'nweb', title: '晚合并' });
+    const from = core.now();
+    core.tick(MIN);
+    lane(core, t.id, 'L1', { phase: 'build' });
+    const end = core.now();
+    core.tick(MIN);
+    lane(core, t.id, 'L1', { phase: 'merge' });
+    assert.equal(facts(core.digest.compute(from, end, 'since'), 'nweb').groups.soon.length, 0);
+    assert.equal(facts(core.digest.compute(end, core.now(), 'since'), 'nweb').groups.soon.length, 1);
+  } finally { core.close(); }
+});
+
+test('soon shows a lane created directly in merge', () => {
+  const core = setup();
+  try {
+    const t = seedTicket(core, { project: 'nweb', title: '直接合并' });
+    const from = core.now();
+    core.tick(MIN);
+    lane(core, t.id, 'L1', { phase: 'merge' });
+    const end = core.now();
+    core.tick(MIN);
+    const soon = facts(core.digest.compute(from, end, 'since'), 'nweb').groups.soon;
+    assert.equal(soon.length, 1);
+    assert.equal(soon[0].text, '直接合并：做后端在合并');
+    assert.equal(soon[0].at, new Date(end).toISOString());
+  } finally { core.close(); }
+});
+
+test('soon reports merge, in window, when the lane moves on to Canary after the window', () => {
+  const core = setup();
+  try {
+    const t = seedTicket(core, { project: 'nweb', title: '先合并' });
+    lane(core, t.id, 'L1', { phase: 'build' });
+    const from = core.now();
+    core.tick(MIN);
+    lane(core, t.id, 'L1', { phase: 'merge' });
+    const end = core.now();
+    core.tick(MIN);
+    lane(core, t.id, 'L1', { phase: 'canary' });
+    const soon = facts(core.digest.compute(from, end, 'since'), 'nweb').groups.soon;
+    assert.equal(soon.length, 1);
+    assert.equal(soon[0].text, '先合并：做后端在合并');
+    assert.equal(soon[0].at, new Date(end).toISOString());
+  } finally { core.close(); }
+});
+
+test('soon ignores a ticket step that reaches merge only after the window', () => {
+  const core = setup();
+  try {
+    const t = seedTicket(core, { project: 'nweb', title: '晚到合并' });
+    const from = core.now();
+    core.tick(MIN);
+    core.writer.step(t.id, { done: { summary: '收到' } });
+    const end = core.now();
+    core.tick(MIN);
+    core.writer.step(t.id, { to: 'merge' });
+    assert.equal(facts(core.digest.compute(from, end, 'since'), 'nweb').groups.soon.length, 0);
+  } finally { core.close(); }
+});
+
+test('soon reports the ticket merge step even after it moves on to Canary', () => {
+  const core = setup();
+  try {
+    const t = seedTicket(core, { project: 'nweb', title: '工单先合并' });
+    const from = core.now();
+    core.tick(MIN);
+    core.writer.step(t.id, { to: 'merge' });
+    const end = core.now();
+    core.tick(MIN);
+    core.writer.step(t.id, { to: 'toCanary' });
+    const soon = facts(core.digest.compute(from, end, 'since'), 'nweb').groups.soon;
+    assert.equal(soon.length, 1);
+    assert.equal(soon[0].text, '工单先合并：到「合并」了');
+  } finally { core.close(); }
+});
+
+test('soon excludes unchanged old Canary', () => {
+  const core = setup();
+  try {
+    const t = seedTicket(core, { project: 'nweb', title: '老 Canary' });
+    core.tick(MIN);
+    core.writer.step(t.id, { to: 'toCanary' });
+    const end = core.now();
+    core.tick(11 * MIN);
+    const d = core.digest.compute(end, core.now(), 'since');
+    assert.equal(facts(d, 'nweb').groups.soon.length, 0);
   } finally { core.close(); }
 });
 
@@ -221,7 +420,7 @@ test('prose validation: key set, length, numbers, factsRev; valid prose is kept 
     assert.equal(core.digest.get(OWNER, 'since').prose.summary, '新开了 2 件');
     core.tick(3 * MIN);
     assert.equal(core.digest.draft().prose.summary, '新开了 2 件');                              // time only: prose survives
-    seedTicket(core, { project: 'alpha', title: '丙' });
+    seedTicket(core, { project: 'tydd', title: '丙' });
     core.digest.recomputeDraft();
     const next = core.digest.draft();
     assert.equal(next.factsRev, d.factsRev + 1);

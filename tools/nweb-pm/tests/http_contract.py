@@ -125,6 +125,7 @@ class Service:
         status, _, bootstrap = self.http_json("GET", "/api/collab", cookie=cookie)
         if status != 200 or not bootstrap.get("homeConvUid"):
             raise ContractError("full service collab bootstrap failed")
+        self.owner_cookie = cookie
         conversation = bootstrap["homeConvUid"]
         for index in range(1, 5):
             status, _, _ = self.http_json(
@@ -275,6 +276,8 @@ class Contract:
         tickets = self.run("ticket list", "ticket", "list", "--project", "fixture", "--state", "run",
                            "--step", "intake", "--limit", "50")
         assert any(t.get("id") == self.ids["core"] for t in tickets.get("tickets", []))
+        if self.full_service:
+            self.check_release(self.ids["core"])
 
         changed = self.run(
             "ticket set and append",
@@ -317,6 +320,16 @@ class Contract:
                  "--title", "HTTP lane", "--state", "doing", "--ref", "fixture-ref",
                  "--assignee", "fixture", "--note", "synthetic", "--deliverable", "HTTP evidence",
                  "--op", self.op("ticket-lane"))
+        import datetime
+        now_iso = datetime.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%S.000Z")
+        act_file = self.write_json("lane-activity.json", [{"at": now_iso, "kind": "comment", "who": "dev", "text": "fixture comment"}])
+        act = self.run("ticket lane-activity", "ticket", "lane-activity", self.ids["core"], "L1", "--json", act_file,
+                       "--op", self.op("ticket-lane-activity"))
+        assert act.get("items") == 1
+        shown = self.ticket(self.run("ticket show lane activity", "ticket", "show", self.ids["core"]))
+        assert shown["lanes"][0]["activity"][0]["text"] == "fixture comment"
+        feed = self.run("feed", "feed", "--ticket", self.ids["core"], "--limit", "5")
+        assert feed["items"] and all(i["ticket"] == self.ids["core"] for i in feed["items"])
         self.run("ticket lane remove", "ticket", "lane-rm", self.ids["core"], "L1",
                  "--op", self.op("ticket-lane-rm"))
         self.run("ticket step close", "ticket", "step", self.ids["core"], "--to", "build",
@@ -435,20 +448,86 @@ class Contract:
         self.run("inbox wait timeout", "inbox", "wait", "--timeout", "0.2", expect=3)
         self.service.stop()
 
+    def check_release(self, ticket_id):
+        service = self.service
+        assert service is not None
+        path = "/api/tickets/" + ticket_id
+        def owner(method, suffix, body=None):
+            status, _, data = service.http_json(method, path + suffix, body, cookie=service.owner_cookie)
+            assert status == 200 and isinstance(data, dict), (suffix, status, data)
+            return data
+        def show(label):
+            return self.ticket(self.run(label, "ticket", "show", ticket_id))
+        def request(action, label):
+            result = owner("POST", "/release-request", {"action": action})
+            event = self.run("inbox release request: " + action, "inbox", "show", str(result["inboxSeq"]))
+            assert isinstance(event, dict)
+            item = event["item"]
+            assert item["kind"] == "say" and item["ctx"]["id"] == ticket_id
+            assert item["say"]["text"] == ticket_id + "：" + label
+            assert show("unchanged release: " + action)["release"] == "0.13.0"
+            return result
+
+        note = os.path.join(self.temp, "release-note.txt")
+        with open(note, "w", encoding="utf-8") as stream:
+            stream.write("已排进下一版\n")
+        reason = os.path.join(self.temp, "release-reason.txt")
+        with open(reason, "w", encoding="utf-8") as stream:
+            stream.write("错开发版\n")
+        self.run("ticket release set", "ticket", "release", ticket_id, "--set", "0.13.0", "--from", "0.12.0")
+        self.run("ticket workload", "ticket", "workload", ticket_id, "--size", "m", "--text", "约 1 小时",
+                 "--done", "2", "--total", "3", "--stuck", "等验收")
+        ticket = show("ticket workload readback")
+        assert ticket["workload"] == {"size": "m", "text": "约 1 小时", "done": 2, "total": 3, "stuck": "等验收"}
+        assert (ticket["release"], ticket["releaseFrom"]) == ("0.13.0", "0.12.0")
+        urgent = request("urgent", "加急，下一版就发")
+        defer = request("defer", "缓发")
+        cancel = request("cancel", "撤回缓发")
+        assert len({urgent["inboxSeq"], defer["inboxSeq"], cancel["inboxSeq"]}) == 3
+        assert cancel["ticket"]["releaseRequest"] is None
+        reply = self.run("PM replies to release request", "say", "--text", "已看到发版请求", "--reply-to", str(cancel["inboxSeq"]))
+        assert isinstance(reply, dict) and reply["line"]["ctx"] == {"kind": "ticket", "id": ticket_id}
+        pending = request("urgent", "加急，下一版就发")["ticket"]["releaseRequest"]
+        self.run("ticket release resolve and suggest", "ticket", "release", ticket_id, "--set", "0.13.0",
+                 "--resolve", "done", "--note-file", note, "--suggest", "0.14.0", "--reason-file", reason)
+        ticket = show("ticket release resolve and suggest readback")
+        assert ticket["releaseRequest"] == {**pending, "state": "done", "note": "已排进下一版"}
+        assert ticket["releaseSuggest"] == {"to": "0.14.0", "reason": "错开发版"}
+        owner("POST", "/release-suggest/accept")
+        ticket = show("ticket accept readback")
+        assert (ticket["release"], ticket["releaseFrom"]) == ("0.14.0", "0.13.0")
+        owner("POST", "/release-suggest/undo")
+        ticket = show("ticket undo readback")
+        assert (ticket["release"], ticket["releaseFrom"]) == ("0.13.0", "0.12.0")
+
     def project_id(self, body):
         project = body.get("project", body)
         return project.get("id")
 
     def run_import_service(self):
+        assert isinstance(self.exported, dict)
         seed_file = self.write_json("seed.json", self.exported)
         self.service = Service(self.temp, self.full_service).start()
+        # The snapshot exports unread counts but no chat. The restore reports
+        # those known skips instead of inventing unread lines at the destination.
+        expected_skips = [("tickets", i, "newLines", "skipped") for i, ticket in enumerate(self.exported["tickets"]) if ticket.get("newLines")]
+        def check_import(receipt):
+            assert receipt.get("ok") is True, receipt
+            skips = [(p["kind"], p["index"], p["field"], p["code"]) for p in receipt.get("problems", [])]
+            assert skips == expected_skips, receipt
         dry = self.run("import dry-run", "import", "--json", seed_file, "--dry-run", "--op", self.op("import-dry"))
-        assert dry.get("ok") is True and not dry.get("problems")
+        check_import(dry)
         imported = self.run("import", "import", "--json", seed_file, "--op", self.op("import"))
-        assert imported.get("ok") is True and not imported.get("problems")
+        check_import(imported)
         roundtrip = self.run("export after import", "export")
+        assert isinstance(roundtrip, dict)
         assert len(roundtrip.get("projects", [])) == len(self.exported.get("projects", []))
         assert len(roundtrip.get("tickets", [])) == len(self.exported.get("tickets", []))
+        if self.full_service:
+            before = next(t for t in self.exported["tickets"] if t["id"] == self.ids["core"])
+            after = next(t for t in roundtrip["tickets"] if t["id"] == self.ids["core"])
+            for key in ("release", "releaseFrom", "workload", "releaseRequest", "releaseSuggest"):
+                assert before[key] == after[key], key
         self.record("import/export roundtrip", {"projects": len(roundtrip["projects"]),
                                                  "tickets": len(roundtrip["tickets"]),
                                                  "cards": len(roundtrip["cards"])})

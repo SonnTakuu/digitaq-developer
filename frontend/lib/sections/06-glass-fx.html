@@ -11,12 +11,6 @@
 <div class="edge" style="height:84px"><i></i><i></i><i></i><i></i></div>
 <div class="dq-g-tophd"><b class="tone">最近项目</b><span class="dq-g-grow"></span><div class="glass cap txt press dq-g-sw"><span>模糊</span><button class="sw" role="switch" aria-checked="true" aria-label="渐变模糊" data-dq-edge></button></div><button class="glass round press" aria-label="搜索">{{i:search}}</button></div></div></article>
 
-<article class="demo"><h3>底部渐变模糊</h3><p class="note">底部有标签栏时，下缘用同一套模糊上下颠倒着做。往下滑照片，看它们从标签栏后面穿过去。</p>
-<div class="stage screen wide dq-g-scr"><div class="dq-g-scroll dq-g-pb"><div class="grid"><i class="c1"></i><i class="c8"></i><i class="c7"></i><i class="c8"></i><i class="c7"></i><i class="c3"></i><i class="c7"></i><i class="c3"></i><i class="c5"></i><i class="c3"></i><i class="c5"></i><i class="c6"></i><i class="c5"></i><i class="c6"></i><i class="c2"></i><i class="c6"></i><i class="c2"></i><i class="c4"></i><i class="c2"></i><i class="c4"></i><i class="c9"></i><i class="c4"></i><i class="c9"></i><i class="c1"></i><i class="c9"></i><i class="c1"></i><i class="c8"></i><i class="c1"></i><i class="c8"></i><i class="c7"></i></div></div>
-<div class="edge dq-g-bot" style="height:110px"><i></i><i></i><i></i><i></i></div>
-<div class="dq-g-hd2"><div class="glass cap txt press dq-g-sw"><span>模糊</span><button class="sw" role="switch" aria-checked="true" aria-label="渐变模糊" data-dq-edge></button></div></div>
-<div class="dq-g-tabw"><div class="glass cap tabs dq-g-tabs" role="tablist" style="--n:3;--i:0"><span class="pill"></span><button role="tab" aria-selected="true">{{i:images}}图库</button><button role="tab" aria-selected="false">{{i:users}}人物</button><button role="tab" aria-selected="false">{{i:map}}地图</button></div><button class="glass round press" aria-label="搜索">{{i:search}}</button></div></div></article>
-
 <article class="demo"><h3>折射开和关</h3><p class="note">左边是套件的玻璃，边缘约 12 点把背后的线条往里折；右边把折射关掉，只剩模糊和饱和。拖滑块移动背景，看边缘的线怎么弯。只有 Chromium 内核的浏览器有折射。</p>
 <div class="stage photo col dq-g-rf"><div class="dq-g-pair"><div><div class="glass dq-g-pane">{{i:sparkles}}<b>折射开</b></div></div><div><div class="glass dq-g-pane dq-g-norefr">{{i:circle}}<b>折射关</b></div></div></div>
 <label class="glass cap dq-g-rg"><span>移动背景</span><input type="range" min="0" max="200" value="0" aria-label="移动背景"></label></div></article>
@@ -43,7 +37,6 @@
 .dq-g-sw{display:flex;align-items:center;gap:10px;padding:0 6px 0 16px;font-size:15px}
 .dq-g-sw .sw{transform:scale(.86)}
 .dq-g-hd2{position:absolute;z-index:6;top:14px;right:16px}
-.stage .edge.dq-g-bot{top:auto;bottom:0;transform:scaleY(-1)}
 .dq-g-off .edge{display:none}
 .dq-g-tabw{position:absolute;z-index:10;left:16px;right:16px;bottom:14px;display:flex;align-items:center;justify-content:center;pointer-events:none}
 .dq-g-tabw>*{pointer-events:auto}

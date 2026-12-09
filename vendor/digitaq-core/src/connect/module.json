@@ -1,0 +1,47 @@
+{
+  "id": "connect",
+  "version": "0.5.1",
+  "needs": [
+    "host.db"
+  ],
+  "note": "跨 App 接口 v1（TYDD 侧）。权限 login＝OpenID 令牌或本站会话（bearerOrSession）。",
+  "mount": {
+    "nweb": "/api/connect/v1"
+  },
+  "data": {
+    "connect.family": {
+      "read": "GET /family",
+      "pick": "members",
+      "shape": {
+        "list": {
+          "sub": "id",
+          "username": "text",
+          "displayName": "text",
+          "avatarUrl": "text",
+          "me": "bool"
+        }
+      },
+      "perm": "login"
+    },
+    "connect.calendar": {
+      "read": "GET /calendar",
+      "params": {
+        "from": {
+          "type": "date"
+        },
+        "to": {
+          "type": "date"
+        }
+      },
+      "perm": "login",
+      "auto": true
+    }
+  },
+  "actions": {
+    "connect.calendar.add": {
+      "call": "POST /calendar",
+      "perm": "login",
+      "auto": true
+    }
+  }
+}
