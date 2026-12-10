@@ -1328,7 +1328,7 @@ export function createChat({
     return null;
   }
 
-  function search(userId, { q, cursor = null }) {
+  function search(userId, { q, cursor = null, conv = null }) {
     const text = typeof q === 'string' ? q.trim() : '';
     if (!text || cps(text) > 100) throw bad('bad_request', '请输入 1–100 个字的搜索词');
     let beforeId = null;
@@ -1336,7 +1336,8 @@ export function createChat({
       if (!/^m\d{1,15}$/.test(cursor)) throw bad('bad_cursor', '翻页参数不对');
       beforeId = Number(cursor.slice(1));
     }
-    const convRows = cursor ? [] : cs.searchConvs(userId, text, 20, { assistant: assistantAllowed(userId), bots: botSpec(userId) }).map((r) => cs.convForUser(r.uid, userId)).filter(Boolean);
+    const scope = conv ? access(userId, conv).conv.id : null; // 非成员 → 404
+    const convRows = cursor || scope !== null ? [] : cs.searchConvs(userId, text, 20, { assistant: assistantAllowed(userId), bots: botSpec(userId) }).map((r) => cs.convForUser(r.uid, userId)).filter(Boolean);
     // 0.6.7：消息正文是 Markdown，命中与片段都基于去掉记号后的纯文本（render-html.mjs plainText，同摘要）。
     // 库里（FTS5 / LIKE）仍按原文做粗筛，这里再按纯文本复核：只出现在记号里的词（链接地址、`**`、代码围栏语言名等）不算命中。
     // 复核会丢掉一些行，所以一页不够就接着往后取（最多 SEARCH_MAX_PASSES 轮）；取够 / 取尽才停，没取够就停在已扫到的位置，nextCursor 照常给。
@@ -1347,7 +1348,7 @@ export function createChat({
     let scanCursor = beforeId;
     let nextBeforeId = null;
     for (let pass = 0; pass < SEARCH_MAX_PASSES; pass++) {
-      const got = cs.searchMessages(userId, text, { beforeId: scanCursor, limit: PAGE });
+      const got = cs.searchMessages(userId, text, { beforeId: scanCursor, limit: PAGE, convId: scope });
       engine = got.engine;
       let stoppedAt = null;
       for (const r of got.rows) {

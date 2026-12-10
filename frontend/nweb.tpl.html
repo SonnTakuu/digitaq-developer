@@ -4485,6 +4485,7 @@ function settings(){if(!meU()){settingsPage([]);return}OV.f=settings;S.set.rail=
  '<div class="gt">'+t("qs.network")+'</div><div class="grp">'+sw("cell",t("net.cellOrig"))+'<div class="li">'+t("net.cache")+'<small>'+funit(1.8,"gigabyte")+'</small></div></div>'+
  '<div class="gt">'+t("appearance.title")+'</div><div class="grp"><div class="li">'+t("appearance.theme")+segm({id:"theme",aria:t("appearance.theme"),opts:[t("appearance.auto"),t("appearance.light"),t("appearance.dark")].map(function(x,j){return{k:{"data-theme":j},t:x,on:j===S.set.theme}})})+"</div></div>"+
  '<div class="gt">'+t("svc.photos")+'</div><div class="grp">'+sw("bigbadge",t("photos.bigBadge"))+(b100auto(),sw("pvlive",t("b100.auto")))+'</div><div class="gn">'+t("qs.photosNote")+'</div>'+
+ (natChatMode()?'<div class="gt">'+t("chat.nat.title")+'</div><div class="grp"><div class="li">'+t("chat.nat.web")+'<button class="sw" role="switch" data-sw="chatweb" aria-checked="'+(NWEB_NATIVE.chat==="web")+'" aria-label="'+t("chat.nat.web")+'"></button></div></div><div class="gn">'+t("chat.nat.webNote")+'</div>':"")+
  (prodBoardOnly()?"":'<div class="gt">'+t("qs.device")+'</div><div class="grp">'+sw("rail",t("device.rail"))+'</div><div class="gn">'+t("device.railNote")+'</div>')+
  '<div class="gt">'+t("about.title")+'</div><div class="grp"><div class="li" data-dqver="1">'+t("about.version")+'<small>'+imesc(API.about().app)+'</small></div><button class="li" data-open="settings-all"><span class="sxt">'+t("settings.all")+'</span>'+CHV.replace('class="ic','class="ic sxc')+'</button></div></section></div>')}
 /* ================= 全部设置（多层设置页） =================
@@ -4660,7 +4661,7 @@ document.addEventListener("click",function(e){
  if(b&&b.dataset.open){menu(false);chmenu();if(!R.classList.contains("pin"))side(false);({settings:settings,"settings-all":function(){settingsPage([])},compose:compose})[b.dataset.open]();return}
  if(b&&$("sx")&&b.closest("#sx")&&sxclick(b))return;                 /* 全部设置里的行和按钮 */
  if(S.g===3&&imclick(e,b))return;                                        /* 聊天 */
- if(b&&b.dataset.sw){if(b.dataset.sw==="auto"){episodeSavePreference(!S.set.auto);b.setAttribute("aria-checked",String(S.set.auto));return}S.set[b.dataset.sw]=!S.set[b.dataset.sw];b.setAttribute("aria-checked",!!S.set[b.dataset.sw]);if(b.dataset.sw==="autooff"&&!$("sr"))draw(true);if(b.dataset.sw==="rail"){try{localStorage.setItem("dq-rail",S.set.rail?"1":"0")}catch(_){}dqUpd();window.dqTone&&dqTone()}API.prefs.save();return}
+ if(b&&b.dataset.sw){if(b.dataset.sw==="chatweb"){natChatModeToggle(b);return}if(b.dataset.sw==="auto"){episodeSavePreference(!S.set.auto);b.setAttribute("aria-checked",String(S.set.auto));return}S.set[b.dataset.sw]=!S.set[b.dataset.sw];b.setAttribute("aria-checked",!!S.set[b.dataset.sw]);if(b.dataset.sw==="autooff"&&!$("sr"))draw(true);if(b.dataset.sw==="rail"){try{localStorage.setItem("dq-rail",S.set.rail?"1":"0")}catch(_){}dqUpd();window.dqTone&&dqTone()}API.prefs.save();return}
  if(b&&b.dataset.theme!=null){themeSet(+b.dataset.theme);return}
  if(b&&b.dataset.w){wact(b.dataset.w);return}
  if(b&&b.dataset.pvinfo!=null){pvinfo(b.dataset.pvinfo==="1");return}
@@ -13244,6 +13245,17 @@ function natCall(type,payload,ms){if(typeof window.NWEB_NATIVE_CALL==="function"
   try{webkit.messageHandlers.nweb.postMessage({type:type,id:id,payload:payload||{}})}catch(e){clearTimeout(NAT.wait[id].t);delete NAT.wait[id];rej(aerr(0,"native_unavailable"))}})}
 if(typeof window.__nwebNativeReply!=="function")window.__nwebNativeReply=function(id,result){var w=NAT.wait[id];if(!w)return;clearTimeout(w.t);delete NAT.wait[id];if(result&&result.error)w.rej(aerr(0,String(result.error)));else w.res(result||{})};
 function natOn(type,fn){(NAT.on[type]=NAT.on[type]||[]).push(fn)}
+/* T-364 W1: iOS shell with native chat (NWEB_NATIVE.chat==="native"): every chat entry sends chat.open, the web chat panel is never drawn;
+   chat.state {open,conv,unread,columnWidth} gives the width back and the unread number to the chat button; board.open {card} opens a card;
+   settings switch "对话用网页版" sends chat.mode.set {native}. Browser (no bridge) and chat:"web": unchanged. */
+NAT.chat={open:false,conv:null,unread:0,columnWidth:0};
+function natChatMode(){var n=window.NWEB_NATIVE;return!!(n&&n.platform==="ios"&&(n.chat==="native"||n.chat==="web"))}
+function natChatOn(){return natChatMode()&&NWEB_NATIVE.chat==="native"}
+function natChatOpen(p){return natCall("chat.open",p||(CH.cur?{conv:CH.cur}:{})).catch(noop)}
+function natChatState(p){NAT.chat={open:!!p.open,conv:p.conv||null,unread:+p.unread||0,columnWidth:+p.columnWidth||0};var R0=document.documentElement,w=NAT.chat.open?NAT.chat.columnWidth:0;R0.classList.toggle("natchatw",w>0);R0.style.setProperty("--nat-chatw",w+"px");cbPaintChat()}
+function natBoardOpen(p){if(p&&p.card)cbOpen(p.card)}
+function natChatModeToggle(b){var web=b.getAttribute("aria-checked")!=="true";b.setAttribute("aria-checked",String(web));return natCall("chat.mode.set",{native:!web}).catch(noop)}
+natOn("chat.state",natChatState);natOn("board.open",natBoardOpen);
 /* ================= b109 页面内播放器（原生外壳，T-037 第一步原型；L3 2026-11-19）=================
    外壳（ios NWEBApp/Player/InlinePlayer.swift）用自己的 AVPlayer 把画面盖在网页上面，按钮也是外壳画的。
    网页只做三件事：① 告诉外壳「视频该在页面的哪一块」（滚动、改尺寸时跟着报）；② 页面切换时告诉外壳换形态

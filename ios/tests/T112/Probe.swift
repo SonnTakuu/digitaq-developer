@@ -1,6 +1,6 @@
 import UIKit
 import WebKit
-import DigitaqShellKit
+import DigitaqNativeKit
 
 final class ProbeScene: UIResponder, UIWindowSceneDelegate {
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options: UIScene.ConnectionOptions) {

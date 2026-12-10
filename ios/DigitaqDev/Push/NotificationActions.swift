@@ -2,6 +2,7 @@
 // Answer buttons and the typed reply run in the background with the existing endpoints:
 //   answer → POST /api/collab/cards/:id/reply   reply → POST /api/chat/conversations/:conv/messages
 // A failure posts a local notification so it is not lost silently.
+import DigitaqNativeKit
 import Foundation
 import UserNotifications
 

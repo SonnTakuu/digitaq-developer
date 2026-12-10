@@ -35,7 +35,7 @@ const etaOf = (eta, id) => {
   return out;
 };
 const clean = title => String(title).replace(/^第\d+步[·\s]*/, '').replace(/[（(][^）)]*[）)]/g, '').trim();
-const status = (t, eta) => eta?.kind === 'blocked' ? 'blocked' : t.ownerWait || eta?.kind === 'owner' ? 'pending'
+const status = (t, eta) => eta?.kind === 'blocked' ? 'blocked' : t.ownerWait ? 'pending'
   : t.state === 'queue' ? 'queued' : TRAIN.has(t.step_key) ? 'pending-release' : 'running';
 const lastEta = L => L.map(x => x.eta).filter(e => e?.kind === 'eta').sort((a, b) => b.at.localeCompare(a.at))[0] ?? L.find(x => x.eta)?.eta ?? null;
 
@@ -49,10 +49,8 @@ export function readTodoList(cfg, db, nowMs = Date.now()) {
   const all = db.prepare(`SELECT t.id,t.num,t.project_id,t.title,t.goal,t.release,t.source,t.state,t.step_key,t.waiting,t.closed_ms,
       EXISTS(SELECT 1 FROM nweb_collab_card c WHERE c.ticket_id=t.id AND c.state='pending') AS pend
     FROM nweb_collab_ticket t WHERE t.state!='dropped' AND t.source='owner' ORDER BY t.num`).all();
-  for (const t of all) {
-    const w = t.waiting ? JSON.parse(t.waiting) : null;
-    t.ownerWait = Boolean(t.pend) || (w?.who === 'owner' && Boolean(w.note) && ['run', 'queue'].includes(t.state));
-  }
+  // T-482: 待处理只认待他处理的卡（与看板「等我」列同一来源）；标了等产品负责人却没卡的，由写入端清扫改回等 PM。
+  for (const t of all) t.ownerWait = Boolean(t.pend);
   // development order: tickets named 第N步..., grouped by N; a step whose tickets are partly closed shows the closed ones as the step and the rest as 「第 N 步续」
   const byStep = new Map(), stepIds = new Set();
   for (const t of all) {

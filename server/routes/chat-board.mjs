@@ -20,6 +20,7 @@ const ALLOWED = [
   /^\/unread$/,
   /^\/recent$/,
   /^\/me$/,
+  /^\/search$/,
 ];
 
 export function boardChatRoutes(deps) {

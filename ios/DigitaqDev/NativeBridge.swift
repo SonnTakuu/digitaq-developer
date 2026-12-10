@@ -1,4 +1,4 @@
-import DigitaqShellKit
+import DigitaqNativeKit
 // Copied from NWEB ios/NWEBApp/NWEBApp/NativeBridge.swift @ d277900 ("ios: build number 5").
 // Trimmed for Digitaq Developer: only ping / native.info / chrome.* / push.* (plus diagnostics in Debug).
 // The NWEB photo, backup, video, player, offline-set, health and intent messages are not part of this app:
@@ -48,6 +48,17 @@ final class NativeBridge: NSObject, WKScriptMessageHandler {
             reply(["pong": true, "shell": ShellConfig.shellVersion])
         case "native.info":
             reply(host.nativeInfo())
+        // T-364 原生聊天桥（2.6）：网页→原生 chat.open、chat.mode.set。网页没有会话时（内置离线页）不接。
+        case "chat.open":
+            guard origin.protocol != OfflineBundle.scheme else { return fail("untrusted_page") }
+            guard NativeChat.shared.enabled else { return fail("chat_web") }
+            NativeChat.shared.open(conv: payload["conv"] as? String, seq: payload["seq"] as? Int,
+                                   draft: payload["draft"] as? String, file: payload["file"] as? String)
+            reply(["ok": true])
+        case "chat.mode.set":
+            guard origin.protocol != OfflineBundle.scheme, let on = payload["native"] as? Bool else { return fail("untrusted_page") }
+            reply(["ok": true])
+            NativeChat.shared.setEnabled(on)
         case "selection.actions":
             // T-434: the page says which actions apply to the text selected right now; they go into the system selection menu.
             guard origin.protocol != OfflineBundle.scheme else { return fail("untrusted_page") }

@@ -1,3 +1,4 @@
+import DigitaqNativeKit
 import ActivityKit
 import AVFAudio
 import UIKit

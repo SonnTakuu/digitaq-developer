@@ -8,7 +8,7 @@ python3 - "$ROOT" "$WORK" <<'PY'
 from pathlib import Path
 import sys
 root, work = map(Path, sys.argv[1:])
-s = (root/'Packages/DigitaqShellKit/Sources/DigitaqShellKit/WebContainer.swift').read_text()
+s = (root/'.kit-pkg/DigitaqKit/DigitaqNativeKit/Shell/WebContainer.swift').read_text()
 a = s.index('    public static let viewportScript = ')
 b = s.index('    """#', a) + len('    """#')
 (work/'literal.swift').write_text(s[a:b].replace('    public static let', 'let', 1)+'\nprint(viewportScript)\n')

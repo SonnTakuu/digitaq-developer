@@ -1,4 +1,4 @@
-import DigitaqShellKit
+import DigitaqNativeKit
 // Copied from NWEB ios/NWEBApp/NWEBApp/WebViewController.swift @ d277900 ("ios: build number 5").
 // Trimmed for Digitaq Developer: no photo backup / phone sync / photo AI / health / video / player /
 // offline photo sets / share-in intents / upload reminder; one server instead of channels.
@@ -46,9 +46,14 @@ final class WebViewController: UIViewController {
         bridge = NativeBridge(host: self)
         // 原生推送：事件 → 网页；点通知 → 打开那一页（页面还没开始加载、或正显示内置离线界面时返回 false，先存着）
         PushCenter.shared.onEvent = { [weak self] t, p in self?.emit(t, p) }
+        NativeChat.shared.host = self
         PushCenter.shared.onOpen = { [weak self] path, id in
             guard let self, self.started, !self.showingOffline, self.webView != nil else { return false }
             self.pushRetry.isHidden = true
+            // T-364：对话地址直开原生外框（退回网页模式时照旧走网页）。
+            if NativeChat.shared.openPath(path) { PushCenter.shared.finishOpen(id, accepted: true); return true }
+            // T-431：开关开着的原生页能接这条路径就开原生页（全关时直接 false，照旧走网页）。
+            if NativePageHost.openPath(path) { PushCenter.shared.finishOpen(id, accepted: true); return true }
             PushTrace.record("open_attempt", loading: self.webView.isLoading)
             let generation = self.documentGeneration
             return PushOpen.open(path: path, webView: self.webView, base: ShellConfig.serverOrigin,
@@ -79,6 +84,7 @@ final class WebViewController: UIViewController {
         container.debugMicrophoneOrigin = ShellConfig.devOrigin
         #endif
         webView = container.webView
+        NativePageHost.attach(self)   // T-431 原生页面：开关全关时不做任何事
         container.selectionMenu?.onSelectionAction = { [weak self] id in self?.emit("selection.action", ["id": id]) }   // T-434
         webFontObserver = NotificationCenter.default.addObserver(forName: UIContentSizeCategory.didChangeNotification, object: nil, queue: .main) { [weak self] _ in
             self?.webView.evaluateJavaScript("window.dispatchEvent(new Event('focus'))", completionHandler: nil)
@@ -168,6 +174,7 @@ final class WebViewController: UIViewController {
         if ShellConfig.debugMenuAtLaunch {
             DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in self?.showDebugMenu() }
         }
+        NativePageHost.openAtLaunch()   // T-431：-DQNativePageOpen <编号>
         #else
         loadServer()
         #endif
@@ -182,7 +189,8 @@ final class WebViewController: UIViewController {
         if reason == "web_content_recovery", let current = webView.url, PushOpen.sameOrigin(current, ShellConfig.serverOrigin) { url = current }
         // 原生推送：点通知把 App 冷启动、或页面没准备好时点的通知 → 这次加载直接去那一页（只认当前服务器下的站内路径）
         if let p = PushCenter.shared.takePendingOpen() {
-            if let t = PushRules.target(path: p, base: ShellConfig.serverOrigin), ShellConfig.isAllowed(t) {
+            if NativeChat.shared.openPath(p) { PushCenter.shared.finishOpen(PushCenter.shared.openID, accepted: true) }
+            else if let t = PushRules.target(path: p, base: ShellConfig.serverOrigin), ShellConfig.isAllowed(t) {
                 // Dispatch the one-shot mic action locally after login/readiness;
                 // never put its nonce in the HTTP request or run the cold consumer twice.
                 url = URLComponents(url: t, resolvingAgainstBaseURL: false)?.queryItems?.contains(URLQueryItem(name: "collab", value: "voice")) == true ? ShellConfig.serverOrigin : t
@@ -301,6 +309,7 @@ final class WebViewController: UIViewController {
         caps["idea"] = IdeaHost.shared.capability   // T-275: 待上传 N 条, lock screen choice, native capture sheet
         return [
             "platform": "ios",
+            "chat": NativeChat.shared.enabled ? "native" : "web",
             "shell": ShellConfig.shellVersion,
             "offline": showingOffline,
             "online": networkOK,
@@ -386,6 +395,12 @@ final class WebViewController: UIViewController {
 
     static func json(_ object: Any) -> String { ShellJSON.encode(object) }
 
+    /// chat.mode.set 之后：重发 native.info，再重载网页（网页按新的 `chat` 字段决定画不画自己的对话面板）。
+    func chatModeChanged() {
+        pushNativeInfo()
+        DispatchQueue.main.async { [weak self] in self?.loadServer(reason: "chat_mode") }
+    }
+
     /// 给页面发事件：`window.addEventListener('nwebnative', e => e.detail.type / e.detail.payload)`
     func emit(_ type: String, _ payload: [String: Any]) {
         guard let webView else { return }   // 推送令牌等事件可能早于网页视图建好
@@ -411,6 +426,11 @@ final class WebViewController: UIViewController {
         if NativeChrome.enabled {
             a.addAction(UIAlertAction(title: "原生控件演示页", style: .default) { [weak self] _ in self?.loadChromeDemo() })
         }
+        // T-431：每页一个原生开关（默认全关＝网页版），PM 验图时逐页打开。
+        a.addAction(UIAlertAction(title: "原生页面（已开 \(NativePages.shared.onIDs.count) 页）", style: .default) { [weak self] _ in
+            guard let self else { return }
+            NativePageHost.showSwitches(from: self)
+        })
         a.addAction(UIAlertAction(title: "写出诊断数据", style: .default) { [weak self] _ in self?.dumpDiag(reason: "menu") })
         a.addAction(UIAlertAction(title: "推送：状态", style: .default) { [weak self] _ in   // 权限、令牌（只显示前后 4 位）、环境、最近错误
             Task { @MainActor in
@@ -526,6 +546,8 @@ extension WebViewController: WKNavigationDelegate {
         PushCenter.shared.deliverPendingOpen()
         IdeaHost.shared.web = self
         IdeaHost.shared.webReady()
+        NativeChat.shared.stateChanged()   // T-364：新文档拿到当前的 chat.state
+        NativeChat.shared.refreshUnread()
         #if DEBUG
         if let js = ShellConfig.evalAtLaunch {
             DispatchQueue.main.asyncAfter(deadline: .now() + 4) { webView.evaluateJavaScript(js, completionHandler: nil) }

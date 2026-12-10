@@ -1,7 +1,7 @@
 // Bundled frontend handler comes from DigitaqShellKit; this App only adds the native-controls demo page.
 import Foundation
 import WebKit
-import DigitaqShellKit
+import DigitaqNativeKit
 
 /// Offline fallback: `web/` in the app bundle is the frontend build copied in at build time
 /// (Run Script phase `scripts/copy-web.sh`, from `frontend/serve` of this repository).

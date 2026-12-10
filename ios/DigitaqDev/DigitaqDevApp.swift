@@ -1,6 +1,7 @@
 // Adapted from NWEB ios/NWEBApp/NWEBApp/NWEBApp.swift and the AppDelegate in BackgroundSync.swift @ d277900
 // ("ios: build number 5"). Digitaq Developer keeps only native push; there are no background tasks,
 // background transfers or photo modules. To be replaced by the shared Swift package.
+import DigitaqNativeKit
 import SwiftUI
 import UIKit
 import WidgetKit
@@ -14,8 +15,7 @@ struct DigitaqDevApp: App {
 
     var body: some Scene {
         WindowGroup {
-            WebScreen(receiver: receiver)
-                .ignoresSafeArea()
+            NativeChatRoot(receiver: receiver)
                 .onContinueUserActivity(WatchChatContinuation.type) { receiver.target = WatchChatContinuation($0) }
                 .sheet(item: $receiver.target) { target in WatchChatReceipt(receiver: receiver, target: target).id(target.id) }
                 .onOpenURL { url in

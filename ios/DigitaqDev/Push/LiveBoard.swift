@@ -2,6 +2,7 @@
 // an app normally has to be in the foreground to start one) and hands every push token to the
 // server: the activity's update token, and the push-to-start token the server uses to start a
 // fresh activity before the 8-hour limit (modules/board/server/collab/live.mjs).
+import DigitaqNativeKit
 import ActivityKit
 import UIKit
 

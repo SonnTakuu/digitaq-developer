@@ -5,7 +5,7 @@ from pathlib import Path
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[3]
-PKG = ROOT / 'ios/Packages/DigitaqShellKit/Sources/DigitaqShellKit'
+PKG = ROOT / 'ios/.kit-pkg/DigitaqKit/DigitaqNativeKit/Shell'
 SHIM = '''import Foundation
 import CoreFoundation
 @MainActor public final class WKWebView {

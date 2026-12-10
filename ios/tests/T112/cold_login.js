@@ -3,7 +3,7 @@ import fs from 'node:fs';import vm from 'node:vm';import assert from 'node:asser
 import {fileURLToPath} from 'node:url';
 const root=fileURLToPath(new URL('../../../',import.meta.url));
 const front=fs.readFileSync(root+'/frontend/nweb.tpl.html','utf8');
-const push=fs.readFileSync(root+'/ios/Packages/DigitaqShellKit/Sources/DigitaqShellKit/PushOpen.swift','utf8');
+const push=fs.readFileSync(root+'/ios/.kit-pkg/DigitaqKit/DigitaqNativeKit/Shell/PushOpen.swift','utf8');
 const host=fs.readFileSync(root+'/ios/DigitaqDev/WebViewController.swift','utf8');
 const read=front.slice(front.indexOf('function cbDlRead('),front.indexOf('function cbDlConv('));
 const consume=front.slice(front.indexOf('function cbDlTry('),front.indexOf('function cbDlBoard('));

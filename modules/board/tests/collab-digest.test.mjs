@@ -117,13 +117,13 @@ test('five fact groups, project blocks in fixed order, totals', () => {
     // started: created in the window (+ the lane doing on a created ticket does not add a second one)
     const started = facts(d, 'nweb').groups.started.map(x => x.ticket).sort();
     assert.deepEqual(started, [a.id, b.id, e.id].sort());
-    // waiting: owner wait (no card), pending card with cardId, blocked lane
-    assert.ok(facts(d, 'nweb').groups.waiting.some(x => x.ticket === b.id && x.text.includes('定方向')));
+    // waiting: pending card with cardId, blocked lane; a bare owner wait with no card is NOT counted (T-482)
+    assert.ok(!facts(d, 'nweb').groups.waiting.some(x => x.ticket === b.id));
     assert.ok(facts(d, 'nweb').groups.waiting.some(x => x.cardId === card.id));
     assert.ok(facts(d, 'developer').groups.waiting.some(x => x.text === '阻塞：等密钥' && x.laneRef === 'L1'));
     // soon: step merge
     assert.ok(facts(d, 'nweb').groups.soon.some(x => x.ticket === e.id && x.text.includes('合并')));
-    assert.deepEqual(d.totals, { done: 1, advanced: 2, started: 5, waiting: 3, soon: 1, linesDoing: 1 });
+    assert.deepEqual(d.totals, { done: 1, advanced: 2, started: 5, waiting: 2, soon: 1, linesDoing: 1 });
     assert.equal(d.prose, null);
     assert.equal(new Set(all(d).map(x => x.id)).size, all(d).length);
     assert.equal(d.from, new Date(Date.parse('2026-11-17T15:00:00Z')).toISOString());

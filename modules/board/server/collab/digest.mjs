@@ -145,9 +145,8 @@ export function createDigest({ store, ownerId, now = store.now, debounceMs = STA
       }
       if (!open) continue;
       const pending = cards.get(t.id) ?? [];
-      const w = t.waiting ? JSON.parse(t.waiting) : null;
       for (const c of pending) fact('waiting', `:${c.id}`, `${title}：待回复「${cut(JSON.parse(c.body).todo, 30)}」`, c.issued_ms, { cardId: c.id });
-      if (!pending.length && w?.who === 'owner') fact('waiting', '', `${title}：待决定${w.note ? `：${cut(w.note, 30)}` : ''}`, Date.parse(w.since) || t.step_since_ms);
+      // T-482: owner-wait counts only through a pending card (a bare waitingOn=owner is reverted to PM by the writer sweep).
       for (const l of lanes) {
         const at = Date.parse(l.changedAt ?? l.updatedAt);
         if (l.state === 'doing') linesDoing++;

@@ -11,6 +11,7 @@ import UIKit
 import WatchConnectivity
 import WebKit
 import WidgetKit
+import DigitaqChatKit
 
 @MainActor
 final class WatchLink: NSObject {
@@ -37,9 +38,11 @@ final class WatchLink: NSObject {
         let origin = ShellConfig.serverOrigin
         let store = WKWebsiteDataStore.default()
         _ = await store.dataRecords(ofTypes: [WKWebsiteDataTypeCookies])
-        var sid = await store.httpCookieStore.allCookies().first { c in
+        // T-364：优先用聊天包的 SessionCookie；包里还是空壳（片 B4 未合）时读不到，沿用下面原来的读法。
+        var sid = await SessionCookie.nwebSID(for: origin) ?? ""
+        if sid.isEmpty { sid = await store.httpCookieStore.allCookies().first { c in
             c.name == "nweb_sid" && origin.host?.hasSuffix(c.domain.trimmingCharacters(in: CharacterSet(charactersIn: "."))) == true
-        }?.value ?? ""
+        }?.value ?? "" }
         #if DEBUG && targetEnvironment(simulator)
         // The simulator's web view cookie store comes back empty for the loopback test server; use the launch-argument session.
         if sid.isEmpty, let c = ShellConfig.devCookie, c.hasPrefix("nweb_sid=") { sid = String(c.dropFirst("nweb_sid=".count)) }

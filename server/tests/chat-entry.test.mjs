@@ -30,7 +30,7 @@ function fixture(counts) {
     mrow: (attributes, _icon, label) => '<button ' + attributes + '>' + label + '</button>',
     svOpen: id => calls.push(id), svMenu: () => calls.push('menu'),
     NWEB_NATIVE: { caps: { chrome: { menuBadges: true } } }, chrMinor: () => true,
-    chrRow: (id, label) => ({ id, label }),
+    chrRow: (id, label) => ({ id, label }), natChatOn: () => false,
   });
   vm.runInContext([
     section('function svUn(', '/* the avatar'), section('function svRows(', 'function svMenu(b)'),

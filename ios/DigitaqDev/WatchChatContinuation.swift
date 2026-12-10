@@ -1,3 +1,4 @@
+import DigitaqNativeKit
 import SwiftUI
 import WebKit
 
@@ -24,6 +25,11 @@ struct WatchChatContinuation: Identifiable {
     weak var host: WebViewController?
     @Published var target: WatchChatContinuation?
     func open(_ t: WatchChatContinuation) async -> Bool {
+        // T-364：原生聊天开着时接力交原生，草稿或附件交给输入条；退回网页模式走下面的网页接续。
+        if NativeChat.shared.enabled {
+            NativeChat.shared.open(conv: t.conv, seq: t.seq, draft: t.draft, file: t.file)
+            return true
+        }
         guard let web = host?.webView, PushOpen.sameOrigin(web.url, ShellConfig.serverOrigin) else { return false }
         var payload: [String: Any] = ["conv": t.conv, "message": t.message, "seq": t.seq]
         if let file = t.file { payload["file"] = file } else { payload["draft"] = t.draft ?? "" }

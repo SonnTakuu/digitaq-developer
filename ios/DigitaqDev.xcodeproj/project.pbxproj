@@ -7,9 +7,10 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		C70000000000000000000003 /* DigitaqShellKit in Frameworks */ = {isa = PBXBuildFile; productRef = C70000000000000000000002 /* DigitaqShellKit */; };
+		C70000000000000000000003 /* DigitaqNativeKit in Frameworks */ = {isa = PBXBuildFile; productRef = C70000000000000000000002 /* DigitaqNativeKit */; };
 		C70000000000000000000013 /* DigitaqIdeaKit in Frameworks */ = {isa = PBXBuildFile; productRef = C70000000000000000000012 /* DigitaqIdeaKit */; };
 		C70000000000000000000015 /* DigitaqIdeaKit in Frameworks */ = {isa = PBXBuildFile; productRef = C70000000000000000000014 /* DigitaqIdeaKit */; };
+		C70000000000000000000023 /* DigitaqChatKit in Frameworks */ = {isa = PBXBuildFile; productRef = C70000000000000000000022 /* DigitaqChatKit */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -135,8 +136,9 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				C70000000000000000000003 /* DigitaqShellKit in Frameworks */,
+				C70000000000000000000003 /* DigitaqNativeKit in Frameworks */,
 				C70000000000000000000013 /* DigitaqIdeaKit in Frameworks */,
+				C70000000000000000000023 /* DigitaqChatKit in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -272,7 +274,7 @@
 				DD0000000000000000000010 /* DigitaqDev */,
 				DD0000000000000000000110 /* Shared */,
 			);
-			packageProductDependencies = (C70000000000000000000002 /* DigitaqShellKit */, C70000000000000000000012 /* DigitaqIdeaKit */, );
+			packageProductDependencies = (C70000000000000000000002 /* DigitaqNativeKit */, C70000000000000000000012 /* DigitaqIdeaKit */, C70000000000000000000022 /* DigitaqChatKit */, );
 			name = DigitaqDev;
 			productName = DigitaqDev;
 			productReference = DD0000000000000000000004 /* DigitaqDev.app */;
@@ -426,7 +428,7 @@
 			);
 			mainGroup = DD0000000000000000000002;
 			minimizedProjectReferenceProxies = 1;
-			packageReferences = (C70000000000000000000001 /* DigitaqShellKit */, C70000000000000000000011 /* DigitaqIdeaKit */, );
+			packageReferences = (C70000000000000000000021 /* DigitaqKit */, C70000000000000000000011 /* DigitaqIdeaKit */, );
 			preferredProjectObjectVersion = 77;
 			productRefGroup = DD0000000000000000000003 /* Products */;
 			projectDirPath = "";
@@ -816,21 +818,21 @@
 		};
 /* End XCConfigurationList section */
 /* Begin XCLocalSwiftPackageReference section */
-        C70000000000000000000001 /* DigitaqShellKit */ = {
-            isa = XCLocalSwiftPackageReference;
-            relativePath = "Packages/DigitaqShellKit";
-        };
         C70000000000000000000011 /* DigitaqIdeaKit */ = {
             isa = XCLocalSwiftPackageReference;
             relativePath = "Packages/DigitaqIdeaKit";
         };
+        C70000000000000000000021 /* DigitaqKit */ = {
+            isa = XCLocalSwiftPackageReference;
+            relativePath = ".kit-pkg/DigitaqKit";
+        };
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
-        C70000000000000000000002 /* DigitaqShellKit */ = {
+        C70000000000000000000002 /* DigitaqNativeKit */ = {
             isa = XCSwiftPackageProductDependency;
-            package = C70000000000000000000001 /* DigitaqShellKit */;
-            productName = DigitaqShellKit;
+            package = C70000000000000000000021 /* DigitaqKit */;
+            productName = DigitaqNativeKit;
         };
         C70000000000000000000012 /* DigitaqIdeaKit */ = {
             isa = XCSwiftPackageProductDependency;
@@ -841,6 +843,11 @@
             isa = XCSwiftPackageProductDependency;
             package = C70000000000000000000011 /* DigitaqIdeaKit */;
             productName = DigitaqIdeaKit;
+        };
+        C70000000000000000000022 /* DigitaqChatKit */ = {
+            isa = XCSwiftPackageProductDependency;
+            package = C70000000000000000000021 /* DigitaqKit */;
+            productName = DigitaqChatKit;
         };
 /* End XCSwiftPackageProductDependency section */
 

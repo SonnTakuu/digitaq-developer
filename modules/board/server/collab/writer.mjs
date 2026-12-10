@@ -887,5 +887,26 @@ export function createCollabWriter({ store, service, chat, chatStore, ownerId, c
     update('message', id, { retracted_ms: now() });
     return { version: changed('messages', id, 'message_retracted'), warnings: [] };
   }
-  return { similarOpen, project, ticket, step, replaceSteps, card, replayVersionedRelease, withdraw, message, idea, convert, reach, lane, laneActivity, channel, retract, update, saveSteps, audit, changed, shift, trySteps };
+  // T-482: "waiting on the Owner" must come from a pending card. A live ticket marked owner-wait with no pending card is
+  // put back to PM (system action) and the PM inbox gets one reminder. graceMs lets a PM set the wait first and issue the card right after.
+  function reconcileOwnerWaits({ graceMs = 300_000 } = {}) {
+    const out = [];
+    for (const r of db.prepare("SELECT id,waiting,rev FROM nweb_collab_ticket WHERE state IN ('queue','run') AND waiting IS NOT NULL").all()) {
+      const w = JSON.parse(r.waiting);
+      if (w?.who !== 'owner') continue;
+      if (now() - (Date.parse(w.since) || 0) < graceMs) continue;
+      if (db.prepare("SELECT 1 FROM nweb_collab_card WHERE ticket_id=? AND state='pending' LIMIT 1").get(r.id)) continue;
+      store.tx(() => {
+        const note = '原先标了要产品负责人回，但没有待他处理的卡，已自动转回 PM 名下';
+        update('ticket', r.id, { waiting: stringify({ who: 'pm', note, since: iso(now()) }), rev: r.rev + 1, updated_ms: now() });
+        changed('tickets', r.id, 'ticket_changed', { fields: [], waitingOn: { who: 'pm', note }, auto: 'owner_wait_without_card' }, 'owner_wait_reverted', 'system');
+        store.enqueue({ kind: 'say', dedupe: `owner_wait_reverted:${r.id}:${w.since}`, ctx: { kind: 'ticket', id: r.id },
+          payload: { say: { msgUid: null, convUid: null, input: 'system', intent: 'owner_wait_reverted', replyTo: null, source: 'system', userAuthorized: false,
+            text: `系统提醒：${r.id} 标了要产品负责人回，但没有待他处理的卡，已自动转回 PM 名下。要他回的事请发卡；不需要他回就按原计划往下做。`, files: [], voice: null } } });
+      });
+      out.push(r.id);
+    }
+    return out;
+  }
+  return { similarOpen, reconcileOwnerWaits, project, ticket, step, replaceSteps, card, replayVersionedRelease, withdraw, message, idea, convert, reach, lane, laneActivity, channel, retract, update, saveSteps, audit, changed, shift, trySteps };
 }

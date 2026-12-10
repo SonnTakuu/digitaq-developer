@@ -502,6 +502,8 @@ export function createCollab({ db, config, workAccess, chat, chatStore, hub: raw
     catch { log('collab maintenance failed'); }
   }, 3600_000) : null;
   maintenance?.unref?.();
+  const ownerWaitSweep = cfg().enabled ? setInterval(() => { try { writer.reconcileOwnerWaits(); } catch { log('owner-wait sweep failed'); } }, 60_000) : null;
+  ownerWaitSweep?.unref?.();
   const digest = createDigest({ store, ownerId: cfg().ownerId, now, judgments: supervisor.judgments, debounceMs: cfg().digestDebounceMs, log });
   const versionSources = cfg().productVersions ?? [];
   const versionPoll = new AbortController();
@@ -536,7 +538,7 @@ export function createCollab({ db, config, workAccess, chat, chatStore, hub: raw
   const poll = () => refreshProductVersions().catch(() => log('product version cache update failed'));
   const versionTimer = cfg().enabled && versionSources.length ? setInterval(poll, 600_000) : null;
   if (versionTimer) { versionTimer.unref?.(); void poll(); }
-  const stop = () => { resultSummary.stop(); versionPoll.abort(); clearInterval(versionTimer); restates.stop(); digest.stop(); supervisor.stop(); live?.stop(); feedback.stop(); activity.stop(); clearInterval(maintenance); advdoc.stop(); inbox.stop(); for (const t of voiceTimers.values()) clearTimeout(t); voiceTimers.clear(); };
+  const stop = () => { resultSummary.stop(); versionPoll.abort(); clearInterval(versionTimer); restates.stop(); digest.stop(); supervisor.stop(); live?.stop(); feedback.stop(); activity.stop(); clearInterval(maintenance); clearInterval(ownerWaitSweep); advdoc.stop(); inbox.stop(); for (const t of voiceTimers.values()) clearTimeout(t); voiceTimers.clear(); };
   function recoverCardPushes() {
     if (!push?.enabled) return;
     const batch = db.prepare(`SELECT c.*,t.title FROM nweb_collab_card c

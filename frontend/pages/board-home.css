@@ -538,6 +538,7 @@ html.dqcb.prodnl #chat.cbdet #cbW .cbwh{border-radius:22px 22px 22px 0}
 #cbcb{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:var(--ctl)}
 #cbcb.cap{padding:0 14px;font-size:15px;font-weight:600}
 #cbcb .ic{width:20px;height:20px}
+html.natchatw body{box-sizing:border-box;padding-right:var(--nat-chatw)}   /* T-364: native chat column on the right gives its width back */
 #cbcb .cbud{position:absolute;top:8px;right:8px;margin:0}
 @media (prefers-reduced-motion:reduce){#chat.cbdet .cbW,.cbB.in,.cbT.in,.cbC.in{animation:none}.cbk1.hi,.cbc1.hi{animation:none;box-shadow:0 0 0 2px var(--accent)}.cbS,.cbW{transition:none}}
 html.chth #chat.mn.cbc .iml{opacity:0}

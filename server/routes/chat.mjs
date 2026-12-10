@@ -90,7 +90,7 @@ export function chatRoutes(deps) {
   });
   r.get('/users/:userId/profile', (c) => c.json(chat.profile(uid(c), userIdParam(c))));
   r.get('/unread', (c) => c.json(chat.unreadCount(uid(c))));
-  r.get('/search', (c) => c.json(chat.search(uid(c), { q: c.req.query('q'), cursor: c.req.query('cursor') || null })));
+  r.get('/search', (c) => c.json(chat.search(uid(c), { q: c.req.query('q'), cursor: c.req.query('cursor') || null, conv: c.req.query('conv') || null })));
 
   // 会话
   r.get('/conversations', (c) => {

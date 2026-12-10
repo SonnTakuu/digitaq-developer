@@ -114,10 +114,9 @@ export function createViews({ store, config = {} }) {
     const failedUnblock = lastUnblock?.ok === 0;
     const messages = rows('SELECT * FROM nweb_collab_message WHERE ticket_id=? AND retracted_ms IS NULL ORDER BY created_ms DESC,num DESC', id);
     const lanes = JSON.parse(r.lanes), reach = JSON.parse(r.reach);
-    // 等产品负责人的工单一律进「等我」（t_a03e2cf6）：名下有待答卡，或有人明写「在等他」并说明等什么（如等他在别的工单的放出卡上选）。
-    // 只因走到「结单」这类归他的步骤、自动写成等他而没有说明的（卡还没发），不算。列表、详情、计数同一来源。
-    const waitingNow = r.waiting ? JSON.parse(r.waiting) : null;
-    const ownerWait = pending.length > 0 || (waitingNow?.who === 'owner' && Boolean(waitingNow.note) && ['run', 'queue'].includes(r.state));
+    // T-482：「等我」只由名下待答的卡带出来（取代 t_a03e2cf6 的「明写在等他」）。标了等产品负责人却没卡的工单，由写入端的清扫
+    // （writer.reconcileOwnerWaits）宽限后改回等 PM。列表、详情、计数同一来源。
+    const ownerWait = pending.length > 0;
     const prod = reach.prod, card = pending.at(-1), deployedAt = Date.parse(prod?.at);
     // A verifiable deployment is a current, version-matched release card, not
     // the completion of an execution lane or a previously published version.

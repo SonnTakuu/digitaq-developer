@@ -677,10 +677,10 @@ export function createChatStore({ db, dataDir, now = Date.now }) {
 
   // 消息正文（含卡片标题正文、语音转写）。只在本人看得到的消息里找；新的在前；游标 = 消息的整数 id（不对外：service 包一层）。
   // 3 个字符及以上且有 FTS5 → trigram 索引；否则 LIKE，只扫本人可见范围内最近 LIKE_SCAN_MAX 条（上限写在 05 §7）。
-  function searchMessages(userId, q, { beforeId = null, limit = 20 } = {}) {
+  function searchMessages(userId, q, { beforeId = null, limit = 20, convId = null } = {}) {
     const useFts = ftsOn && [...q].length >= 3;
-    const cur = beforeId === null ? '' : 'AND x.id < ?';
-    const curArgs = beforeId === null ? [] : [beforeId];
+    const cur = (beforeId === null ? '' : 'AND x.id < ?') + (convId === null ? '' : ' AND x.conv_id = ?');
+    const curArgs = [...(beforeId === null ? [] : [beforeId]), ...(convId === null ? [] : [convId])];
     let rows;
     if (useFts) {
       const match = `"${q.replace(/"/g, '""')}"`;

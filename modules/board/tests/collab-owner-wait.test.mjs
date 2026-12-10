@@ -2,30 +2,32 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { collabCore } from './fixtures/collab.mjs';
 
-// t_a03e2cf6: a ticket waiting on the Owner is in 「等我」 (column wait) in list, detail and counts,
-// whether he owes a card on it or he is waited on elsewhere (e.g. a release card on another ticket).
-test('ticket waiting on the Owner without its own card is in the wait column', () => {
-  const core = collabCore({ now: 1000 });
+// T-482 (replaces t_a03e2cf6): 「等我」 comes only from a pending card; a bare waitingOn=owner is not counted
+// and is put back to PM by reconcileOwnerWaits after a 5-minute grace, with one PM reminder.
+import { seedProject, seedTicket, issueCard } from './fixtures/collab.mjs';
+const MIN = 60_000;
+test('T-482: owner-wait without a pending card is not counted, goes back to PM, PM gets a reminder', () => {
+  const core = collabCore();
   try {
-    core.writer.project('nweb', { name: 'NWEB' }, true);
-    const a = core.writer.ticket(null, { project: 'nweb', title: '甲', result: '完成' }, true).ticket.id;
-    const b = core.writer.ticket(null, { project: 'nweb', title: '乙', result: '完成' }, true).ticket.id;
-    assert.notEqual(core.service.ticketView(a).column, 'wait');
-    core.writer.ticket(a, { waitingOn: { who: 'owner', note: '等你在别的放出卡上选' } });
-    core.writer.ticket(b, { waitingOn: { who: 'dev', note: null } });
-    assert.equal(core.service.ticketView(a).column, 'wait');
-    assert.equal(core.service.ticketView(a, { detail: true }).column, 'wait');
-    assert.notEqual(core.service.ticketView(b).column, 'wait');
-    const board = core.service.board({}, true);
-    assert.equal(board.tickets.find(t => t.id === a).column, 'wait');
-    assert.equal(board.counts.wait, 1);
-    // an automatic "owner" from a step with no note and no card yet is not 「等我」
-    core.writer.ticket(b, { waitingOn: { who: 'owner', note: null } });
-    assert.notEqual(core.service.ticketView(b).column, 'wait');
-    // waited on someone else again: back out of 「等我」
-    core.writer.ticket(a, { waitingOn: { who: 'pm', note: null } });
-    assert.notEqual(core.service.ticketView(a).column, 'wait');
-  } finally {
-    core.close?.();
-  }
+    seedProject(core, 'nweb', 'NWEB'); core.tick(MIN);
+    const bare = seedTicket(core, { project: 'nweb', title: '标了等产品负责人没有卡' });
+    const withCard = seedTicket(core, { project: 'nweb', title: '有卡的' });
+    core.writer.ticket(bare.id, { waitingOn: { who: 'owner', note: '他叫停后' } });
+    core.writer.ticket(withCard.id, { waitingOn: { who: 'owner', note: '要他定' } });
+    issueCard(core, withCard.id, 'dev');
+    core.tick(MIN);
+    assert.notEqual(core.service.ticketView(bare.id).column, 'wait');
+    assert.equal(core.service.ticketView(withCard.id).column, 'wait');
+    assert.equal(core.service.counts().wait, 1);
+    assert.deepEqual(core.writer.reconcileOwnerWaits(), []);
+    core.tick(6 * MIN);
+    assert.deepEqual(core.writer.reconcileOwnerWaits(), [bare.id]);
+    assert.equal(core.service.ticketView(bare.id).waitingOn.who, 'pm');
+    assert.equal(core.service.ticketView(withCard.id).waitingOn.who, 'owner');
+    const msg = core.db.prepare("SELECT ctx,payload FROM nweb_collab_inbox WHERE dedupe LIKE 'owner_wait_reverted:%'").all();
+    assert.equal(msg.length, 1);
+    assert.equal(JSON.parse(msg[0].ctx).id, bare.id);
+    assert.deepEqual(core.writer.reconcileOwnerWaits(), []);
+    assert.equal(core.service.counts().wait, 1);
+  } finally { core.close?.(); }
 });
