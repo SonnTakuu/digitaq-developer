@@ -177,3 +177,21 @@ class OwnerShotTests(CliTestCase):
         c2 = self.frame('c2', '无界面 Chromium', self.AFTER, '#c0c0c0')
         self.reject(self.put_pair(c1, c2), 'shot_pair_source')
         self.assertEqual([r.path for r in self.srv.reqs()], ['/files'])
+
+    # T-471：专用 iPad mini 真机实拍（owner-shot device，source=真机）的改前改后并排图能收；与模拟器图混搭仍拒。
+    def test_real_device_pair_accepted_and_mixed_with_simulator_rejected(self):
+        self.srv.route('POST', '/files', (201, {'fileId': 'cf_device_pair'}))
+        left = self.frame('d-before', '真机', self.BEFORE, '#808080', device='iPad mini', screen='今天')
+        right = self.frame('d-after', '真机', self.AFTER, '#c0c0c0', device='iPad mini', screen='今天')
+        ok = self.put_pair(left, right)
+        self.assertEqual(ok.code, 0, ok.err)
+        receipt = next((Path(self.tmp) / '.local/state/nweb-pm/owner-shots').rglob('cf_device_pair.json'))
+        note = json.loads(receipt.read_text(encoding='utf-8'))
+        self.assertEqual((note['kind'], note['before']['source'], note['after']['source']),
+                         ('comparison-v1', '真机', '真机'))
+        sim = self.frame('d-sim', '原生模拟器', self.AFTER, '#c0c0c0', device='iPad mini', screen='今天')
+        self.reject(self.put_pair(left, sim), 'shot_pair_source')
+        wrong_commit = self.frame('d-wc', '真机', 'c' * 40, '#c0c0c0', device='iPad mini', screen='今天')
+        self.reject(self.put_pair(left, wrong_commit), 'shot_pair_source')
+        other = self.frame('d-other', '真机', self.AFTER, '#c0c0c0', device='iPhone', screen='今天')
+        self.reject(self.put_pair(left, other), 'shot_pair_source')

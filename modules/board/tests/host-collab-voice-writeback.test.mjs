@@ -124,3 +124,32 @@ test('plain voice that timed out on the board: write-back fills the message once
     family.close();
   }
 });
+
+// AUD 12-11 (seq=931): the PM took and finished a grouped voice item while the board STT was still running (4 min
+// under load); the late transcript must reach the PM as a say_edit, not only as an in-place rewrite nobody reads.
+test('late board transcript of a grouped voice the PM already finished is sent again as say_edit', async () => {
+  const family = await hostFamily();
+  try {
+    const chat = family.app.chat;
+    const home = (await family.owner.req('GET', '/api/collab')).body.homeConvUid;
+    let resolveSlow;
+    chat.setBridges({ stt: { available: true, transcribe: () => new Promise((done) => { resolveSlow = done; }) } });
+    const sent = await sendVoiceWithFile(family, home);
+    assert.equal(sent.status, 201, JSON.stringify(sent.body));
+    const taken = (await family.pm('GET', '/inbox?take=1&consumer=pm')).body.items.at(-1);
+    assert.equal(taken.say.voice.transcript, 'pending');
+    const acked = await family.pm('POST', '/inbox/ack', { seqs: [taken.seq], result: { note: '先回了一句' } });
+    assert.equal(acked.status, 200, JSON.stringify(acked.body));
+    resolveSlow({ text: '看板慢慢转出的一份' });
+    await chat.transcriber.idle();
+    const inbox = (await family.pm('GET', '/inbox?state=all')).body.items;
+    const edits = inbox.filter((x) => x.kind === 'say_edit');
+    assert.equal(edits.length, 1, JSON.stringify(inbox.map((x) => [x.seq, x.kind, x.state])));
+    assert.equal(edits[0].state, 'new');
+    assert.equal(edits[0].say.text, '看板慢慢转出的一份');
+    assert.equal(edits[0].say.voice.transcript, 'done');
+    assert.ok((edits[0].say.files ?? []).length >= 1, 'the screenshot / file of the group stays with it');
+  } finally {
+    family.close();
+  }
+});

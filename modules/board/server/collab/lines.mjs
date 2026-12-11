@@ -138,14 +138,22 @@ export function createCollabLines({ store, config }) {
         if (!first || first.wish || !wishable({ ctx: { kind: row.ctx_kind }, convUid: row.conv_uid, intent: first.intent })) return;
         store.onWish?.({ seq: row.inbox_seq, text: said, project: row.project_id, files: first.files ?? [] });
       };
-      if (groupedVoiceState && row.inbox_seq != null) {
-        const payload = JSON.parse(db.prepare('SELECT payload FROM nweb_collab_inbox WHERE seq=?').get(row.inbox_seq).payload);
+      // AUD 12-11 (seq=931): a grouped voice item is rewritten in place only while it is still unread ('new').
+      // Once the PM has taken or finished it (it saw the voice without words), the late transcript must reach
+      // the PM as its own say_edit -- an in-place rewrite of a finished item is never read again.
+      const groupedRow = groupedVoiceState && row.inbox_seq != null
+        ? db.prepare('SELECT state,payload FROM nweb_collab_inbox WHERE seq=?').get(row.inbox_seq) : null;
+      if (groupedRow) {
+        const payload = JSON.parse(groupedRow.payload);
         payload.say.text = said;
         payload.say.voice.transcript = groupedVoiceState;
         db.prepare('UPDATE nweb_collab_inbox SET payload=? WHERE seq=?').run(JSON.stringify(payload), row.inbox_seq);
         lateWish();
+      }
+      if (groupedRow && (groupedRow.state === 'new' || !['done', 'empty'].includes(groupedVoiceState))) {
+        // still unread (the PM will read the rewritten item itself), or no words arrived (failed / timeout): nothing to send
       } else if (row.who === 'owner' && row.inbox_seq != null) {
-        lateWish();
+        if (!groupedRow) lateWish();
         store.enqueue({
           kind: 'say_edit',
           dedupe: `say_edit:${msgUid}:${changeId}`,

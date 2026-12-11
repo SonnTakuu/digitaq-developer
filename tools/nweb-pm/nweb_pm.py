@@ -2640,7 +2640,7 @@ def comparison_note(paths, commits, data):
     for path, rev in zip(map(Path, paths), revs):
         raw = path.read_bytes()
         note = shot_note(path, raw)
-        # 界面改动：原生模拟器；或只在电脑鼠标窗口生效的改动用 WebKit 实拍。视频类改动（转码、HDR 等）：
+        # 界面改动：原生模拟器；或只在电脑鼠标窗口生效的改动用 WebKit 实拍；专用 iPad mini 真机实拍（source=真机，T-471）。视频类改动（转码、HDR 等）：
         # owner-shot video 盖旁注的视频截帧，device＝样片文件名、screen＝截帧时间点。两侧须同源，见下。
         # 设置版本一侧：旁注里的提交栏是同一个配置摘要（owner-shot --commit <摘要> 或 setting:<摘要>）。
         stamped = note['commit'].strip().lower()
@@ -2648,7 +2648,7 @@ def comparison_note(paths, commits, data):
             same = stamped in (rev['value'], SETTING_PREFIX + rev['value'])
         else:
             same = note['commit'] == rev['value']
-        if note['source'] not in ('原生模拟器', 'WebKit', '视频截帧') or not same:
+        if note['source'] not in ('原生模拟器', 'WebKit', '真机', '视频截帧') or not same:
             raise shot_rejected('shot_pair_source', '原图来源或左右版本不符')
         note = dict(note, revision=rev)
         with Image.open(BytesIO(raw)) as im:
