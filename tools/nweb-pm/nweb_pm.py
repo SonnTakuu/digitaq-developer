@@ -1972,13 +1972,16 @@ def ask_gate_marks(a, body):
     oc = body.pop("ownerCall", None)
     oo = body.pop("ownerOnly", None)
     wo = body.pop("whyOwner", None)
+    ct = body.pop("cuTried", None)
     kind = getattr(a, "tradeoff", None) or (tj.get("kind") if isinstance(tj, dict) else None)
     note = getattr(a, "tradeoff_note", None) or (tj.get("note") if isinstance(tj, dict) else None)
     return {"tradeoff": kind, "tradeoff_note": (note or "").strip() or None,
             "owner_call": getattr(a, "owner_call", None) or oc,
             "owner_only": ((getattr(a, "owner_only", None) or oo) or "").strip() or None,
             "owner_only_given": getattr(a, "owner_only", None) is not None or oo is not None,
-            "why_owner": getattr(a, "why_owner", None) or wo}
+            "why_owner": getattr(a, "why_owner", None) or wo,
+            "cu_tried": (str(getattr(a, "cu_tried", None) or ct or "")).strip() or None,
+            "cu_tried_given": getattr(a, "cu_tried", None) is not None or ct is not None}
 
 
 def ask_gate_log(entry):
@@ -2000,6 +2003,61 @@ def _ask_refuse(what, why, extra):
                    u"词表误判请报运维（%s）。" % (what, why, SV_NOTE, DEFER_FILE.name), extra=extra)
 
 
+# T-480 C-486/C-480 打回的根（产品决定）：「请你做」卡让他在 Mac Studio／CS 屏幕上点开、启动、退出某个程序，
+# 团队自己用 Computer Use 在图形界面里点和他本人点是同一条路。没带 --cu-tried（试过的结果一句＋证据路径）就拒发（exit 2）。
+# 不拦：系统授权弹窗、登录、验证码、指纹、密码这几类（只能他本人按）。误拦走 --misblock／--no-card-ok "<理由>"（记日志）。
+CU_ACTION_RE = re.compile(u"菜单栏|点开|点一下|启动台|Launchpad|启动|打开|退出|重新打开|重启|\\bStart\\b|\\bQuit\\b|\\bRestart\\b|\\bLaunch\\b", re.I)
+CU_TARGET_RE = re.compile(u"Mac Studio|Mac\\s*mini|MINI|\\bCS\\b|Mac 菜单栏|Mac 上|菜单栏|OrbStack|Docker|Launchpad|启动台|\\bApp\\b|应用|程序", re.I)
+CU_OWNER_ONLY_RE = re.compile(u"授权|登录|登入|验证码|指纹|密码|Touch ID|\\blogin\\b|sign.?in|\\bpassword\\b|\\bOTP\\b", re.I)
+CU_KINDS = ("unblock",)
+
+
+def cu_card_text(body):
+    """The words the card asks him to do: todo + try.steps[].do (not the explanation columns)."""
+    parts = [str(body.get("todo") or "")]
+    tr = body.get("try") if isinstance(body.get("try"), dict) else {}
+    parts += [str((st or {}).get("do") or "") for st in tr.get("steps") or [] if isinstance(st, dict)]
+    return u"\n".join(parts)
+
+
+def cu_tried_gate(ctx, a, body, what, m, card_id=None, log=True):
+    """Refuse (exit 2) a 请你做 card that asks him to click / start / quit a program on the Mac Studio / CS screen
+    without a Computer Use receipt (--cu-tried). Returns the log entry or None."""
+    given = m["cu_tried_given"]
+    if given and not m["cu_tried"]:
+        raise CliError(EXIT_REJECTED, "owner_ask_gate", u"%s没有发出：--cu-tried 要写一句 Computer Use 试过的结果＋证据路径。" % what)
+    # a revise is judged only on what this write carries (no extra board read: a text-only revise stays one request)
+    existing = None
+    ex = existing or {}
+    kind = body.get("kind") or ex.get("kind")
+    reply = body.get("reply") if "reply" in body else ex.get("reply")
+    mode = (reply or {}).get("mode") if isinstance(reply, dict) else None
+    if kind not in CU_KINDS and mode != "done":
+        return None
+    text = cu_card_text({"todo": body["todo"] if "todo" in body else ex.get("todo"),
+                         "try": body["try"] if "try" in body else ex.get("try")})
+    if not CU_ACTION_RE.search(text) or not CU_TARGET_RE.search(text) or CU_OWNER_ONLY_RE.search(text):
+        return None
+    entry = {"gate": "cu_tried", "ticket": body.get("ticket") or ex.get("ticket"), "card": card_id, "kind": kind, "mode": mode}
+    if m["cu_tried"]:
+        entry.update(result="let-through", cuTried=m["cu_tried"][:300])
+        if log:
+            ask_gate_log(entry)
+        return entry
+    mis = str(getattr(a, "misblock", None) or getattr(a, "no_card_ok", None) or "").strip()
+    if mis:
+        entry.update(result="misblock", reason=mis[:300])
+        if log:
+            ask_gate_log(entry)
+        return entry
+    raise CliError(EXIT_REJECTED, "owner_ask_gate",
+                   u"%s没有发出：这张「请你做」卡要他在 Mac Studio／CS 的屏幕上点开、启动或退出某个程序，却没有 Computer Use 试过的回执。"
+                   u"先用 Computer Use 在那台机器上照这一步点一遍；点不动（要指纹、密码、系统授权弹窗只能他按）才发卡，"
+                   u"并把试的结果写进 --cu-tried \"<Computer Use 试过的结果一句＋证据路径>\"（JSON 里写 cuTried；路径用反引号包起来），这句会显示在卡上「为什么只能你做」里。"
+                   u"程序误拦：加 --misblock \"程序误拦：原因\" 或 --no-card-ok \"理由\" 重发（会记一行）。" % what,
+                   extra=dict(entry, matched=sorted(set(CU_ACTION_RE.findall(text)))[:5]))
+
+
 def owner_ask_gate(ctx, a, body, what, card_id=None, log=True):
     """Refuse (exit 2) a do / don't-do card on a technical question. Mutates body: pops marker fields, puts the
     trade-off sentence / the why-only-you sentence at the top of see.text. Returns the log entry or None."""
@@ -2015,6 +2073,7 @@ def owner_ask_gate(ctx, a, body, what, card_id=None, log=True):
         raise CliError(EXIT_REJECTED, "owner_ask_gate", u"%s没有发出：--owner-only 要写一句「为什么只能你做」（例如：系统授权只能在他本人的指纹下点），这句会显示在卡上给他看。" % what)
     if m["why_owner"] and m["why_owner"] not in WHY_OWNER:
         raise usage(u"--why-owner 只能是：" + u"、".join(WHY_OWNER))
+    cu_entry = cu_tried_gate(ctx, a, body, what, m, card_id=card_id, log=log)
     marked = bool(m["tradeoff"] or m["owner_call"] or m["owner_only"])
     existing = None
     if card_id is not None:
@@ -2051,6 +2110,17 @@ def owner_ask_gate(ctx, a, body, what, card_id=None, log=True):
             see["text"] = prefix + (u"\n\n" + old if old else u"")
         body["see"] = see
         internal_id_gate(ctx, [("see.text", prefix)], what)
+    if cu_entry and cu_entry.get("cuTried"):   # shown in the 「为什么只能你做」 column of 更多 (折叠), not in the 3 lines he sees first
+        sent = u"团队先用 Computer Use 在那台机器上试过：" + m["cu_tried"]
+        more = body.get("more") if isinstance(body.get("more"), list) else ((existing or {}).get("more") or [])
+        more = [list(x) if isinstance(x, (list, tuple)) else x for x in more]
+        for x in more:
+            if isinstance(x, list) and x and x[0] == u"为什么只能你做":
+                x[1] = (str(x[1]) + u" " if len(x) > 1 and x[1] else u"") + sent
+                break
+        else:
+            more.append([u"为什么只能你做", sent])
+        body["more"] = more
     why = (m["why_owner"] or WHY_FROM_TRADEOFF.get(m["tradeoff"]) or WHY_FROM_OWNER_CALL.get(m["owner_call"])
            or (u"前台授权" if m["owner_only"] else None))
     why_scope = kind is not None and kind != "release" and mode in WHY_SCOPE_MODES
@@ -2225,6 +2295,7 @@ def add_ask_gate_args(p):
     p.add_argument("--why-owner", metavar=u"花钱|数据风险|对外发布|前台授权|手感口味|等多久",
                    help=u"owner-why gate (T-379): why only he can decide this card; required on cards that ask him to answer")
     p.add_argument("--owner-only", metavar="TEXT", help=u"a 请你做 card: why only he can do it (shown on the card); logged")
+    p.add_argument("--cu-tried", metavar="TEXT", help=u"a 请你做 card that has him click/start/quit a program on the Mac Studio / CS: what Computer Use tried there + evidence path (shown on the card); logged")
 
 
 # ---- T-378（产品决定「给他的卡按官网介绍作品写」）：出卡写法闸门。client side; codes card_style_*.
@@ -3856,6 +3927,7 @@ def build_parser():
     p = leaf(cg, "check", cmd_card_check, help="t_887e8d49: precheck a card draft with the image/text gate, internal ids and option notes (read only)")
     p.add_argument("--json", required=True, help="card draft (the same JSON card issue --json takes)")
     p.add_argument("--misblock", metavar=u"程序误拦：原因", help=u"multi-ask gate (t_e9857cab): rehearse a misblock let-through")
+    p.add_argument("--cu-tried", metavar="TEXT", help=u"rehearse a Computer Use receipt (T-480)")
     p = leaf(cg, "issue", cmd_card_issue)
     p.add_argument("--wording-ok", metavar="理由", help="保留旧词的理由（记入日志）")
     p.add_argument("--ticket")
