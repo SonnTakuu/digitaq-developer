@@ -20,7 +20,8 @@ export function readSchedEta(file, nowMs = Date.now()) {
     const at = Date.parse(d?.updated);
     if (!d || typeof d.tickets !== 'object' || d.tickets === null || Array.isArray(d.tickets) || !Number.isFinite(at)) return null;
     if (nowMs - at > MAX_AGE_MS || at - nowMs > SKEW_MS) return null;
-    return { tickets: d.tickets, updated: at };
+    // 12-11 AUD: the release list on the 待处理 page, computed by the clerk from the version sheets (clerk_rows.py); null = not written
+    return { tickets: d.tickets, updated: at, rows: Array.isArray(d.releaseRows) ? d.releaseRows : null };
   } catch { return null; }
 }
 

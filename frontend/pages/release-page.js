@@ -69,28 +69,44 @@ function rvBar(n,label){return'<u class="rvbar'+(n>=100?" ok":"")+'" role="progr
 function rvSegBar(tk,i){return'<div class="rvsgw"><div class="cbsg rvsg g-'+tk.g+'" role="img" aria-label="'+imesc(t("rvp.aria",{n:i.pct,x:t("rvp."+i.stage)}))+'">'+i.segs.map(function(x){return'<i class="'+(x.f>=1?"done":"")+'" data-seg="'+x.k+'" style="flex:'+x.w+' 1 0">'+(x.f>0&&x.f<1?'<em style="width:'+Math.round(x.f*100)+'%"></em>':"")+"</i>"}).join("")+"</div><b>"+i.pct+"%</b></div>"}
 function rvNow(tk,i){var w=tk.workload||{};return imesc(cbNowLine(cbNow(tk)))+(w.text?" \u00b7 "+imesc(w.text):"")+
   (rvStuck(tk)?' <span class="cbchip rvfix">'+imesc(t("rvp.stuck"))+"</span>"+(w.stuck?" "+imesc(w.stuck):""):"")+(i.rework?" "+cbChip("rec",t("rvp.rework")):"")}
-function rvFlags(r){var you=r.L.filter(function(tk){return tk.g==="wait"}).length,bl=r.L.filter(rvStuck);
+function rvFlags(r){if(r.srv)return rvSFlag(r.srv);var you=r.L.filter(function(tk){return tk.g==="wait"}).length,bl=r.L.filter(rvStuck);
  return you||bl.length?(you?'<i style="background:var(--cbo)"></i><b>'+imesc(t("rvp.youN",{n:you}))+"</b>":"")+(you&&bl.length?"\u3000":"")+bl.map(function(tk){return'<i style="background:#ff3b30"></i>'+imesc(t("rvp.stuckId",{id:tk.id}))}).join("\u3000")
   :'<i style="background:var(--cbg)"></i>'+imesc(t(r.pct>=100?"rvp.ready":"rvp.moving"))}
-function rvRow(p){if(p.indexOf("g:")===0)return rvGoal(p);var pj=cbPj(p),R=rvRel(p);if(!pj||!R)return null;var L=rvMembers(p,R.seq[0]);return{key:p,p:p,v:R.seq[0],name:pj.name+" "+R.seq[0],color:pj.color,L:L,pct:rvPct(L)}}
+function rvRow(p){if(p.indexOf("s:")===0)return(rvRows()||[]).filter(function(r){return r.key===p})[0]||null;if(p.indexOf("g:")===0)return rvGoal(p);var pj=cbPj(p),R=rvRel(p);if(!pj||!R)return null;var L=rvMembers(p,R.seq[0]);return{key:p,p:p,v:R.seq[0],name:pj.name+" "+R.seq[0],color:pj.color,L:L,pct:rvPct(L)}}
 /* a goal (the PM grouped a few tickets under one name, not a release): key g:<project>:<name>; same number, same sheet */
 function rvGoal(key){var i=key.indexOf(":",2),p=key.slice(2,i),g=key.slice(i+1),L=cbS().tickets.filter(function(tk){return tk.p===p&&tk.goal===g&&rvAlive(tk)});return{key:key,p:p,goal:1,name:g,color:"#30b0c7",L:L,pct:rvPct(L)}}
 /* the rows: every product's next release that has tickets, closest to shipping first; then the goals (not while narrowed to one release) */
-function rvRows(){var f=rvF(),P=cbS().projects.filter(function(p){return f?p.id===f:CB.pj==="all"||CB.pj===p.id}),by=function(a,b){return b.pct-a.pct},G={};
+/* 12-11 AUD: live, the list is the server's: one row per product (Developer, NWEB 系, SDGs, SDK) plus the urgent exceptions under their product, computed by the clerk
+   from the version sheets (stage, ETA, how often it moved). The page computes no percentage; no fresh list = no rows. The demo keeps the old computed rows. */
+function rvSR(){var s=cbS();return!s.demo&&s.releaseRows!==undefined?s.releaseRows||[]:null}
+function rvDay(x){if(!x)return"";var d=new Date(),z=function(n){return(n<10?"0":"")+n},td=z(d.getMonth()+1)+"-"+z(d.getDate());return x.indexOf(td+" ")===0?x.slice(6):x}
+function rvSFlag(r){var c={ontrack:"var(--cbg)",late:"var(--cbo)",blocked:"#ff3b30",delivered:"#34c759"}[r.state]||"var(--ink2)",x;
+ if(r.state==="queued")x=t("rvs.queued",{x:r.after||""});else if(r.state==="delivered")x=t("rvs.delivered",{at:rvDay(r.deliveredAt)});
+ else if(r.state==="blocked")x=t("rvs.blocked",{why:r.why||""});
+ else if(r.state==="late")x=r.overdue?t("rvs.overdue",{eta:rvDay(r.eta)}):r.changes?t("rvs.late",{f:rvDay(r.firstEta),eta:rvDay(r.eta),n:r.changes}):t("rvs.lateN",{eta:rvDay(r.eta)});
+ else x=r.eta?t("rvs.ontrack",{eta:rvDay(r.eta)}):t("rvs.noEta");
+ return'<i style="background:'+c+'"></i>'+imesc(x)}
+function rvPcT(r){var x=r.srv;if(!x)return r.pct+"%";return x.pct==null?t(x.state==="queued"?"rvs.q":"rvs.noStage"):(x.stage&&x.stage!=="delivered"?t("rvs.st."+x.stage)+" ":"")+x.pct+"%"}
+function rvSRow(x,p){var pj=cbPj(x.project||p)||{},ids=x.tickets||[x.id];return{key:"s:"+x.id,p:x.project||p,srv:x,goal:1,name:x.name,color:pj.color||"#30b0c7",pct:x.pct,
+ L:cbS().tickets.filter(function(tk){return ids.indexOf(tk.id)>=0&&rvAlive(tk)})}}
+function rvRows(){var S=rvSR();if(S){var out=[];S.forEach(function(x){if(CB.pj!=="all"&&(x.projects||[x.project]).indexOf(CB.pj)<0)return;out.push(rvSRow(x));
+  (x.urgent||[]).forEach(function(u){var r=rvSRow(u,x.project);r.urg=1;out.push(r)})});return out}
+ var f=rvF(),P=cbS().projects.filter(function(p){return f?p.id===f:CB.pj==="all"||CB.pj===p.id}),by=function(a,b){return b.pct-a.pct},G={};
  if(!f)cbS().tickets.forEach(function(tk){if(tk.goal&&rvAlive(tk)&&P.some(function(p){return p.id===tk.p}))G["g:"+tk.p+":"+tk.goal]=1});
  return P.map(function(p){return rvRow(p.id)}).filter(function(r){return r&&r.L.length}).sort(by).concat(Object.keys(G).map(rvGoal).sort(by))}
 /* web only or web + App build: an App build when any ticket of the release needs one */
 function rvPkg(p,v){return t(rvMembers(p,v).some(function(tk){return tk.appBuild})?"rv.pkgApp":"rv.pkgWeb")}
-function rvRowH(r,cls,extra){return'<div class="rvrow '+(cls||"")+'" role="button" tabindex="0" aria-haspopup="dialog" data-rvopen="'+imesc(r.key)+'"><span class="rvnm"><i style="background:'+imesc(r.color)+'"></i><span>'+imesc(r.name)+'</span></span><b class="rvpc">'+r.pct+"%</b>"+rvBar(r.pct,r.name)+'<span class="rvfl">'+rvFlags(r)+(extra?" \u00b7 "+imesc(extra):"")+"</span></div>"}
+function rvRowH(r,cls,extra){return'<div class="rvrow '+(cls||"")+'" role="button" tabindex="0" aria-haspopup="dialog" data-rvopen="'+imesc(r.key)+'"><span class="rvnm"><i style="background:'+imesc(r.color)+'"></i><span>'+imesc(r.name)+'</span></span><b class="rvpc">'+imesc(rvPcT(r))+"</b>"+(r.pct==null?"":rvBar(r.pct,r.name))+'<span class="rvfl">'+rvFlags(r)+(extra?" \u00b7 "+imesc(extra):"")+"</span></div>"}
 /* the row block: board (under the status line; one column at a time: at the top of each column) and release page (under its first line) */
 function rvTop(where){var R=rvRows(),f=rvF();if(!R.length)return"";
  /* short screens (Duo outer 678, Duo inner 669, phones): one row by default, so the first item waiting for him stays on the first screen.
     Which one shows is decided by CSS (min-height 900: .rvshortonly hidden; below: .rvtallonly hidden), the page does not read the screen height. */
  var sh="";if(where==="board"&&!CBPU.ver){var y=0;R.forEach(function(r){y+=r.L.filter(function(tk){return tk.g==="wait"}).length});
-  sh='<button type="button" class="cbpurow cbpuver press rvshortonly" data-cbpu="ver1" aria-expanded="false" aria-label="'+imesc(t("cb.pu.verN",{n:R.length}))+'"><span>'+cbPuK("board",t("cb.pu.verN",{n:R.length}),imesc(t("cb.pu.verN",{n:R.length})))+"<em>"+imesc(R[0].name)+" <b>"+R[0].pct+"%</b></em>"+(y?cbPuK("wait",t("cb.pu.you")+" "+y,String(y),"you"):"")+"</span>"+CBI.down+"</button>"}
+  var nv=R.filter(function(r){return!r.urg}).length;
+  sh='<button type="button" class="cbpurow cbpuver press rvshortonly" data-cbpu="ver1" aria-expanded="false" aria-label="'+imesc(t("cb.pu.verN",{n:nv}))+'"><span>'+cbPuK("board",t("cb.pu.verN",{n:nv}),imesc(t("cb.pu.verN",{n:nv})))+"<em>"+imesc(R[0].name)+" <b>"+imesc(rvPcT(R[0]))+"</b></em>"+(y?cbPuK("wait",t("cb.pu.you")+" "+y,String(y),"you"):"")+"</span>"+CBI.down+"</button>"}
  var puFold=where==="board"&&CBPU.ver?'<button type="button" class="cbpufold press rvshortonly" data-cbpu="ver0">'+imesc(t("cb.pu.fold"))+"</button>":"";var one=RV.MD==="one",cap=one&&!RV.all?3:99,A=R.slice(0,cap),B=R.slice(cap);
  return sh+'<div class="rvtop'+(one?" one":"")+" "+where+(sh?" rvtallonly":"")+'">'+A.map(function(r){return rvRowH(r)}).join("")+
-  (B.length?'<button type="button" class="rvmore press" data-rvmore="1" aria-expanded="false"><span>'+imesc(t("rvp.more",{n:B.length,x:B.map(function(r){return r.name+" "+r.pct+"%"}).join(" \u00b7 ")}))+"</span>"+CBI.right+"</button>":one&&RV.all&&R.length>3?'<button type="button" class="rvmore press" data-rvmore="1" aria-expanded="true"><span>'+imesc(t("rvp.less"))+"</span></button>":"")+
+  (B.length?'<button type="button" class="rvmore press" data-rvmore="1" aria-expanded="false"><span>'+imesc(t("rvp.more",{n:B.length,x:B.map(function(r){return r.name+" "+rvPcT(r)}).join(" \u00b7 ")}))+"</span>"+CBI.right+"</button>":one&&RV.all&&R.length>3?'<button type="button" class="rvmore press" data-rvmore="1" aria-expanded="true"><span>'+imesc(t("rvp.less"))+"</span></button>":"")+
   (f&&where==="board"?'<button type="button" class="rvmore press" data-rvclear="1"><span>'+imesc(t("rvp.only",{x:R[0].name}))+" \u00b7 "+imesc(t("rvp.all"))+"</span>"+IC.x+"</button>":"")+
   (where==="board"?'<button type="button" class="rvmore press rvgo" data-rvgo="1">'+IC.cal+"<span>"+imesc(t("rv.go"))+"</span>"+CBI.right+"</button>":"")+puFold+"</div>"}
 /* ---- the card's release row: what pressing would do, his request, the PM's answer ---- */
@@ -193,7 +209,7 @@ function rvNeed(r){var c={plan:0,build:0,check:0,ship:0,you:0};r.L.forEach(funct
 function rvTkRow(tk){var i=rvInfo(tk);return'<div class="rvtk" role="button" tabindex="0" data-rvtk="'+imesc(tk.id)+'"><small class="cbid">'+imesc(tk.id)+"</small><b>"+imesc(tk.title)+"</b>"+rvSegBar(tk,i)+'<div class="rvnow">'+rvNow(tk,i)+"</div></div>"}
 function rvSheetBody(r){var g=r.goal?null:rvSugOf(r.p),fx=r.goal?[]:r.L.filter(rvFix),ft=r.L.filter(function(tk){return!rvFix(tk)}).sort(function(a,b){return rvInfo(b).pct-rvInfo(a).pct}),open=!!RV.sfold[r.key],fp=rvPct(fx),fn=t("rv.fixFold",{n:fx.length});
  var moved=r.goal?[]:cbS().tickets.filter(function(tk){return tk.p===r.p&&rvAlive(tk)&&rvSt(tk)==="took"&&tk.releaseFrom===r.v});
- return'<div class="rvhd"><b>'+r.pct+'%</b><span class="rvfl">'+rvFlags(r)+(r.goal?"":" \u00b7 "+imesc(rvPkg(r.p,r.v)))+"</span></div>"+rvBar(r.pct,r.name)+'<p class="rvneed"><b>'+imesc(t(r.goal?"rvp.needGoal":"rvp.need"))+"</b>"+imesc(t("rvp.colon"))+rvNeed(r)+"</p>"+
+ return'<div class="rvhd"><b>'+imesc(rvPcT(r))+'</b><span class="rvfl">'+rvFlags(r)+(r.goal?"":" \u00b7 "+imesc(rvPkg(r.p,r.v)))+"</span></div>"+(r.pct==null?"":rvBar(r.pct,r.name))+'<p class="rvneed"><b>'+imesc(t(r.goal?"rvp.needGoal":"rvp.need"))+"</b>"+imesc(t("rvp.colon"))+rvNeed(r)+"</p>"+
   (g?'<div class="rvbn" role="note"><span>'+imesc(rvSugText(g))+'</span><div class="rvbt">'+rvSugBtns(g)+"</div></div>":"")+
   moved.map(function(tk){return'<div class="rvbn done"><span>'+imesc(t("rvp.done",{id:tk.id,v:tk.release,f:r.v}))+'</span><div class="rvbt"><button type="button" class="cbb press" data-rvback="'+imesc(tk.id)+'">'+imesc(t("rvp.back"))+"</button></div></div>"}).join("")+
   (fx.length?'<div class="rvtk rvfx" role="button" tabindex="0" aria-expanded="'+open+'" data-rvsfold="'+imesc(r.key)+'"><span class="cbchip rvfix">'+imesc(t("rv.fix"))+"</span><b>"+imesc(fn)+"</b>"+CBI.down+'<div class="rvsgw">'+rvBar(fp,fn)+"<b>"+fp+"%</b></div></div>"+(open?'<div class="rvsfl">'+fx.map(rvTkRow).join("")+"</div>":""):"")+
@@ -221,7 +237,7 @@ function rvUndo(id){var tk=cbTix(id);if(!tk||rvSt(tk)!=="took")return;var to=tk.
 function rvKeep(id){var tk=cbTix(id);if(!tk||!tk.releaseSuggest)return;rvKept()[id]=tk.releaseSuggest.to;try{localStorage.setItem("dq-rv-kept",JSON.stringify(RV.kept))}catch(_){}rvRepaint();rvSay(t("rvp.kept"))}
 /* the PM answered a request while the board is open: one line, with a way to the ticket */
 if(typeof cfApply==="function"){var rv0apply=cfApply;cfApply=function(b){var was={};CFS.tickets.forEach(function(tk){if(tk.releaseRequest&&tk.releaseRequest.state==="pending")was[tk.id]=1});
- if(b&&b.products)CFS.products=b.products;var r=rv0apply.apply(this,arguments);
+ if(b&&b.products)CFS.products=b.products;if(b&&"releaseRows" in b)CFS.releaseRows=b.releaseRows;var r=rv0apply.apply(this,arguments);
  CFS.tickets.forEach(function(tk){var q=tk.releaseRequest;if(was[tk.id]&&q&&q.state!=="pending")cbFlash({rv:1,text:t(q.state==="done"?"rv.flashDone":"rv.flashNo",{id:tk.id,v:tk.release}),go:tk.id,goL:t("rv.open")})});return r}}
 var rv0tk=cfTk;cfTk=function(x,old){var r=rv0tk.apply(this,arguments);r.release=x.release||null;r.releaseFrom=x.releaseFrom||null;r.workload=x.workload||null;r.releaseRequest=x.releaseRequest||null;r.releaseSuggest=x.releaseSuggest||null;r.goal=x.goal||null;r.appBuild=!!x.appBuild;r.app=x.app||"";r.screen=x.screen||"";r.pmax=x.progressMax||0;
  r.sd=x.steps?x.steps.filter(function(s){return s.state==="done"}).map(function(s){return s.key}):null;return r};

@@ -1,4 +1,5 @@
 import { progressOf } from './progress.mjs';
+import { readSchedEta } from './todo-list.mjs';
 import { AppError } from '../../../../server/errors.mjs';
 import { workflowV1 } from './workflow-v1.mjs';
 import { checklistOf, withMarks, snapshot } from './checklist.mjs';
@@ -207,7 +208,9 @@ export function createViews({ store, config = {} }) {
     const answered = cards.filter(c => c.state === 'answered');
     const global = messages.filter(m => m.ticket == null).slice(0, 20);
     const keep = new Set(global.map(m => m.id));
-    return { version: store.version(), generatedAt: iso(now()), scope: s, pm: pmStatus(), counts: counts(q, pm), products: products(), ideas,
+    // 12-11 AUD: one row per product, from the version sheets (the clerk writes them into sched-eta.json; stale or missing = null, the page then shows no list)
+    const releaseRows = readSchedEta(config.collab?.schedEtaFile)?.rows ?? null;
+    return { version: store.version(), generatedAt: iso(now()), scope: s, pm: pmStatus(), counts: counts(q, pm), products: products(), releaseRows, ideas,
       tickets: tickets.filter(t => t.state !== 'done').concat(done.slice(0, 20)), doneMore: Math.max(0, done.length - 20),
       cards: cards.filter(c => ['pending', 'held'].includes(c.state)).concat(answered.slice(0, 20)), answeredMore: Math.max(0, answered.length - 20),
       messages: messages.filter(m => m.unread || keep.has(m.id)),
