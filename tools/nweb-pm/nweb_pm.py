@@ -255,6 +255,9 @@ def api_error(ctx, status, payload, headers=None):
 
 def call(ctx, method, path, query=None, body=None, raw=None, ctype=None, timeout=None):
     """Request with retries (1, 2, 4 s; same body, hence same opId).  Returns parsed JSON."""
+    if method in ("POST", "PATCH") and isinstance(body, dict):   # AUD 12-11: 代码框闸，所有写给产品负责人的入口都过这里
+        import code_box_gate
+        code_box_gate.gate(method, path, body, CliError, EXIT_REJECTED)
     delays = [1, 2, 4]
     attempt = 0
     while True:
@@ -2449,6 +2452,8 @@ def cmd_card_check(ctx, a):
     option_note_gate(body, u"这张卡")
     card_style_gate(ctx, a, body, u"这张卡")
     card_shape_precheck(body)
+    import code_box_gate   # AUD 12-11: 排练时也判代码框闸（真发时 call() 里再判一次）
+    code_box_gate.gate("POST", "/cards", body, CliError, EXIT_REJECTED)
     out = {"ok": True, "gate": "card_image_gate",
            "gates": ["step_shot_gate", "card_image_gate", "internal_id_gate", "option_note_gate", "multi_ask_gate", "card_style_gate"],
            "images": len(card_image_ids(body))}
