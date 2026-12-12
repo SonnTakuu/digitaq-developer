@@ -1041,6 +1041,7 @@ export function createChat({
         const previousReply = dup.reply_to_id == null ? null : cs.getMsgById(dup.reply_to_id)?.uid;
         if (dup.kind !== 'voice' || (previous?.kind && previous.kind !== 'card') || previous?.id !== collabRef?.id ||
             previousReply !== (replyTo ?? null) ||
+            (previous?.intent === 'annotation') !== (cref?.intent === 'annotation') ||
             (previous?.label ?? 'fix') !== (collabRef?.label ?? 'fix')) throw new AppError(409, 'client_id_reused', '这个 clientId 已经用在别的消息里了');
       }
       return { message: messageViews([dup], { me, conv })[0], created: false };

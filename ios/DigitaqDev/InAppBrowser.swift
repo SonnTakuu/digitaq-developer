@@ -27,6 +27,18 @@ enum InAppBrowser {
         return true
     }
 
+    /// T-494：看方案页。同样用内置 Safari 打开，再在它上面挂「边看边说」的竖录音键（挂到 card 这张方案卡上）。
+    /// 不是 http(s) 的不走这里（返回 false，调用方照旧）。方案页永远在 Safari 里开，不论它在不在 App 的允许站里（测试包的站就是原型站）。
+    @discardableResult
+    static func openPlan(_ url: URL, card: String, from host: UIViewController?) -> Bool {
+        guard let host, !card.isEmpty,
+              let s = url.scheme?.lowercased(), s == "https" || s == "http" else { return false }
+        let top = topmost(of: host)
+        let safari = SFSafariViewController(url: url)
+        top.present(safari, animated: true) { PlanVoiceRail.attach(to: safari, card: card) }
+        return true
+    }
+
     private static func topmost(of vc: UIViewController) -> UIViewController {
         var t = vc
         while let p = t.presentedViewController, !p.isBeingDismissed { t = p }

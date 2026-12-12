@@ -88,6 +88,9 @@ def snapshot(commit):
     # ui.scope-chips 横向选项条与 ui.segment 视图切换写法（.dq-vs）：组件正本原样同步，模板用 /*{{KIT:…}}*/ 内联（T-314）
     for name in ('scope-chips/scope-chips.css', 'scope-chips/scope-chips.js', 'view-switch/view-switch.css', 'view-switch/view-switch.js'):
         files['web/' + Path(name).name] = read('components/' + name)
+    # T-486 ui.chart（额度检查器「往后七天」）：从正式标签取出，供模板内联。
+    for name in ('chart.css', 'chart.js'):
+        files['web/' + name] = read('components/chart/' + name)
     files['web/digest-card.css'] = read(digest['shared']['path'])
     # T-293 Developer 外壳（页首、玻璃、颜色、动态按钮、档位）：Kit 正本原样取出，模板用 /*{{KIT:…}}*/ 内联
     for path in ('web/layout.css', 'web/layout.js', 'web/glass.css', 'web/page-head.css', 'web/page-head.js', 'web/tier.js', 'web/edge-fade.css', 'tokens/color.css',

@@ -98,6 +98,13 @@ final class WebViewController: UIViewController {
 
         setupOfflineBanner()
         setupPushRetry()
+        #if DEBUG
+        // T-494 走查：-T494PlanURL <方案页网址> [-T494Card C-487]，启动 2 秒后直接按「打开方案页」的方式开内置 Safari（不用先登录点卡）。
+        if let p = ShellConfig.launchArgument("T494PlanURL"), let u = URL(string: p) {
+            let card = ShellConfig.launchArgument("T494Card") ?? "C-1"
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in InAppBrowser.openPlan(u, card: card, from: self) }
+        }
+        #endif
         // WN1：一个看不见的 1×1 探针挂在两条带 corner adaptation 的参考线上。窗口控制按钮出现 / 消失 / 窗口改大小时
         // 参考线移动 → 探针被重新布局 → viewDidLayoutSubviews → pushNativeInfo() 把新的 winctl 交给网页。
         let probe = UIView()
@@ -305,6 +312,7 @@ final class WebViewController: UIViewController {
         // 只报这个 App 真有的能力：推送、原生控件。NWEB 的照片 / 备份 / 视频 / 播放器 / 套图离线 / 健康不报，网页看不到入口。
         var caps: [String: Any] = ["push": PushBridge.capability]
         if NativeChrome.enabled { caps["chrome"] = chrome.capability() }
+        caps["planVoice"] = true   // T-494: 方案页在内置 Safari 里打开，上面挂边看边说的竖录音键（plan.open）
         caps["selectionMenu"] = true   // T-434: 选中文字的动作放进系统选中菜单（selection.actions / selection.action）
         caps["idea"] = IdeaHost.shared.capability   // T-275: 待上传 N 条, lock screen choice, native capture sheet
         return [

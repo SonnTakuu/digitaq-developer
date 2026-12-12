@@ -864,6 +864,10 @@
       "call": "POST /api/collab/draft-transcription",
       "auto": true
     },
+    "board.ideas.voice.create": {
+      "call": "POST /api/collab/ideas/voice",
+      "auto": true
+    },
     "board.ideas.action": {
       "call": "POST /api/collab/ideas/:id/action",
       "params": {

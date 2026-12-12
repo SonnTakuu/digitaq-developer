@@ -68,6 +68,12 @@ final class NativeBridge: NSObject, WKScriptMessageHandler {
             }
             host.container.selectionMenu?.setSelectionItems(Array(items.prefix(4)))
             reply(["count": items.count])
+        case "plan.open":
+            // T-494：方案卡上点「打开方案页」：内置 Safari 打开，上面挂边看边说的竖录音键，说的话挂在这张卡上。
+            guard origin.protocol != OfflineBundle.scheme, PushOpen.sameOrigin(host.webView.url, ShellConfig.serverOrigin),
+                  let s = payload["url"] as? String, let u = URL(string: s), let card = payload["card"] as? String else { return fail("bad_request") }
+            guard InAppBrowser.openPlan(u, card: card, from: host) else { return fail("unavailable") }
+            reply(["opened": true])
         case "voice.entry":
             guard origin.protocol != OfflineBundle.scheme, let conv = payload["conv"] as? String, let nonce = payload["entry"] as? String else { return fail("untrusted_page") }
             let generation = host.documentGeneration

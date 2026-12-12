@@ -87,11 +87,13 @@ const pulse = {
   system: { ok: true, problems: [], gateway: { state: 'up' }, board: { state: 'up' } },
   alerts: [], unavailable: [],
 };
+// T-486 往后七天：PANELS_FORECAST 指向一个 JSON（tools/board-pulse/snapshot.py 的 forecast() 在真读数上的输出），原样放进脉搏 quota.forecast；不给就不画这一块
+if (process.env.PANELS_FORECAST) pulse.quota.forecast = JSON.parse(readFileSync(process.env.PANELS_FORECAST, 'utf8'));
 const minted = await f.owner.req('POST', '/api/admin/collab/tokens', { json: { label: 'pulse' } });
 const put = await f.app.request('/api/collab/pm/pulse', { method: 'PUT', headers: { authorization: `Bearer ${minted.body.token}`, 'content-type': 'application/json' }, body: JSON.stringify(pulse) });
 if (put.status !== 200) throw new Error(`pulse ${put.status} ${await put.text()}`);
 // 保持快照新鲜（运行状况 5 分钟不更新就变成「HH:MM 更新」）
-const keep = setInterval(async () => { pulse.generatedAt = iso(Date.now() - 5000); pulse.quota.budget.at = iso(Date.now() - 20_000); await f.app.request('/api/collab/pm/pulse', { method: 'PUT', headers: { authorization: `Bearer ${minted.body.token}`, 'content-type': 'application/json' }, body: JSON.stringify(pulse) }); }, 90_000);
+const keep = setInterval(async () => { pulse.generatedAt = iso(Date.now() - 5000); pulse.quota.budget.at = iso(Date.now() - 20_000); if (pulse.quota.forecast) pulse.quota.forecast.at = iso(Date.now() - 20_000); await f.app.request('/api/collab/pm/pulse', { method: 'PUT', headers: { authorization: `Bearer ${minted.body.token}`, 'content-type': 'application/json' }, body: JSON.stringify(pulse) }); }, 90_000);
 
 const web = process.argv[3] ? readFileSync(process.argv[3]) : Buffer.from('<!doctype html><title>fixture</title>');
 const server = serve({ fetch: request => {

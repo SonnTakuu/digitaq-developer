@@ -17,10 +17,14 @@ enum BoardAPI {
         await request("GET", path, nil)
     }
 
-    static func sendPhoneVoice(_ audio: Data, duration: Int, conv: String, id: String, store: WKWebsiteDataStore? = nil) async -> Bool {
+    /// An annotation is attached to its card without answering it; otherwise send an ordinary voice message.
+    static func sendPhoneVoice(_ audio: Data, duration: Int, conv: String, id: String, annotationCard: String? = nil, store: WKWebsiteDataStore? = nil) async -> Bool {
+        var body: [String: Any] = ["clientId": "phone-" + id, "voice": ["durationMs": duration]]
+        if let annotationCard { body["collabRef"] = ["kind": "card", "id": annotationCard, "intent": "annotation"] }
         guard !audio.isEmpty, audio.count <= 8_388_608, !conv.isEmpty,
               let segment = conv.addingPercentEncoding(withAllowedCharacters: .alphanumerics),
-              let message = try? JSONSerialization.data(withJSONObject: ["clientId": "phone-" + id, "voice": ["durationMs": duration]]) else { return false }
+              let message = try? JSONSerialization.data(withJSONObject: body) else { return false }
+
         let boundary = UUID().uuidString
         var form = Data("--\(boundary)\r\nContent-Disposition: form-data; name=\"message\"\r\n\r\n".utf8)
         form.append(message)
@@ -29,6 +33,14 @@ enum BoardAPI {
         if case let .success(body) = await request("POST", "/api/chat/conversations/\(segment)/voice", nil, upload: form, type: "multipart/form-data; boundary=\(boundary)", store: store),
            let receipt = body["message"] as? [String: Any], receipt["id"] is String, receipt["kind"] as? String == "voice" { return true }
         return false
+    }
+
+    /// T-491: the shared idea pool stores the original audio and uses the take ID to deduplicate retries.
+    static func sendPhoneIdea(_ audio: Data, id: String, store: WKWebsiteDataStore? = nil) async -> Bool {
+        guard !audio.isEmpty, audio.count <= 8_388_608, let take = UUID(uuidString: id),
+              case let .success(reply) = await request("POST", "/api/collab/ideas/voice?client_id=phone-\(take.uuidString)", nil, upload: audio, type: "audio/mp4", store: store),
+              let idea = reply["idea"] as? [String: Any], let receipt = idea["id"] as? String else { return false }
+        return !receipt.isEmpty
     }
 
     private static func request(_ method: String, _ path: String, _ body: [String: Any]?, upload: Data? = nil, type: String? = nil, store: WKWebsiteDataStore? = nil) async -> Result<[String: Any], Failure> {
@@ -46,6 +58,10 @@ enum BoardAPI {
         let all = await store.httpCookieStore.allCookies()
         let cookies = all.filter { url.host?.hasSuffix($0.domain.trimmingCharacters(in: CharacterSet(charactersIn: "."))) == true }
         for (k, v) in HTTPCookie.requestHeaderFields(with: cookies) { req.setValue(v, forHTTPHeaderField: k) }
+        #if DEBUG && targetEnvironment(simulator)
+        // T-494 走查：模拟器 Debug 包的登录是启动参数灌进网页的，原生这边的 cookie 库里是空的；同 WatchLink 的做法回退到那份 cookie。
+        if cookies.isEmpty, let c = ShellConfig.devCookie, ShellConfig.devOrigin?.host == url.host { req.setValue(c, forHTTPHeaderField: "cookie") }
+        #endif
         if let upload, let type {
             req.setValue(type, forHTTPHeaderField: "content-type")
             req.httpBody = upload

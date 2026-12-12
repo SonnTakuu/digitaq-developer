@@ -4,7 +4,7 @@ import { bodyLimit } from 'hono/body-limit';
 import { createHash } from 'node:crypto';
 import { apiError, AppError } from '../../../../server/errors.mjs';
 import { requireLogin, requireAdmin, requireSession } from '../../../../server/auth.mjs';
-import { MAX_VOICE_BYTES } from '../../../../server/chat/voice.mjs';
+import { MAX_VOICE_BYTES, sniffVoice } from '../../../../server/chat/voice.mjs';
 import { glassesSummary } from '../../../../server/glasses.mjs';
 import { FILE_LIMIT } from '../collab/files.mjs';
 import { readAiUsage } from '../collab/ai-usage.mjs';
@@ -13,6 +13,7 @@ import { listRules, readRule, readGuide, readGuideAsset } from '../collab/rules.
 import { readBoardNotice } from '../collab/board-notice.mjs';
 import { readTodoList } from '../collab/todo-list.mjs';
 import { watchActions, watchView } from '../collab/push-actions.mjs';
+import { glanceView } from '../collab/glance.mjs';
 import { array, object, scanSecrets, text } from '../collab/validate.mjs';
 import { badField } from '../collab/views.mjs';
 import { ownerSplit, addVaultDrop } from '../collab/owner-text.mjs';
@@ -64,7 +65,7 @@ export function collabRoutes(deps) {
     const { method, path } = c.req;
     if (method !== 'POST') return regularBody(c, next);
     if (path === '/api/collab/adv/new' && advisorMultipart(c)) return advisorMedia(c, next);
-    if (path === '/api/collab/draft-transcription' || /^\/api\/collab\/cards\/[^/]+\/voice$/.test(path)) return draftAudio(c, next);
+    if (path === '/api/collab/draft-transcription' || path === '/api/collab/ideas/voice' || /^\/api\/collab\/cards\/[^/]+\/voice$/.test(path)) return draftAudio(c, next);
     return (path.endsWith('/upload') ? uploadBody : regularBody)(c, next);
   });
   // T-371 品牌表：agent 令牌（advisor、pm）带 Authorization 读写；没带令牌就是 Owner 的会话（只能写 decision、decided、pick）。
@@ -210,6 +211,17 @@ export function collabRoutes(deps) {
   // T-275：灵感都在共用池子里（Sora 服务端），这里只是转手；池子连不上就回 503／409，前端显示「灵感暂时取不到，稍后再试」。
   const { ideaPool } = deps;
   const ideaOut = idea => ({ version: store.version(), idea });
+  // Keep the original on the idea itself. The shared pool deduplicates that same upload by take ID.
+  r.post('/ideas/voice', async c => {
+    const clientId = c.req.query('client_id');
+    if (typeof clientId !== 'string' || !/^[A-Za-z0-9_-]{8,64}$/.test(clientId)) throw badField('client_id');
+    const bytes = new Uint8Array(await c.req.arrayBuffer());
+    const mime = sniffVoice(bytes);
+    if (!mime) throw badField('audio');
+    const idea = await ideaPool.createVoice(c.get('userId'), { bytes, mime, clientId });
+    store.enqueue({ kind: 'idea_new', dedupe: `idea_new:${idea.id}`, ctx: { kind: 'idea', id: idea.id, project: null }, payload: { idea: { id: idea.id, text: '一段录音', project: null } } });
+    return c.json(ideaOut(idea), 201);
+  });
   r.post('/ideas', async c => {
     const b = await json(c);
     const text = typeof b.text === 'string' ? b.text.trim() : '';
@@ -406,6 +418,12 @@ export function collabRoutes(deps) {
     const view = watchView({ state: collab.live.state(), board: service.board(), conv: collab.home() });
     for (const card of view.cards) card.sources = collab.watchSources(card);
     return c.json(view);
+  });
+  // T-491: the watch-face complications (pending, quota, next release, closed per hour, machines) in one small view.
+  r.get('/glance', c => {
+    c.header('cache-control', 'no-store');
+    const b = service.board({ project: 'all' });
+    return c.json(glanceView({ state: collab.live.state(), pulse: collab.pulse.view(), tickets: b.tickets, projects: service.projects(), now: store.now() }));
   });
   return r;
 }

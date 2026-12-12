@@ -14,7 +14,7 @@ const clientId = (value) => {
 };
 
 export const CARD_LABELS = ['fix', 'stuck', 'lack', 'neither', 'hold'];
-export function createCollabService({ store, config, hub }) {
+export function createCollabService({ store, config, hub, cardAnnotations = () => [] }) {
   const { db, now } = store;
   const views = createViews({ store, config });
   const project = (id) =>
@@ -382,6 +382,7 @@ export function createCollabService({ store, config, hub }) {
           ? body.choice
           : '通过')
         : replyText;
+      const annotations = cardAnnotations(id).map(l => ({ msgUid: l.msg_uid, inboxSeq: l.inbox_seq }));
       const answer = {
         source: pmFinal ? 'pm_final' : 'owner',
         ...(pmFinal ? { heldText: pmFinal.heldText, heldAt: pmFinal.heldAt, decision: pmFinal.decision, label: pmFinal.label, via: 'pm', quote: pmFinal.heldText, heldItems: pmFinal.items } : {}),
@@ -390,6 +391,7 @@ export function createCollabService({ store, config, hub }) {
         choice: body.choice ?? null,
         text: replyText ?? null,
         ...(notes ? { notes } : {}),
+        ...(annotations.length ? { annotations } : {}),
         summary,
         ...(uploaded ? { files: uploaded } : {}),
         at: iso(t),
@@ -444,6 +446,7 @@ export function createCollabService({ store, config, hub }) {
             ...(uploaded ? { files: uploaded.map((f, n) => ({ n, ...f })) } : {}),
             cardRev: row.rev,
             checklist: checksOf(id),
+            ...(annotations.length ? { annotations } : {}),
           },
           applied: answer.applied,
         },

@@ -39,6 +39,7 @@ export function createIdeaPool({ client, ownerId, store }) {
   const raw = async (uid, status) => ({ items: await client().list(uid, { status }) });
   const get = async (uid, id) => view(uid, await client().get(uid, poolId(id)));
   const create = async (uid, { text, clientId }) => view(uid, await client().create(uid, { kind: 'text', body: text, ...(clientId ? { client_id: clientId } : {}) }));
+  const createVoice = async (uid, audio) => view(uid, await client().createVoice(uid, audio));
   async function act(uid, id, action) {
     const n = poolId(id);
     if (action === 'make_ticket') { const cur = await client().get(uid, n); store.setState(askedKey(uid, id), Date.now()); return { idea: view(uid, cur), asked: true }; }
@@ -55,5 +56,5 @@ export function createIdeaPool({ client, ownerId, store }) {
     if (hit) return view(uid, await client().returnIdea(uid, hit.id, { note }));
     return view(uid, await client().create(uid, { kind: 'text', body: title, client_id: clientId }));
   }
-  return { owner, list, raw, get, create, act, plan, returnTicket, uiId, poolId };
+  return { owner, list, raw, get, create, createVoice, act, plan, returnTicket, uiId, poolId };
 }

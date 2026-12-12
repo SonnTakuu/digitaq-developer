@@ -21,6 +21,8 @@ To detach, remove both registrations and the directory. Preserve tables and file
 
 看板票据的排版字段沿用 `/api/collab/pm/tickets` 的创建／修改接口和 `/api/collab/tickets/:id` 的读接口。Owner 的按钮用 `POST /api/tickets/:id/release-request`（`{action:"urgent"|"defer"|"cancel"}`）和 `POST /api/tickets/:id/release-suggest/accept|undo`（无需正文）；返回 `{ticket, version}`，请求接口另回 `inboxSeq`。撤回待处理请求会清空 `releaseRequest`，不改 `release`。
 
+卡片批注用聊天消息的 `collabRef: {kind:"card", id, intent:"annotation"}`；不改变卡状态或修订号。工单详情的 `annotations` 返回原消息与回执。PM 收到 `say.intent="annotation"`，不是作答；最终 `card_reply.reply.annotations` 按原发送顺序带 `{msgUid, inboxSeq}` 引用。用原 `say` 的 `/api/collab/pm/inbox/:seq/files/:n` 获取音频，转写也更新原条目，不复制附件。未指定该意图的卡片消息沿用原行为。
+
 `GET /api/collab/board` 与看板启动接口的 `products` 每项含 `{id, name, prodVersion, stale}`。数据源是 `modules/board/product-versions.json` 中的 `/version.json`，服务启动时读取，之后每十分钟读取一次；取不到时保留上次有效的 `prodVersion`，从未读到则为 `null`，两种情况均标 `stale: true`。
 
 列表与详情的工单共用只读 `verification`（`{version, at}` 或 `null`）。仅当正式环境回执和当前待验卡的版本能对上时才有值；执行线完成、排期、无可核版本的卡都不算。此字段由服务读时生成，不进备份。

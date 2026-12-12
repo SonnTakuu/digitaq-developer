@@ -107,7 +107,10 @@ function cbSteps(c){if(!c)return"";if(!c.steps||!c.steps.length)return c.tryNone
 function cbStepShot(x){if(x.img)return cbImgs([x.img]).replace('<div class="cbimgs"','<div class="cbimgs" style="--cbcap:min(40dvh,360px);margin-top:8px"');
  return x.no?"<em>"+imesc(t("cb.noShot",{x:x.no.replace(/^这一步没有截图\s*[：:]\s*/,"")}))+"</em>":""}
 function cbPath(p){return p&&p.length?'<div class="cbpath" aria-label="'+imesc(t("cb.pathA",{x:p.join(" \u203a ")}))+'">'+CBI.pin+"<span>"+p.map(imesc).join("<i>\u203a</i>")+"</span></div>":""}
-function cbGoBtn(c,key,cls){var u=c&&c.see&&cbHref(c.see.link);return u?'<a class="cbgo press'+(cls?" "+cls:"")+'" href="'+imesc(u)+'" target="_blank" rel="noopener" data-cbseen="'+imesc(key||"")+'"><span>'+imesc(c.see.label||t("cb.go"))+"</span>"+CBI.go+"</a>":""}
+/* T-494: in the native shell the plan page opens in the in-app Safari with the speak-while-viewing rail on top; what is said hangs on this card (plan.open). Elsewhere: the plain link. */
+function cbPlanNative(a,e){var c=window.NWEB_NATIVE&&NWEB_NATIVE.caps;if(!(c&&c.planVoice)||typeof window.NWEB_NATIVE_CALL!=="function"||!a.dataset.cbcard)return false;e.preventDefault();e.stopPropagation();
+ Promise.resolve(NWEB_NATIVE_CALL("plan.open",{url:a.href,card:a.dataset.cbcard})).catch(function(){window.open(a.href,"_blank","noopener")});return true}
+function cbGoBtn(c,key,cls){var u=c&&c.see&&cbHref(c.see.link);return u?'<a class="cbgo press'+(cls?" "+cls:"")+'" href="'+imesc(u)+'" target="_blank" rel="noopener" data-cbseen="'+imesc(key||"")+'" data-cbcard="'+imesc(c.id||"")+'"><span>'+imesc(c.see.label||t("cb.go"))+"</span>"+CBI.go+"</a>":""}
 function cbDraft(id){dqdLoad();return CB.draft[id]||(CB.draft[id]={fix:false,text:"",pick:null,multi:null,conf:false})}
 /* ---- T-165 (draft part of T-112 C, t112-view 1b0fe5b): what he typed and has not sent stays on this device, per account and place, until the
    server took it or he emptied the box; closing a window, another window, a reload or the app being killed do not lose it.
@@ -696,9 +699,10 @@ function cbPage(id){var s=cbS(),tk=CBD.tk(s,id);if(!tk)return'<div class="cbempt
   if(c.kind==="release"&&c.notVerified&&c.notVerified!=="无")h+='<section class="cbs">'+cbReleaseNotVerified(c)+"</section>";
   if(cbReleaseOpen(c))h+='<section class="cbs">'+cbReleaseOpen(c)+"</section>";
   h+=sec("cb.h.reply",cbReply(c));
+  h+=cfAnnotations(tk,c);
   if(c.kind==="release"&&c.more&&c.more.length)h+=cbReleaseDetails(c);
   else if(c.more&&c.more.length)h+='<section class="cbs cbmore"><h4>'+t("cb.h.more")+"</h4>"+c.more.map(function(x,mi){return"<h5>"+imesc(x[0])+'</h5><p class="cbp1">'+cbRichC(c,"more"+mi,x[1])+"</p>"}).join("")+"</section>"}
- else if(la)h+=cbReply(la);
+ else if(la)h+=cbReply(la)+cfAnnotations(tk,la);
  if(c){var fold="ticket:"+id;h+='<details class="cbTicketAll" data-cbdetails="'+imesc(fold)+'"'+(CB.exp[fold]?" open":"")+'><summary>'+t("cb.allTicket")+'</summary>'}
  if(tk.g!=="dropped"){var now=cbNow(tk);h+='<div class="cbnow"><div><small>'+t("cb.now.at")+"</small><b>"+imesc(now.step)+"</b></div><div><small>"+imesc(now.label)+"</small><b>"+imesc(now.value)+"</b></div>"+(tk.next?'<p class="cbp1">'+imesc(tk.next)+"</p>":"")+"</div>"}
  if(dep&&cbCardOf(dep.id,null,true))h+='<button class="cbcall press g-unblock" data-cbtix="'+imesc(dep.id)+'"><span><b>'+imesc(t("cb.call.dep",{k:cbKind(cbCardOf(dep.id,null,true).kind)}))+"</b><small>"+imesc(dep.title)+"</small></span>"+CBI.right+"</button>";
@@ -1099,6 +1103,7 @@ addEventListener("click",function(e){var tg=e.target;if(!tg.closest||!cbOn())ret
  if(d.cbivx!=null){eat();cbINote(d.cbof,d.cbivx).voice=null;cbPaintWin();return}
  if(d.cbigo){eat();cbIGo(d.cbigo);return}
  if(b.id==="cbsyb"&&b.classList.contains("mic")){eat();vlTap("cb");return}
+ if(d.cbcard&&b.tagName==="A"&&cbPlanNative(b,e))return;
  if((d.cbseen!=null||d.kitlink!=null||b.target==="_blank")&&b.tagName==="A"){e.stopPropagation();return}
  /* the chat's own rows in the talk (cfTalkH): play / show-hide transcript / transcribe are the chat's handlers; photo viewer, downloads and the kit's player are handled by their own listeners */
  if(tg.closest("#cbW .cftalk")){if(d.impl){eat();implay(d.impl);return}if(d.imtg){eat();imtx(d.imtg);cbPaintWin();return}if(d.imtxr){eat();imtxr(d.imtxr);cbPaintWin();return}if(d.bamedia||b.matches("a.dq-chat-file,.dq-chat-voice>button"))return}
@@ -1280,7 +1285,7 @@ function cfTk(x,old){var ch={},R=x.reach||{};Object.keys(R).forEach(function(k){
  var t={id:x.id,p:x.project,title:x.title||"",type:x.type||"feature",g:x.column||x.state,step:x.step,flow:x.flow,fkeys:S.filter(function(s){return s.state!=="skipped"}).map(function(s){return s.key}),
   since:cfMs(x.stepSince),who:x.waitingOn&&x.waitingOn.who||"pm",whoNote:x.waitingOn&&x.waitingOn.note||null,blocked:x.blocked?1:0,dep:x.dependsOn&&x.dependsOn[0]||null,deps:x.dependsOn||[],ch:ch,reach:R,verification:x.verification,
   said:x.said||[],got:x.understanding||"",added:x.added||[],next:x.nextNote||"",closedAt:cfMs(x.closedAt),from:x.fromIdea?{idea:x.fromIdea,title:""}:null,rev:x.rev,planSubmitted:x.planSubmitted,lm:x.lastMessage||null,ua:cfMs(x.updatedAt),lc:cfMs(x.laneChangedAt),ln:x.lanes||null,ca:cfMs(x.createdAt),pri:x.priority||""};
- if(old){if(old.notes)t.notes=old.notes;if(old.talk)t.talk=old.talk;if(old._talkd)t._talkd=old._talkd;if(old.lanes)t.lanes=old.lanes;if(old.from&&t.from)t.from.title=old.from.title}return t}
+ if(old){if(old.notes)t.notes=old.notes;if(old.talk)t.talk=old.talk;if(old.annotations)t.annotations=old.annotations;if(old._talkd)t._talkd=old._talkd;if(old.lanes)t.lanes=old.lanes;if(old.from&&t.from)t.from.title=old.from.title}return t}
 function cfRcText(r){return r==="queued"?t(CFL.pm.listening?"cb.rc.queued":"cb.rc.left"):r==="seen"?t("cb.rc.seen"):r==="joined"?t("cb.rc.joined"):r==="handled"?t("cb.rc.handled"):r==="imported"?t("cb.rc.imported"):""}
 function cfStepName(k){return CFSTEPS.indexOf(k)>=0?t("cb.s."+k):CFL.sn[k]||k}
 function cfAns(c,a){var m=c.mode0,tx;if(!a.ok)tx=a.text||"";
@@ -1290,7 +1295,7 @@ function cfAns(c,a){var m=c.mode0,tx;if(!a.ok)tx=a.text||"";
  else tx=t(m==="done"?"cb.r.done":m==="close"?"cb.r.close":c.kind==="release"?"cb.r.pass":m==="approve"||c.kind==="dev"?"cb.r.approve":"cb.r.pass");
  var ap=a.applied||{},to=ap.to||{},fr=ap.from||{},say=to.column==="done"?t("cf.say.closed"):to.step&&to.step!==fr.step?t("cf.say.to",{x:cfStepName(to.step)}):"";
  /* an imported reply (answer.imported, public collaboration contract 变更 09:31 item 2 / 10:26) is marked as such and has no "handed to the PM" receipt */
- var rcp=a.imported?"imported":a.receipt;return{ok:!!a.ok,at:cfMs(a.at),text:tx,say:say,receipt:rcp,rc:cfRcText(rcp),imp:!!a.imported,files:a.files||[],picks:a.picks||null,notes:a.notes||null,q:a.source==="pm_final"&&a.heldText||"",lb:a.label||"fix",from:a.from||null}}
+ var rcp=a.imported?"imported":a.receipt;return{ok:!!a.ok,at:cfMs(a.at),text:tx,say:say,receipt:rcp,rc:cfRcText(rcp),imp:!!a.imported,files:a.files||[],picks:a.picks||null,notes:a.notes||null,annotations:a.annotations||[],q:a.source==="pm_final"&&a.heldText||"",lb:a.label||"fix",from:a.from||null}}
 function cfFileUrl(id){return id?"/api/collab/files/"+encodeURIComponent(id):""}   /* T-136: an item's / option's picture */
 function cfCard(x){var rp=x.reply||{},m=rp.mode||"pass",see=x.see||{},tr=x.try||{};
  var c={id:x.id,ticket:x.ticket,kind:x.kind,at:cfMs(x.issuedAt),rev:x.rev,todo:x.todo||"",ifnot:x.ifNot||"",mode0:m,held:x.state==="held",hold:x.state==="held"&&x.hold?{text:x.hold.text||"",at:cfMs(x.hold.at),lb:x.hold.label||"fix"}:null,wd:x.state==="withdrawn",wr:x.withdrawReason||"",wa:cfMs(x.withdrawnAt),p:x.project||null,
@@ -1430,7 +1435,8 @@ function cfDetail(id){if(!cfOn()||!id||id==="proj"||id==="feed")return;var iid=i
   else{CFL.dc[id]={cards:j.cards||[],messages:j.messages||[]};var tk=cbTix(id);if(j.ticket){newer=!tk||tk.rev<j.ticket.rev;cfMerge({ticket:j.ticket});tk=cbTix(id)}
    (j.cards||[]).forEach(function(x){var c=cfCard(x),S=CFS,k=S.cards.map(function(y){return y.id}).indexOf(c.id);if(c.wd){if(k>=0)S.cards.splice(k,1);if(!S.wd.some(function(y){return y.id===c.id}))S.wd.push(c)}else if(k>=0)S.cards[k]=c;else S.cards.push(c)});
    (j.messages||[]).forEach(function(x){var m=cfMsg(x),k=CFS.msgs.map(function(y){return y.id}).indexOf(m.id);if(k>=0)CFS.msgs[k]=m;else CFS.msgs.push(m)});
-   if(tk){var n0=(tk.talk||[]).filter(function(x){return x.who==="pm"}).length;tk.talk=(j.lines||[]).filter(function(l){return!l.recalled}).slice().reverse().map(function(l){return{who:l.who==="owner"?"me":"pm",at:cfMs(l.at),text:cfLineText(l),msg:l.msgUid,receipt:l.receipt,attachments:l.attachments,caption:l.caption,message:cfLM(l.message)}});
+   if(tk){var n0=(tk.talk||[]).filter(function(x){return x.who==="pm"}).length;tk.talk=(j.lines||[]).filter(function(l){return!l.recalled}).slice().reverse().map(cfTicketLine);
+    tk.annotations=(j.annotations||[]).map(cfTicketLine);
     tk.notes=tk.talk.filter(function(x){return x.who==="me"});var n1=tk.talk.filter(function(x){return x.who==="pm"}).length;if(CB.det===id){cfPmSeen(id);if(n1>n0&&tk._talkd)CB.pmReply=true;if(cbTicketThread(id)&&tk._talkd&&n1>n0)CFL.toEnd=1}tk._talkd=1;
     if(j.ticket&&j.ticket.rev===tk.rev&&j.ticket.lanes)tk.lanes=j.ticket.lanes;if(j.idea&&tk.from)tk.from.title=j.idea.title||""}}
   if(iid){var xi=CBD.idf(CFS,iid);if(xi&&CB.det===id){var p1=(xi.chat||[]).filter(function(m){return m.who==="pm"}).length;if(xi._pn!=null&&p1>xi._pn)CFL.toEnd=1;xi._pn=p1;cfPmSeen(id)}}
@@ -1439,6 +1445,7 @@ function cfDetail(id){if(!cfOn()||!id||id==="proj"||id==="feed")return;var iid=i
 /* One chat only: a line in a card / ticket / idea window is the ordinary chat message (the server sends its chat view with the line) and is drawn by the chat's own row (imRowH):
    text, image, screenshot, voice with transcript, quote - the same as in the conversation. Messages older than the chat's loaded page are kept in CFL.lm so play / transcript / open-photo work on them too. */
 function cfLM(x){if(!x||!x.id)return null;var o=CFL.lm[x.id];if(o)["_so","_p","_w","_trq","_txb"].forEach(function(k){if(o[k]!=null&&x[k]==null)x[k]=o[k]});CFL.lm[x.id]=x;return x}
+function cfTicketLine(l){return{card:l.ctx&&l.ctx.kind==="card"?l.ctx.id:null,who:l.who==="owner"?"me":"pm",at:cfMs(l.at),text:cfLineText(l),msg:l.msgUid,receipt:l.receipt,attachments:l.attachments,caption:l.caption,message:cfLM(l.message)}}
 function cfLmExtra(k){var L=imM(k).items,o=[];Object.keys(CFL.lm).forEach(function(id){var m=CFL.lm[id];if(m.conversationId===k&&!L.some(function(y){return y.id===id}))o.push(m)});return o}
 function cfLineText(l){var x=l.text||"";return l.input==="voice"?t("cb.voice.said",{d:""}).replace(/\s+(?=[\uff3d\]])/,"")+(x?" "+x:""):x}
 /* conversation rows: the numbers of each PM conversation (home = all projects; a bound one = its project) */
@@ -1605,17 +1612,20 @@ var cf0page=cbPage;cbPage=function(id,rail){if(!cfOn())return cf0page(id);var tk
   openTalk=CB.pmReply||talk.some(function(m){return m.who==="pm"}),recent=CFS.wd.find(function(c){return c.ticket===id&&c.wa});
  if(card&&openTalk){var marker='</h2>';h=h.replace(marker,marker+'<button class="cbb press cbpm-jump" data-cbjump="talk">'+imesc(t(CB.pmReply?"cb.pmReply":"cb.readPmReply"))+CBI.down+'</button>')}
  if(recent&&!card)h=h.replace("</h2>","</h2>"+cbWithdrawnNotice(recent));
+ if(!rail){var shown=new Set(cfCardNotes(tk,card||cbCardOf(id)).map(function(m){return m.msg}));talk=talk.filter(function(m){return !shown.has(m.msg)})}
  return h+x+(rail?"":cfTalkH(talk,false))};
 function cfTicketTalk(tk){return tk.talk||(tk.notes||[]).map(function(n){return Object.assign({who:"me"},n)})}
+function cfCardNotes(tk,c){if(!c)return[];var included=c.ans&&new Set((c.ans.annotations||[]).map(function(n){return n.msgUid}));return(tk.annotations||[]).filter(function(m){return m.card===c.id&&(!included||included.has(m.msg))})}
+function cfAnnotations(tk,c){var notes=cfCardNotes(tk,c);return notes.length?cfTalkH(notes,false,true):""}
 /* the talk with the PM in a window (ticket / card / idea): his lines right, the PM's left, in time order. A line of his is "PM replied" once a
    PM line follows it (the reply is right below); otherwise the inbox receipt (handed over / got it / handled). 产品决定: where he said it,
    the PM's answer has to show up there too. */
-function cfTalkH(L,idea){var h='<section class="cbs cftalk" id="cftalk"><h4>'+t(idea?"cb.idea.chat":"cf.talk",{name:pjPmName()})+"</h4>";
+function cfTalkH(L,idea,annotations){var h='<section class="cbs cftalk" id="'+(annotations?"cfannotations":"cftalk")+'"><h4>'+t(annotations?"cf.annotations":idea?"cb.idea.chat":"cf.talk",{name:pjPmName()})+"</h4>";
  if(!L.length)return h+'<p class="cbp1 cbdim">'+t(idea?"cb.idea.chat0":"cf.talk0",{name:pjPmName()})+"</p></section>";
- var M=[],MI=L.map(function(m){var x=m.message&&imfm(m.message.conversationId,m.message.id)||m.message;if(x&&imc(x.conversationId)){M.push(x);return M.length-1}return-1}),lastMe=imlastMe(M);
+ var M=[],MI=L.map(function(m){var x=m.message&&imfm(m.message.conversationId,m.message.id)||m.message;if(x&&(annotations||imc(x.conversationId))){M.push(x);return M.length-1}return-1}),lastMe=imlastMe(M);
  return h+'<div class="cbic">'+L.map(function(m,i){var me=m.who==="me",later=L.slice(i+1).some(function(y){return y.who==="pm"}),
    rc=me?(later?t("cb.rc.replied"):m.vp?t("cb.voice.stt"):cfRcText(CFL.rc["line:"+m.msg]||m.receipt)):"",j=MI[i];
-   if(j>=0)return'<div class="cbl cbchat '+(me?"me":"pm")+'">'+imRowH(imc(M[j].conversationId),M,j,lastMe).replace(new RegExp('<button type="button" class="cfref press" data-cfref="'+((CB.det||"").indexOf("idea:")===0?"":"ticket:")+(CB.det||"").replace(/[^\w:-]/g,"")+'"[^>]*>[\\s\\S]*?</button>'),"")+'<em class="cbrc">'+imesc(pjAgo(m.at))+"</em></div>";   /* the chat's own row (its receipt is in the row); the window's own ref chip is left out */
+   if(j>=0)return'<div class="cbl cbchat '+(me?"me":"pm")+'">'+imRowH(imc(M[j].conversationId)||{type:"assistant"},M,j,lastMe).replace(new RegExp('<button type="button" class="cfref press" data-cfref="'+((CB.det||"").indexOf("idea:")===0?"":"ticket:")+(CB.det||"").replace(/[^\w:-]/g,"")+'"[^>]*>[\\s\\S]*?</button>'),"")+'<em class="cbrc">'+imesc(pjAgo(m.at))+"</em></div>";   /* the chat's own row (its receipt is in the row); the window's own ref chip is left out */
    return'<div class="cbl '+(me?"me":"pm")+'">'+(me?"":'<b class="cfwho">'+imesc(pjPmName())+"</b>")+(m.attachments&&m.attachments.length?imAttachmentGroup(m.attachments,m.caption,"cbtb"):'<div class="cbtb immd cbmd">'+pjMd(m.text)+"</div>")+'<em class="cbrc">'+imesc(pjAgo(m.at)+(rc?" \u00b7 "+rc:""))+"</em></div>"}).join("")+"</div></section>"}
 function tk_lane(s){return["todo","doing","review","done","blocked","dropped"].indexOf(s)>=0?t("cf.lane."+s):""}
 var cf0open2=cbOpen;cbOpen=function(id){if(cfOn()){id=cfNorm(id);if(!id)return}var r=cf0open2(id,arguments[1]);if(cfOn())cfDetail(id);

@@ -6,7 +6,7 @@ import { scanSecrets } from './validate.mjs';
 // The Mac that runs the Hermes kanban pushes one snapshot (tools/board-pulse/snapshot.py) every 1-2 minutes; only the newest is kept.
 // "Your recent instructions" are joined here at read time: the Owner's inbox items of the last 2 hours (this server's own table)
 // against the snapshot's per-ticket execution state. Nothing is estimated here; a missing basis stays null.
-const KEYS = new Set(['v', 'generatedAt', 'source', 'lanes', 'tickets', 'trains', 'paused', 'quota', 'system', 'alerts', 'unavailable']);
+const KEYS = new Set(['v', 'generatedAt', 'source', 'lanes', 'tickets', 'trains', 'paused', 'quota', 'system', 'alerts', 'unavailable', 'hosts', 'closedHourly']);   // T-491: hosts[] and closedHourly[] feed the watch-face complications
 const RECENT_MS = 2 * 3600_000;
 const REFRESH_MS = 240_000;            // re-announce an unchanged snapshot at least this often, so the page can tell it is fresh
 const KINDS = ['say', 'card_reply', 'card_hold', 'idea_new'];
@@ -23,7 +23,9 @@ export function createPulse({ store, publish }) {
     for (const k of ['lanes', 'quota', 'system', 'trains', 'paused']) {
       if (body[k] != null && (typeof body[k] !== 'object' || Array.isArray(body[k]))) throw badField(k);
     }
-    for (const k of ['tickets', 'alerts', 'unavailable']) if (body[k] != null && !Array.isArray(body[k])) throw badField(k);
+    for (const k of ['tickets', 'alerts', 'unavailable', 'hosts', 'closedHourly']) if (body[k] != null && !Array.isArray(body[k])) throw badField(k);
+    if (body.hosts && (body.hosts.length > 6 || body.hosts.some(h => !h || typeof h.name !== 'string' || h.name.length > 20 || (h.load != null && !(typeof h.load === 'number' && h.load >= 0 && h.load <= 100))))) throw badField('hosts');
+    if (body.closedHourly && (body.closedHourly.length > 48 || body.closedHourly.some(n => !Number.isInteger(n) || n < 0))) throw badField('closedHourly');
     scanSecrets(body);
     const prior = store.getState('pulse');
     const { generatedAt: _a, ...content } = body;

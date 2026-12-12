@@ -135,6 +135,7 @@ html.finding .find{opacity:1;pointer-events:auto;transform:none}
 html.away .find{opacity:0 !important;pointer-events:none !important}
 /*{{KIT:menu.css}}*/
 /*{{KIT:scope-chips.css}}*/
+/*{{KIT:chart.css}}*/
 /*{{KIT:view-switch.css}}*/
 .menu button[aria-selected=true]{background:var(--sel)}
 .menu [aria-checked=true]{font-weight:600}
@@ -4596,6 +4597,7 @@ function selmode(on){R.classList.toggle("sel",on);S.sel={};menu(false);draw(true
 /*{{KIT:menu-row.js}}*/
 /*{{KIT:slash-menu.js}}*/
 /*{{KIT:scope-chips.js}}*/
+/*{{KIT:chart.js}}*/
 /*{{KIT:view-switch.js}}*/
 /*{{KIT:render.js}}*/
 /*{{KIT:modules.js}}*/
@@ -19833,7 +19835,7 @@ html.g293.g-meas #gHead,html.g293.g-meas #gHead .g-title b{transition:none}
 
   function all() {
     decide();   /* 决定卡滚位和 g293 无关：原生 Duo 外屏／内屏带竖栏（rail），g293 不开，原来跟着被跳过 */
-    if (!R.classList.contains('g293')) return;
+    if (!R.classList.contains('g293')) { qPaint(); return }  /* 原生竖轴也能打开额度面板，脉搏晚到时仍需刷新 */
     badge(); entry();
     var W = $('#cbW'); if ((W && W.getAttribute('aria-hidden') === 'false' || R.classList.contains('g-chat-open')) && R.classList.contains('g-q-open')) quotaOpen(false);
     qPaint(); qSheet(); qCols();
@@ -19846,8 +19848,10 @@ html.g293.g-meas #gHead,html.g293.g-meas #gHead .g-title b{transition:none}
       for (var i = 0; i < rs.length; i++) { var n = rs[i].target; if (n.closest && n.closest('#gQ,.g-topedge,#chm,.g-purw>.g-qr')) continue; if (q) return; q = requestAnimationFrame(function () { q = 0; all(); edgeH() }); return }
     }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-selected', 'aria-hidden', 'class', 'hidden'] });
     addEventListener('resize', function () { requestAnimationFrame(function () { edgeH(); qSheet(); qCols(); onScroll(null) }) });
-    window.G326 = { quota: quotaOpen };
   }
+  /* 原生额度入口不等看板外壳 boot；系统竖轴模式也能打开同一个检查器。 */
+  window.G326 = { quota: quotaOpen };
+  addEventListener('nwebnativechange', function () { if (R.classList.contains('g-q-open')) requestAnimationFrame(qSheet) });
   boot();
 })();
 </script>

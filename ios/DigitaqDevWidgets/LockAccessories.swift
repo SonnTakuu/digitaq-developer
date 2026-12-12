@@ -165,6 +165,11 @@ struct WatchMicrophoneWidget: Widget {
 
 #if os(watchOS)
 @main struct WatchAccessories: WidgetBundle {
-    var body: some Widget { WaitingWidget(); WatchMicrophoneWidget() }
+    // T-491: his order (T-490 08:07): pending, record, quota, next release, closed per hour, machines; then the overview.
+    // The existing 「运行状况」 widget stays so faces that already use it keep working.
+    var body: some Widget {
+        PendingGlance(); WatchMicrophoneWidget(); QuotaGlance(); ReleaseGlance(); ClosedGlance(); HostsGlance(); OverviewGlance()
+        WaitingWidget()
+    }
 }
 #endif

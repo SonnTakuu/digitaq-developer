@@ -45,14 +45,19 @@ export function createCollab({ db, config, workAccess, chat, chatStore, hub: raw
   const store = createCollabStore({ db, now });
   const access = createCollabAccess({ config, store, workAccess });
   const restates = createRestates({ store, chat, enabled: access.enabled, log });
-  const service = createCollabService({ store, config, hub });
+  // The board owns line references; the host's chat store owns message metadata and audio.
+  const cardAnnotations = id => db.prepare(`SELECT * FROM nweb_collab_line
+    WHERE ctx_kind='card' AND ctx_id=? AND who='owner' AND recalled_ms IS NULL ORDER BY rowid`).all(id)
+    .filter(l => JSON.parse(chatStore.getMsgByUid(l.msg_uid)?.meta ?? '{}')?.collabRef?.intent === 'annotation');
+  const service = createCollabService({ store, config, hub, cardAnnotations });
   const lines = createCollabLines({ store, config });
   const cfg = () => config.collab ?? {};
   const active = (id, conv) => access.allowed(id) && conv?.type === 'assistant' && Boolean(conv.agent_bot) && conv.agent_bot === chat.projectBot();
   function validateRef(ref) {
     const bad = () => new AppError(400, 'bad_collab_ref', '协作引用不对');
     if (!ref || typeof ref !== 'object' || Array.isArray(ref) || Object.keys(ref).some(k => !['kind', 'id', 'intent', 'noteOnly', 'label'].includes(k)) ||
-        !['none', 'project', 'ticket', 'card', 'idea'].includes(ref.kind) || (ref.intent != null && !['ticket', 'idea', 'wish'].includes(ref.intent))) throw bad();
+        !['none', 'project', 'ticket', 'card', 'idea'].includes(ref.kind) || (ref.intent != null && !['ticket', 'idea', 'wish', 'annotation'].includes(ref.intent))) throw bad();
+    if (ref.intent === 'annotation' && (ref.kind !== 'card' || ref.label !== undefined || ref.noteOnly !== undefined)) throw bad();
     if (ref.label !== undefined && (ref.kind !== 'card' || !CARD_LABELS.includes(ref.label))) throw bad();
     if (ref.noteOnly !== undefined && (ref.kind !== 'card' || ref.noteOnly !== true)) throw bad();
     if (ref.kind === 'none') {
@@ -98,6 +103,8 @@ export function createCollab({ db, config, workAccess, chat, chatStore, hub: raw
     const messages = db.prepare('SELECT * FROM nweb_collab_message WHERE ticket_id=? AND retracted_ms IS NULL ORDER BY created_ms DESC,num DESC').all(id).map(service.messageView);
     const result = { version: store.version(), ticket, cards, messages, lines: listLines({ ticket: id, limit: 50 }).lines,
       idea: ticket.fromIdea ? service.getIdea(ticket.fromIdea) : null };
+    const annotations = cards.flatMap(card => cardAnnotations(card.id).map(lineView));
+    if (annotations.length) result.annotations = annotations;
     if (pm) result.events = db.prepare(`
       SELECT e.at_ms,e.actor,e.actor_ref,e.obj_kind,e.obj_id,e.action,e.detail
       FROM nweb_collab_event e
@@ -210,7 +217,7 @@ export function createCollab({ db, config, workAccess, chat, chatStore, hub: raw
   }
   function rejectCardFromMessage(ctx, msg, messageText) {
     // T-103: every message on a waiting card holds it; noteOnly from pages loaded before T-103 is accepted but no longer exempts.
-    if (!['text', 'voice', 'image'].includes(msg.kind)) return;
+    if (ctx.intent === 'annotation' || !['text', 'voice', 'image'].includes(msg.kind)) return;
     const card = pendingCard(ctx);
     if (!card) return;
     const fallback = msg.kind === 'voice' ? '［语音］' : msg.kind === 'image' ? '［图片］' : '［文字］';
@@ -236,15 +243,16 @@ export function createCollab({ db, config, workAccess, chat, chatStore, hub: raw
     const prior = db.prepare('SELECT * FROM nweb_collab_line WHERE msg_uid=?').get(msg.uid);
     // A card-bound message holds the card (T-103); late voice transcription edits only update the held words.
     if (!prior && !meta.restateMessageId) rejectCardFromMessage(ctx, msg, text);
-    if (msg.kind === 'voice' && text) service.updateHoldText(msg.uid, redactText(text, { max: 600 }));
-    const line = prior ? lines.edited(msg.uid, text ?? '', `${msg.stt_state}:${msg.edited_ms ?? now()}`, (meta.attachmentIds || reviewCtx) && msg.kind === 'voice' ? voiceState : null) : lines.created({ msgUid: msg.uid, convUid: conv.uid, reviewCtx, ctx, project, input: msg.kind,
+    const annotation = ctx.intent === 'annotation';
+    if (!annotation && msg.kind === 'voice' && text) service.updateHoldText(msg.uid, redactText(text, { max: 600 }));
+    const line = prior ? lines.edited(msg.uid, text ?? '', `${msg.stt_state}:${msg.edited_ms ?? now()}`, (meta.attachmentIds || reviewCtx || annotation) && msg.kind === 'voice' ? voiceState : null) : lines.created({ msgUid: msg.uid, convUid: conv.uid, reviewCtx, ctx, project, input: msg.kind,
       text, intent: meta.restateMessageId ? 'confirm_restate' : ctx.intent ?? null, restateMessageId: meta.restateMessageId, files, voice: msg.kind === 'voice' ? { durationMs: msg.voice_ms, transcript: voiceState } : null,
       checklist: ctx.kind === 'card' ? service.checksOf(ctx.id) : null,
       replyTo: msg.reply_to_id ? chatStore.getMsgById(msg.reply_to_id)?.uid ?? null : null,
       from: meta.advRef ? { adv: meta.advRef.adv, kind: meta.advRef.kind } : null, // T-120 hand-over: which advisor / polishing conversation it came from
       doc: advdoc?.take(conv.uid) ?? null }); // T-163: the Owner's ✓ on the canvas carries its ops into the inbox item
     if (ctx.kind === 'idea') db.prepare("UPDATE nweb_collab_idea SET state='talking',rev=rev+1,updated_ms=? WHERE id=? AND state='open'").run(now(), ctx.id);
-    if (!prior && msg.kind === 'text') advisor.ownerLine({ convUid: conv.uid, text, inboxSeq: line.inboxSeq });
+    if (!prior && !annotation && msg.kind === 'text') advisor.ownerLine({ convUid: conv.uid, text, inboxSeq: line.inboxSeq });
     if (!prior || prior.text !== line.text) lineChanged(ctx);
     return maskChat(msg) ? { ...line, masked: true } : line;
   }
@@ -318,14 +326,16 @@ export function createCollab({ db, config, workAccess, chat, chatStore, hub: raw
     voiceTimers.set(args.msg.uid, timer);
   }
   function created(args) {
+    const meta = JSON.parse(args.msg.meta ?? '{}');
+    // Store an annotation (including its original audio) before acknowledging it. An answer can follow before STT finishes.
+    if ((args.ref ?? meta.collabRef)?.intent === 'annotation') return record(args);
     if (isReview(args.conv.uid)) return record(args);
-    const id = args.msg.meta && JSON.parse(args.msg.meta).restateMessageId;
+    const id = meta.restateMessageId;
     if (id) args.ref = restates.confirmation(args.conv.uid, id);
     else if (['text', 'voice'].includes(args.msg.kind)) restates.respond(args.conv.uid);
     // Send the grouped original once. STT updates that same item, never a second delivery.
-    if (JSON.parse(args.msg.meta ?? '{}').attachmentIds) return record(args);
+    if (meta.attachmentIds) return record(args);
     if (args.msg.kind === 'voice' && ['pending', 'running'].includes(args.msg.stt_state)) {
-      const meta = args.msg.meta ? JSON.parse(args.msg.meta) : {};
       const { ctx } = context(args.ref ?? meta.collabRef ?? { kind: 'none' });
       // Reject immediately on message creation.  STT is only needed for the
       // searchable line/inbox copy and must not delay the card transition.

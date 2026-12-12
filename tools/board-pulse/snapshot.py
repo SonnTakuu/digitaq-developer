@@ -6,6 +6,7 @@ Runs on the Mac that hosts the Hermes kanban. Calls no model, changes nothing: i
   - the static lane limits in <HERMES_HOME>/config.yaml (kanban.max_in_progress / max_in_progress_per_profile),
   - the dynamic lane program's state (<HERMES_HOME>/state/lane-governor.json),
   - the quota snapshot (<HERMES_HOME>/state/ai-usage/codex-pool-data.php) and the quota guard (state/quota-guard/state.json),
+  - the quota budget system's output (T-276: lean-1127/live/budget-plan.json and budget-quota.json) -> quota.budget,
   - gateway / board / radar state files (gateway_state.json, alive-state.json, drain-hold.json, blocker-radar.md),
 and writes one JSON snapshot. Anything it cannot read becomes null plus an entry in "unavailable"; nothing is guessed.
 "Your recent instructions" are not computed here: the Developer server joins its own inbox with this snapshot's
@@ -31,6 +32,11 @@ CONFIG = HH + "/config.yaml"
 LANE = HH + "/state/lane-governor.json"
 QUOTA_PHP = HH + "/state/ai-usage/codex-pool-data.php"
 QUOTA_GUARD = HH + "/state/quota-guard/state.json"
+FORECAST = DA + "/kit-staging/handover/hermes-governance/lean-1127/live/quota-forecast.json"   # T-486: quota_forecast.py output, one providers[] entry per model vendor
+ROUTE = HH + "/state/quota-guard/orchestrator-route.json"   # t_6d0e0b86: who (PM / Supervisor) is on which account
+BUDGET_LIVE = os.environ.get("BOARD_PULSE_BUDGET_DIR") or DA + "/kit-staging/handover/hermes-governance/lean-1127/live"
+BUDGET_PLAN = BUDGET_LIVE + "/budget-plan.json"      # T-276 budget_plan.py (read only)
+BUDGET_QUOTA = BUDGET_LIVE + "/budget-quota.json"    # T-276 budget.py (read only)
 GATEWAY = HH + "/gateway_state.json"
 DRAIN = HH + "/state/drain-hold.json"
 ALIVE = DA + "/alive-state.json"
@@ -310,6 +316,7 @@ def lanes_and_tickets(tasks, limits, lane_state):
             eta = max(c["eta"] for c in cards)
             row["eta"] = iso(eta)
             row["ownerAt"] = iso(next_train(eta) if via == "train" else eta)
+        _sched_overlay(row)   # T-415：预计完成时间改用排程程序按 T-395 同一套算出的数（state/sched-eta.json）；删这一行即退回
         out.append(row)
     out.sort(key=lambda r: (r["ownerAt"] is None, r["ownerAt"] or "", r["ticket"]))
     return lanes, out
@@ -337,7 +344,7 @@ def quota():
             if fresh and not a.get("error"):
                 w = [{"key": {604800: "weekly", 18000: "5h"}.get(x.get("seconds")), "leftPct": round(100 - x["used"], 1), "resetAt": iso(x.get("reset_at"))}
                      for x in a.get("windows") or [] if isinstance(x.get("used"), (int, float))]
-            q["accounts"].append({"provider": "openai", "id": "gpt%d" % (i + 1), "name": a.get("username") if isinstance(a.get("username"), str) and a.get("username") else "GPT %d" % (i + 1), "windows": w,   # T-329: the login email (same source as the quota strip)
+            q["accounts"].append({"provider": "openai", "id": "gpt%d" % (i + 1), "name": a.get("username") if isinstance(a.get("username"), str) and a.get("username") else {"71bfc4": u"GPT 主（hi）", "6bbe6a": u"GPT 副（Gmail）"}.get(a.get("id"), "GPT %d" % (i + 1)), "windows": w,   # T-329 (t_91c4d099): login email, same source as the quota strip; falls back to the old name
                                   "autoReset": {"enabled": True, "disabled": False}.get(a.get("auto_reset")), "fetchedAt": iso(stamp)})
         for a in (data.get("claude") or {}).get("accounts") or []:
             if not isinstance(a, dict):
@@ -349,6 +356,7 @@ def quota():
             q["accounts"].append({"provider": "claude", "id": a.get("id"), "name": a.get("name") or a.get("id"), "windows": w, "fetchedAt": iso(f)})
         if not fresh:
             miss("quota.accounts.openai", "quota snapshot older than 10 minutes")
+    mark_route(q["accounts"])
     try:
         lane = load_json(LANE)
         v = lane.get("quota") or {}
@@ -366,7 +374,314 @@ def quota():
             miss("quota.plans", "quota guard state older than 30 minutes")
     except (OSError, ValueError):
         miss("quota.plans", "quota guard state unreadable")
+    gn = next((a["name"] for a in q["accounts"] if a.get("provider") == "openai" and isinstance(a.get("name"), str)), None)
+    # Isolate forecast failures in the build -> quota path, not the whole quota block.
+    try:
+        q["forecast"] = forecast(gn)
+    except Exception as e:
+        q["forecast"] = miss("quota.forecast", "quota forecast failed: %s" % type(e).__name__)
+    q["budget"] = budget()
+    q["budgetAt"] = budget_at()   # T-252 r2: 读数停更时 budget 为 null，但读数停在几点仍要给，面板才能写「停在几点」
+    q["now"] = usable_now(q["accounts"])
     return q
+
+
+# t_1bbdf186 (e088, inbox seq=721): "can this account be used right now" and "earliest recovery", taken from the
+# dispatch program's own judgment (kit-staging/tools/lean/quota_gate.py: claude_usable / gpt_ok, read from its cache
+# live/quota-gate.json; nothing is re-computed with other rules and no usage endpoint is called from here).
+QUOTA_GATE = DA + "/kit-staging/tools/lean/quota_gate.py"
+QG_ID = {"claude-oauth-account-4": "claude-oauth-account-4", "claude-oauth-account-2": "pro",
+         "claude-oauth-account-3": "max3", "claude-subscription-directsdk-experimental": "ultra"}   # same map as claude_usage_snapshot.py
+QG_STALE = 600
+
+
+def _qg():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("quota_gate", QUOTA_GATE)
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
+
+
+def usable_now(accounts):
+    """Adds to every account row usableNow (true / false / "unknown" = 读不到), usableWhy and recoverAt; returns the pool
+    summary quota.now. A Claude account whose 5-hour window cannot be read is "unknown", never true."""
+    out = {"at": None, "usableNow": "unknown", "usable": [], "recoverAt": None, "fiveHourCapPct": None,
+           "dispatchUsable": None, "source": "quota_gate"}
+    for a in accounts:
+        a["usableNow"], a["usableWhy"], a["recoverAt"] = "unknown", "unread", None
+    try:
+        qg = _qg()
+        c = load_json(qg.CACHE)
+        cap5 = qg.five_hour_cap()
+    except Exception as e:
+        miss("quota.now", "quota_gate unreadable: %s" % e.__class__.__name__)
+        return out
+    at = c.get("at")
+    out["at"], out["fiveHourCapPct"] = iso(at), cap5
+    if not isinstance(at, (int, float)) or NOW - at > QG_STALE:
+        miss("quota.now", "quota_gate reading older than 10 minutes")
+        return out
+    unread = set(c.get("unread") or [])
+    raw = c.get("claude_raw") or {}
+    out["dispatchUsable"] = (["gpt"] if c.get("gpt_ok") else []) + [QG_ID.get(x, x) for x in c.get("claude_ok") or []]
+    rows = {a.get("id"): a for a in accounts}
+    for name, rid in QG_ID.items():
+        a = rows.get(rid)
+        if a is None:
+            continue
+        ws = [tuple(x) for x in raw.get(name) or []]
+        reset = {w.get("key"): w.get("resetAt") for w in a.get("windows") or []}
+        if name in unread or not ws:
+            continue
+        weekly = [u for l, u in ws if "week" in l.lower() and "fable" not in l.lower()]
+        sess = [u for l, u in ws if qg.is_session(l)]
+        if qg.claude_usable(ws, 100.0):
+            if cap5 is not None and not sess:
+                a["usableWhy"] = "no_5h_reading"          # dispatch would use it; the ring must not count it as usable
+            else:
+                a["usableNow"], a["usableWhy"] = True, "ok"
+            continue
+        a["usableNow"] = False
+        why, when = [], []
+        if weekly and max(weekly) >= 100.0:
+            why.append("weekly_full")
+            when.append(reset.get("weekly"))
+        if cap5 is not None and sess and max(sess) >= cap5:
+            why.append("5h_full")
+            when.append(reset.get("5h"))
+        a["usableWhy"] = "+".join(why) or "other_window_full"
+        a["recoverAt"] = None if (not when or None in when) else max(when)
+    gpt_rows = [a for a in accounts if a.get("provider") == "openai"]
+    for a in gpt_rows:
+        if not c.get("gpt_read") or a.get("windows") is None:
+            continue
+        full = [w for w in a["windows"] if w.get("leftPct") is not None and w["leftPct"] <= 0]
+        ok = bool(c.get("gpt_ok")) and not full
+        a["usableNow"], a["usableWhy"] = (True, "ok") if ok else (False, "+".join((w.get("key") or "?") + "_full" for w in full) or "full")
+        if not ok:
+            ts = [w.get("resetAt") for w in full]
+            a["recoverAt"] = None if (not ts or None in ts) else max(ts)
+    vals = [a["usableNow"] for a in accounts if a.get("provider") in ("claude", "openai")]
+    out["usable"] = [a.get("id") for a in accounts if a.get("usableNow") is True]
+    if True in vals:
+        out["usableNow"] = True
+    elif "unknown" in vals or not vals:
+        out["usableNow"] = "unknown"
+    else:
+        out["usableNow"] = False
+    if out["usableNow"] is not True:
+        ts = [a["recoverAt"] for a in accounts if a.get("usableNow") is False and a.get("recoverAt")]
+        out["recoverAt"] = min(ts) if ts else None
+    return out
+
+
+
+def budget_at():
+    """T-252 r2: when the budget plan was last written, even when it is too old to pass through (then quota.budget is null)."""
+    try:
+        at = load_json(BUDGET_PLAN).get("at")
+    except (OSError, ValueError):
+        return None
+    return iso(at) if isinstance(at, (int, float)) else None
+
+
+def _budget_title(s):
+    """Card titles as the Owner reads them: internal card ids (t_xxxxxxxx) dropped, at most 60 characters."""
+    s = re.sub(u"[（(][^（()）]*\\bt_[0-9a-f]{6,}\\b[^（()）]*[）)]", "", s or "")
+    s = re.sub(u"\\s*[（(][^（()）]*\\bt_[0-9a-f]{6,}\\b.*$", "", s)      # cut off mid-bracket
+    s = re.sub(u"\\s*\\bt_[0-9a-f]{6,}\\b", "", s).strip()
+    return s[:59] + u"…" if len(s) > 60 else s
+
+
+def budget():
+    """T-252 v4: the quota budget system's own reading (T-276: kit-staging/tools/lean/budget_plan.py -> live/budget-plan.json,
+    budget.py -> live/budget-quota.json), passed through as is. Nothing is estimated here; older than 30 minutes = null."""
+    try:
+        pl = load_json(BUDGET_PLAN)
+    except (OSError, ValueError):
+        return miss("quota.budget", "budget plan unreadable")
+    at = pl.get("at")
+    if not isinstance(at, (int, float)) or NOW - at > 1800:
+        return miss("quota.budget", "budget plan older than 30 minutes")
+    cards = []
+    for grp in ("committed", "admitted", "held"):
+        for c in pl.get(grp) or []:
+            if isinstance(c, dict):
+                cards.append({"title": _budget_title(c.get("title")), "status": c.get("status"), "level": c.get("level"),
+                              "ops": (c.get("level_name") or "").startswith(u"运维"), "needPct": c.get("need_pct"),
+                              "needMin": c.get("need_min"), "held": grp == "held", "started": grp == "committed"})
+    pools = {k: {"name": v.get("name"), "capacity": v.get("capacity"), "remaining": v.get("remaining"),
+                 "accounts": len(v.get("accounts") or [])} for k, v in (pl.get("pools") or {}).items() if isinstance(v, dict)}
+    pace = None
+    try:
+        bq = load_json(BUDGET_QUOTA)
+        pace = {k: {"burnPerHour": v.get("burn_pct_per_hour"), "runsOutAt": iso(v.get("runs_out_at")), "runsOut": v.get("runs_out"),
+                    "nextReset": iso(v.get("next_reset"))} for k, v in (bq.get("pools") or {}).items() if isinstance(v, dict)}
+    except (OSError, ValueError):
+        miss("quota.budget.pace", "budget quota unreadable")
+    est = pl.get("_est") or {}
+    tk = {u"小改": "small", u"一般": "normal", u"新界面": "newui"}       # tier names as plain keys for the web page
+    tiers = lambda d: {tk.get(k, k): v for k, v in (d or {}).items()} if isinstance(d, dict) else None
+    return {"at": iso(at), "capacity": pl.get("capacity"), "remaining": pl.get("remaining"), "remainingPct": pl.get("remaining_pct"),
+            "reserve": pl.get("reserve"), "available": pl.get("available"), "need": pl.get("need"), "needMin": pl.get("need_min"),
+            "enough": pl.get("enough"), "stop": pl.get("stop"), "enforce": pl.get("enforce"), "pctPerMin": pl.get("pct_per_min"),
+            "factorNote": pl.get("factor_note") or None, "est": {"tier": tiers(est.get("tier")), "lane": est.get("lane"), "samples": tiers(est.get("samples"))},
+            "pools": pools, "pace": pace, "cards": cards}
+
+
+def mark_route(accounts):
+    """t_6d0e0b86 (产品决定): the quota rows say which account the PM and the Supervisor are on right now and which
+    account is under 15%. Data from the ops program orchestrator_route_watch.py (every 2 min); stale (>10 min) = no marks."""
+    try:
+        r = load_json(ROUTE)
+    except (OSError, ValueError):
+        miss("quota.route", "orchestrator route state unreadable")
+        return
+    if NOW - (r.get("checked_at") or 0) > 600:
+        miss("quota.route", "orchestrator route state older than 10 minutes")
+        return
+    rows, low = r.get("rows") or {}, set(r.get("low") or [])
+    for a in accounts:
+        tags = []
+        if rows.get(a.get("id")):
+            tags.append(u"、".join(rows[a["id"]]) + u" 在用")
+        if a.get("id") in low:
+            tags.append(u"低于 15%")
+        if tags:
+            a["name"] = u"%s · %s" % (a.get("name") or a.get("id"), u" · ".join(tags))
+
+FORECAST_NAMES = {"claude": "Claude", "gpt": "OpenAI"}
+
+
+def abbrs(names):
+    """T-486 account short names: first letter of the mailbox + first letter after @, upper case (sora@gmail.example -> SG).
+    Two that collide get one more letter before the @ (SOG/SAG); same name before the @ get one more after it. Not a mailbox: first word."""
+    st = {n: [1, 1] for n in names}
+
+    def mk(n):
+        if "@" not in n:
+            return (n.split() or ["?"])[0][:4].upper()
+        x, y = n.split("@", 1)
+        k, j = st[n]
+        return (x[:k] + y[:j]).upper()
+    for _ in range(64):
+        grp = {}
+        for n in names:
+            grp.setdefault(mk(n), []).append(n)
+        bad = [g for g in grp.values() if len(g) > 1]
+        if not bad:
+            break
+        for g in bad:
+            mails = [n for n in g if "@" in n]
+            same = len({n.split("@", 1)[0] for n in mails}) == 1
+            for n in mails:
+                x = n.split("@", 1)[0]
+                if not same and st[n][0] < len(x):
+                    st[n][0] += 1
+                else:
+                    st[n][1] += 1
+    return {n: mk(n) for n in names}
+
+
+def _fc_pct(v, cap):
+    if v is None:
+        return None
+    value = float(v)
+    pct = max(0.0, value) / cap * 100
+    if not math.isfinite(value) or not math.isfinite(pct):
+        raise ValueError("non-finite forecast value")
+    return round(pct, 1)
+
+
+def _fc_values(values, cap):
+    if not isinstance(values, list):
+        raise ValueError("forecast values must be a list")
+    return [_fc_pct(v, cap) for v in values]
+
+
+def _fc_verdict(vals, resets):
+    """One line -> reaches the next reset / hits the bottom at hour N and how many hours before which account comes back. Only for drawing."""
+    for h, v in enumerate(vals):
+        if v is not None and v <= 0:
+            nxt = next((r for r in resets if r["h"] >= h), None)
+            return {"ok": False, "at": h, "gap": (round(nxt["h"] - h) if nxt else None), "who": (nxt["full"] if nxt else None)}
+    ok = [(v, h) for h, v in enumerate(vals) if v is not None]
+    if not ok:
+        return None
+    v, h = min(ok)
+    return {"ok": True, "min": v, "at": h}
+
+
+def _fc_provider(p, start, horizon, gpt_name):
+    if not isinstance(p, dict) or not isinstance(p.get("id"), str) or not p["id"]:
+        raise ValueError("invalid forecast provider")
+    cap = float(p.get("capacity") or 100)
+    if not math.isfinite(cap) or cap <= 0:
+        raise ValueError("invalid forecast capacity")
+    accs = p.get("accounts") or []
+    if p["id"] == "claude":
+        names = {a.get("prov"): a.get("name") or a.get("prov") or "?" for a in accs}
+        resets = [{"h": (r["at"] - start) / 3600, "full": names.get(r.get("prov"), "?")} for r in p.get("resets") or [] if isinstance(r.get("at"), (int, float))]
+    else:
+        resets = [{"h": (p["reset_at"] - start) / 3600, "full": gpt_name or "GPT"}] if isinstance(p.get("reset_at"), (int, float)) else []
+    resets = sorted([r for r in resets if 0 <= r["h"] <= horizon], key=lambda r: r["h"])
+    if any(not isinstance(r["full"], str) for r in resets):
+        raise ValueError("invalid forecast reset name")
+    lines = {}
+    for k, c in (p.get("candidates") or {}).items():
+        remaining = c.get("remaining")
+        vals = _fc_values([] if remaining is None else remaining, cap)
+        lines[k] = {"label": c.get("label"), "enabled": bool(c.get("enabled")), "values": vals, "verdict": _fc_verdict(vals, resets)}
+    raw = p.get("forecast")
+    if raw is not None and not lines:   # selected forecast: current list or legacy wrapper
+        vals = _fc_values(raw.get("remaining") if isinstance(raw, dict) else raw, cap)
+        if vals:
+            lines["*"] = {"label": "", "enabled": True, "values": vals, "verdict": _fc_verdict(vals, resets)}
+    return {"id": p["id"], "name": FORECAST_NAMES.get(p["id"], p.get("name") or p["id"]), "status": p.get("status"), "nowPct": _fc_pct(p.get("now_remaining"), cap),
+            "verdict": p.get("verdict"), "spanH": p.get("span_h"), "lines": lines}, resets
+
+
+def forecast(gpt_name=None):
+    """T-486 quota.forecast for the 往后七天 chart: live/quota-forecast.json providers[] -> one series per vendor (values in % of that vendor's capacity).
+    Older than 30 minutes or unreadable = None (the page then draws nothing, never an old curve). A line whose method failed the replay has enabled=false."""
+    try:
+        F = load_json(FORECAST)
+    except (OSError, ValueError):
+        return miss("quota.forecast", "quota-forecast.json unreadable")
+    at = F.get("at")
+    if not isinstance(at, (int, float)) or NOW - at > 1800:
+        return miss("quota.forecast", "quota-forecast.json older than 30 minutes")
+    start = (F.get("t") or [at])[0]
+    horizon = F.get("horizon_h") or 168
+    prov, marks, full_names = [], [], []
+    providers = F.get("providers")
+    if not isinstance(providers, list) or not providers:
+        return miss("quota.forecast", "quota-forecast.json has no providers")
+    for i, p in enumerate(providers, 1):
+        try:
+            provider, resets = _fc_provider(p, start, horizon, gpt_name)
+        except (AttributeError, KeyError, TypeError, ValueError, ArithmeticError) as e:
+            vendor = p.get("id") if isinstance(p, dict) else None
+            label = vendor if vendor in ("claude", "gpt") else "provider #%d" % i
+            miss("quota.forecast", "%s forecast invalid: %s" % (label, type(e).__name__))
+            continue
+        prov.append(provider)
+        for r in resets:
+            marks.append({"at": round(r["h"], 2), "full": r["full"], "p": provider["id"]})
+            full_names.append(r["full"])
+    if not prov:
+        return None  # all malformed providers already recorded misses
+    ab = abbrs(sorted(set(full_names)))
+    for m in marks:
+        m["text"] = ab.get(m["full"], m["full"])
+    for pv in prov:
+        for L in pv["lines"].values():
+            v = L.get("verdict")
+            if v and v.get("who"):
+                v["whoFull"] = v["who"]
+                v["who"] = ab.get(v["who"], v["who"])
+    return {"at": iso(at), "start": int(start * 1000), "horizon": horizon, "providers": prov, "marks": marks, "abbr": ab}
 
 
 def system(lane_state):
@@ -417,6 +732,48 @@ def system(lane_state):
     return s
 
 
+HOSTS = [("CS", None), ("DXP", "dxp"), ("DS", "ds920")]   # T-491: the three machines on the watch face; None = this Mac (CS 10.0.0.1), else the ssh alias
+
+
+def _load_pct(load5, cpus):
+    return max(0, min(100, int(round(load5 / cpus * 100))))
+
+
+def hosts(probe=None):
+    """T-491: load of the three machines for the watch face: 5-minute load average over CPU count, in percent, capped at 100.
+    A machine that cannot be reached in 3 seconds is load null (the watch draws a broken ring), never an old number.
+    probe(alias) -> (load5, cpus) lets tests run without ssh."""
+    out = []
+    for name, alias in HOSTS:
+        try:
+            if probe:
+                load5, cpus = probe(alias)
+            elif alias is None:
+                load5, cpus = os.getloadavg()[1], os.cpu_count() or 1
+            else:
+                r = subprocess.run(["/usr/bin/ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=3", alias, "cat /proc/loadavg; nproc"],
+                                   capture_output=True, text=True, timeout=8, stdin=subprocess.DEVNULL)
+                if r.returncode != 0:
+                    raise RuntimeError("ssh %s exited %d" % (alias, r.returncode))
+                first, cpus = r.stdout.splitlines()[:2]
+                load5, cpus = float(first.split()[1]), int(cpus)
+            out.append({"name": name, "load": _load_pct(load5, cpus)})
+        except Exception as e:
+            out.append({"name": name, "load": None})
+            miss("hosts.%s" % name, "cannot read load: %s" % e.__class__.__name__)
+    return out
+
+
+def closed_hourly(tasks, n=15):
+    """T-491: cards closed in each of the last n hours, oldest first (same filter as lanes.doneLastHour)."""
+    out = [0] * n
+    for t in tasks:
+        c = t.get("completed_at") or 0
+        if t.get("status") == "done" and t.get("assignee") not in PERSONAL and NOW - n * 3600 <= c <= NOW:
+            out[n - 1 - int((NOW - c) // 3600)] += 1
+    return out
+
+
 def paused():
     """Projects / tickets the Owner paused on purpose (kit-staging/handover/paused-projects.json): not shown as alerts."""
     try:
@@ -440,6 +797,25 @@ def alerts(sys_state, tickets):
         elif t.get("late"):
             out.append({"kind": "late", "ticket": t["ticket"], "byMin": t["late"]["byMin"]})
     return out
+
+
+def _sched_overlay(row):
+    try:
+        with open(HH + "/state/sched-eta.json", encoding="utf-8") as f:
+            doc = json.load(f)
+        if NOW - datetime.datetime.fromisoformat(doc["updated"]).timestamp() > 1800:
+            return
+        e = doc["tickets"].get(row["ticket"])
+        if not e:
+            return
+        ts = lambda s: datetime.datetime.strptime(s, "%Y-%m-%d %H:%M").replace(tzinfo=TZ).timestamp()
+        if e.get("kind") == "eta" and e.get("at"):
+            row["eta"] = iso(ts(e["at"])); row["ownerAt"] = row["eta"]; row["noEta"] = None; row["etaSource"] = "sched"
+            row["late"] = {"byMin": e["late"]["byMin"], "reason": "over_promised"} if e.get("late") else None
+        else:
+            row["eta"] = None; row["ownerAt"] = None; row["noEta"] = e.get("kind") or "noest"; row["noEtaWhy"] = e.get("why"); row["late"] = None
+    except Exception:
+        pass
 
 
 def build():
@@ -467,6 +843,8 @@ def build():
         "quota": quota(),
         "system": sysst,
         "alerts": alerts(sysst, tickets or []),
+        "hosts": hosts(),
+        "closedHourly": closed_hourly(tasks) if tasks is not None else None,
         "unavailable": unavailable,
     }
 

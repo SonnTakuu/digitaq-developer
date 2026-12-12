@@ -14,6 +14,7 @@ final class AccessoryLaunch: NSObject, WKApplicationDelegate {
         let kind = userInfo?[WidgetCenter.UserInfoKey.kind] as? String
         guard kind == "dd.watch.record",
               BoardModel.shared.signedIn, Voice.shared.recording == nil else { return }
+        BoardModel.shared.recordIdea = true   // T-491: the face's record button saves what he says as an idea
         BoardModel.shared.recordRequest = UUID()
     }
 }
@@ -43,6 +44,8 @@ final class BoardModel: NSObject {
     struct Open: Equatable { let destination: Destination; let event = UUID() }
     var open: Open?
     var recordRequest: UUID?
+    /// T-491: set by the watch-face record button: the recording becomes one idea (灵感池), not a PM chat message.
+    var recordIdea = false
     var view: WatchBoard.View?
     static let convKey = "homeConv"
     /// The PM conversation, also when the board can't be loaded right now (last one seen).
@@ -56,6 +59,14 @@ final class BoardModel: NSObject {
 
     override init() {
         super.init()
+        #if T491_DEMO
+        // Prototype only: sign in to the loopback test board directly (the paired iPhone isn't booted).
+        if let origin = UserDefaults.standard.string(forKey: "T491Origin"), let sid = UserDefaults.standard.string(forKey: "T491Sid") {
+            WatchBoard.save(.init(origin: origin, sid: sid)); signedIn = WatchBoard.savedLogin() != nil
+            NSLog("[DD watch] T491 demo login %d", signedIn)
+        }
+        if UserDefaults.standard.bool(forKey: "T491RecordIdea") { recordIdea = true; recordRequest = UUID() }
+        #endif
         UNUserNotificationCenter.current().delegate = self
         if WCSession.isSupported() {
             WCSession.default.delegate = self

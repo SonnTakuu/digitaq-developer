@@ -28,7 +28,7 @@ GOOD = [
     ("日期与分数", u"11/19 之前，完成 3/4，和/或 两种都行"),
     ("普通英文名词", u"打开 Docker 的设置页，再看 Open WebUI 的状态"),
     ("运行后跟中文", u"运行完成后告诉我结果"),
-    ("邮箱", u"用 user@example.com 这一户登录"),
+    ("邮箱", u"用 sora@gmail.example 这一户登录"),
 ]
 
 class T(unittest.TestCase):

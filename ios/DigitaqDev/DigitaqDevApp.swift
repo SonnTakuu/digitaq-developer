@@ -12,16 +12,46 @@ struct DigitaqDevApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 
     @StateObject private var receiver = WatchChatReceiver()
+    @ObservedObject private var phoneVoice = T114PhoneVoice.shared
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some Scene {
         WindowGroup {
             NativeChatRoot(receiver: receiver)
                 .onContinueUserActivity(WatchChatContinuation.type) { receiver.target = WatchChatContinuation($0) }
                 .sheet(item: $receiver.target) { target in WatchChatReceipt(receiver: receiver, target: target).id(target.id) }
+                .task(id: scenePhase) {
+                    if scenePhase == .active { await phoneVoice.retryPendingIdeas() }
+                }
+                .alert(BoardWords.t("记想法", "アイデア音声メモ", "Voice idea"), isPresented: Binding(
+                    get: { phoneVoice.ideaRecorderNotice != nil },
+                    set: { if !$0 { phoneVoice.ideaRecorderNotice = nil } }
+                ), presenting: phoneVoice.ideaRecorderNotice) { notice in
+                    if notice == .pending {
+                        Button(BoardWords.t("重试", "再試行", "Retry")) {
+                            Task { await phoneVoice.retryPendingIdeas() }
+                        }
+                        Button(BoardWords.t("稍后", "あとで", "Later"), role: .cancel) {}
+                    } else {
+                        Button(BoardWords.t("好", "OK", "OK"), role: .cancel) {}
+                    }
+                } message: { notice in
+                    switch notice {
+                    case .micDenied:
+                        Text(BoardWords.t("请在系统设置中允许麦克风访问，以便录下想法。", "アイデアを録音するには、「設定」でマイクへのアクセスを許可してください。", "Allow microphone access in Settings to record an idea."))
+                    case .unavailable:
+                        Text(BoardWords.t("无法开始录音，请稍后重试。", "録音を開始できません。しばらくしてからお試しください。", "Couldn’t start recording. Try again later."))
+
+                    case .pending:
+                        Text(BoardWords.t("没能存进想法池。录音还在本机，联网后可重试。", "アイデアに保存できませんでした。録音はこの端末にあります。接続後に再試行できます。", "Couldn’t save the idea. The recording is still on this device. Retry when you’re back online."))
+                    case .notSaved:
+                        Text(BoardWords.t("未能将这段录音加入上传队列。", "この録音をアップロード待ちにできませんでした。", "Couldn’t queue this recording for upload."))
+                    }
+                }
                 .onOpenURL { url in
                     switch url.absoluteString {
                     case "digitaqdev://t114/board": T114PhoneVoice.route(record: false)
-                    case "digitaqdev://t114/record" where T114PhoneVoice.shared.hasTake: T114PhoneVoice.route(record: true)
+                    case "digitaqdev://t114/record" where T114PhoneVoice.shared.hasPMTake: T114PhoneVoice.route(record: true)
                     default: break
                     }
                 }

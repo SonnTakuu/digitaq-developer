@@ -52,7 +52,7 @@ function aiuPaint(){var b=$("aiuRings");if(!b)return;b.hidden=!AIU.rows||!AIU.ro
 /*@@seg:q2*/
 function aiuLoad(){if(!cfOn())return;bnLoad();cfReq("GET","/api/collab/ai-usage").then(function(r){AIU.rows=r.j&&r.j.rows||null;aiuPaint()},function(e){if(e.status===404||e.status===403)AIU.rows=null;aiuPaint()});
  if(!AIU.tm)AIU.tm=setInterval(function(){if(!document.hidden)aiuLoad()},60000)}
-addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-aiur]");if(!b)return;e.stopPropagation();if(window.G326&&document.documentElement.classList.contains("g293")){G326.quota(true);return}var M=$("chm");if(M&&!M.hidden&&M.dataset.k==="aiu")chmenu();else aiuShow(b)},true);
+addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-aiur]");if(!b)return;e.stopPropagation();if(window.G326&&(document.documentElement.classList.contains("g293")||window.NWEB_NATIVE?.platform==="ios")){G326.quota(true);return}var M=$("chm");if(M&&!M.hidden&&M.dataset.k==="aiu")chmenu();else aiuShow(b)},true);
 /*@@seg:q3*/
   /* ---------- ③ 额度（读数：AIU.rows ＝ /api/collab/ai-usage；预算：看板脉搏里的 quota.budget；都不改） ---------- */
   var GAUGE = function (pct) { var r = 8, c = 2 * Math.PI * r, d = c * Math.max(0, Math.min(1, pct / 100)); return '<svg class="g-ring" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="' + r + '" class="tr"/>' + (pct > 0 ? '<circle cx="10" cy="10" r="' + r + '" class="fg" stroke-dasharray="' + d.toFixed(1) + ' ' + c.toFixed(1) + '" transform="rotate(-90 10 10)"/>' : '') + '</svg>' };
@@ -66,10 +66,13 @@ addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[
     (Array.isArray(B.cards) ? B.cards : []).forEach(function (c) { if (!c || typeof c !== 'object') return; var g = c.ops ? O : L[c.level >= 0 && c.level <= 4 ? c.level : 4]; g.c.push(c); g.need += +c.needPct || 0; if (c.held) g.held++ });
     return { L: L, O: O };
   }
-  function verdict(B, G) {
+  function verdict(B, G, stop) {
     var sp = B.reserve / B.capacity * 100, n = G.L.reduce(function (a, g) { return a + g.c.length }, 0) + G.O.c.length, held = G.L.reduce(function (a, g) { return a + g.held }, 0) + G.O.held;
     if (B.stop) return { k: 'stop', b: t('aiu.v.stop'), s: t('aiu.v.stopS', { p: N(B.remainingPct), sp: N(sp) }) };
-    if (B.enough) return { k: 'ok', b: t('aiu.v.ok'), s: t('aiu.v.okS', { n: n, need: N(B.need), sp: N(sp), avail: N(B.available), spare: N(B.available - B.need) }), h: t('aiu.v.okH', { sp: N(sp) }) };
+    if (B.enough) {
+      var bridge = !stop ? '' : (stop.who && stop.n != null ? t('aiu.v.okBridge', stop) : t('aiu.v.okBridgeUnknown', stop)) + ' ';
+      return { k: 'ok', b: t('aiu.v.ok'), s: bridge + t('aiu.v.okS', { n: n, need: N(B.need), sp: N(sp), avail: N(B.available), spare: N(B.available - B.need) }), h: t('aiu.v.okH', { sp: N(sp) }) };
+    }
     var f = G.L.filter(function (g) { return g.held })[0];
     if (!f) return { k: 'warn', b: t('aiu.v.short0'), s: t('aiu.v.short0S', { need: N(B.need), avail: N(Math.max(0, B.available)) }) };
     return { k: 'warn', b: t('aiu.v.short', { n: f.i + 1, lv: t('aiu.lv.' + f.i) }), s: t(f.i === 4 ? 'aiu.v.shortS5' : 'aiu.v.shortS', { need: N(B.need), avail: N(Math.max(0, B.available)), n: f.i + 1, held: held }) };
@@ -106,12 +109,63 @@ addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[
         (g.k === 'claude' && g.r.length > 1 ? '<p class="g-qunit">' + esc(t('aiu.h5note')) + '</p>' : '') + '</section>';
     }).join('');
   }
+  /* T-486 往后七天：每家模型商一条线（ui.chart，color:'series'），估法用 ui.scope-chips（plain）；数据是脉搏里的 quota.forecast（tools/board-pulse/snapshot.py 由 quota_forecast.py 的 providers[] 来）。
+     过了 30 分钟没更新就当没有；估法没过回放的线标「估法还在校准」（enabled=false）。结论行的钟点和账户缩写都是宿主拼法，沿用面板的 g-qsec／g-qrow。 */
+  var FCS = { pick: 1 }, FCK = ['a', 'b', 'c'];
+  function fcData() { var S = cbPuSnap(), F = S && S.p.quota && S.p.quota.forecast, at = F && cfMs(F.at); if (!F || !Array.isArray(F.providers) || !F.providers.length || !at || Date.now() - at > 1800000) return null; return F }
+  function fcNw(x) { return '<span class="g-fcnw">' + esc(x) + '</span>' }
+  function fcWhen(F, h) { var d = new Date(F.start + h * 3600e3 + 324e5); return t('aiu.fc.when', { d: d.getUTCDate(), h: d.getUTCHours() }) }
+  function fcOrder(P) {   /* 先见底的排最前；都接得上时最低的排前；暂无读数排最后 */
+    return P.slice().sort(function (a, b) {
+      var va = a.v, vb = b.v;
+      if (!va !== !vb) return va ? -1 : 1; if (!va) return 0;
+      if (va.ok !== vb.ok) return va.ok ? 1 : -1;
+      return va.ok ? va.min - vb.min : va.at - vb.at;
+    });
+  }
+  function fcRows(F) {
+    var k = FCK[FCS.pick];
+    return fcOrder(F.providers.map(function (p, i) {
+      var L = p.lines && (p.lines[k] || p.lines['*']), v = L && L.verdict;
+      return { p: p, c: i, L: L, v: v, stop: v && !v.ok ? { name: p.name, w: fcWhen(F, v.at), who: v.who, n: v.gap } : null };
+    }));
+  }
+  function fcRow(F, o) {
+    var v = o.v, h;
+    if (!v) h = '<span class="g-fcnd">' + esc(t('aiu.fc.nodata')) + '</span><small>' + esc(o.p.spanH != null ? t('aiu.fc.span', { n: Math.round(o.p.spanH) }) : (o.p.verdict && o.p.verdict.text) || '') + '</small>';
+    else if (v.ok) h = esc(t('aiu.fc.ok', { n: Math.round(v.min), w: fcWhen(F, v.at) }));
+    else h = fcNw(t('aiu.fc.stop', { w: o.stop.w })) + (o.stop.who && o.stop.n != null ? esc(t('aiu.fc.gap', { who: o.stop.who, n: o.stop.n })) : '');
+    return '<li class="g-fcv' + (v && !v.ok ? ' stop' : '') + (v ? '' : ' none') + '" style="--c:var(--ch-c' + o.c + ')"><i></i><b>' + esc(o.p.name) + '</b><span>' + h + '</span></li>';
+  }
+  function fcBlock(F, O) {
+    var drawn = O.filter(function (o) { return o.L && o.L.values && o.L.values.length }), calib = drawn.some(function (o) { return !o.L.enabled }),
+      h = '<section class="g-qsec g-fc" data-fc="1"><div class="g-qrow"><b>' + esc(t('aiu.fc.title')) + '</b>' + (calib ? '<span class="g-fccal">' + esc(t('aiu.fc.cal')) + '</span>' : '') + '</div><ul class="g-fcvs" role="status">' + O.map(function (o) { return fcRow(F, o) }).join('') + '</ul>';
+    if (!drawn.length) return h + '<p class="g-qunit">' + esc(t('aiu.fc.empty')) + '</p></section>';
+    var ms = (F.marks || []).map(function (m) { var i = F.providers.findIndex(function (p) { return p.id === m.p }), j = drawn.findIndex(function (o) { return o.c === i }); return { at: m.at, text: m.text, full: m.full, s: j } }).filter(function (m) { return m.s >= 0 }),
+      seen = {}, ab = [], red = drawn.some(function (o) { return o.v && !o.v.ok });
+    ms.forEach(function (m) { if (m.full && !seen[m.text]) { seen[m.text] = 1; ab.push('<span class="g-fcnw"><b>' + esc(m.text) + '</b> ' + esc(m.full) + '</span>') } });
+    h += DQChart.html({ hours: F.horizon, step: 1, start: F.start, dayTicks: true, max: 100, floor: 0, floorText: t('aiu.fc.floor'), floorLabel: 'first', color: 'series', fill: 0,
+      series: drawn.map(function (o) { return { name: o.p.name, values: o.L.values, c: o.c } }), marks: ms,
+      label: t('aiu.fc.label', { m: t('aiu.fc.m' + FCS.pick), s: O.map(function (o) { var v = o.v; return o.p.name + ' ' + (!v ? t('aiu.fc.lblNone') : v.ok ? t('aiu.fc.lblOk') : t('aiu.fc.stop', { w: fcWhen(F, v.at) })) }).join(t('aiu.sep')) }),
+      height: innerWidth >= 700 ? 180 : 168 });
+    return h + (ab.length ? '<p class="g-qunit g-fcab">' + ab.join('') + '</p>' : '') + '<div class="g-fcest"></div><p class="g-qunit">' + esc(t('aiu.fc.note', { how: t('aiu.fc.how' + FCS.pick) }) + (red ? t('aiu.fc.noteRed') : '') + t('aiu.fc.end') + (calib ? ' ' + t('aiu.fc.noteCal') : '')) + '</p></section>';
+  }
+  /* 检查器重画后接线：结论行的色点读图里的 --ch-cN（抄到整块上）；估法条；宽度变了（让出竖轴、转屏）就重新挪一次「见底」字 */
+  function fcBind(q) {
+    var n = $('[data-fc]', q); if (!n) return; if (q._fro) { q._fro.disconnect(); q._fro = null }
+    var ch = $('.dq-ch', n); if (!ch) return; var cs = getComputedStyle(ch); for (var k = 0; k < 4; k++) n.style.setProperty('--ch-c' + k, cs.getPropertyValue('--ch-c' + k));
+    DQScopeChips($('.g-fcest', n), { label: t('aiu.fc.est'), plain: true, min: 2, value: String(FCS.pick), options: [0, 1, 2].map(function (i) { return { id: String(i), label: t('aiu.fc.m' + i) } }), onChange: function (id) { FCS.pick = +id; q._h = ''; qPaint() } });
+    var pl = $('.dq-ch-p', n); if (pl && window.ResizeObserver) { q._fro = new ResizeObserver(function () { DQChart.fit(n) }); q._fro.observe(pl) }
+    requestAnimationFrame(function () { DQChart.fit(n) });
+  }
   function qHtml() {
     var B = bud(), h = '<div class="g-qhead"><div class="g-qtt"><b>' + esc(t('ai.title')) + '</b>' + (B ? '<small>' + esc(t('aiu.readAt', { t: cbPuHM(B._at) })) + '</small>' : '') + '</div><button type="button" class="round ctl-fill press g-qx" aria-label="' + esc(t('common.close')) + '" title="' + esc(t('common.close')) + '">' + (I('x') || I('close')) + '</button></div><div class="g-qbody">';
     if (!hasRead()) return h + '<p class="g-qnone">' + esc(t('aiu.none')) + '</p></div>';
+    var F = fcData(), forecastRows = F ? fcRows(F) : [];
+    if (F) h += fcBlock(F, forecastRows);
     var O = AIU.rows && aiuAllOut(AIU.rows), out = O ? '<p class="g-qout" role="status">' + esc(aiuOutText(O)) + '</p>' : '';
     if (!B) return h + '<p class="g-qnone">' + esc(t('aiu.noBudget')) + '</p>' + out + pools(null) + '</div>';
-    var G = lv(B), v = verdict(B, G), C = B.capacity, pc = function (x) { return Math.max(0, Math.min(100, x / C * 100)) }, L = pc(B.remaining), Rs = pc(B.reserve),
+    var G = lv(B), v = verdict(B, G, forecastRows[0]?.stop), C = B.capacity, pc = function (x) { return Math.max(0, Math.min(100, x / C * 100)) }, L = pc(B.remaining), Rs = pc(B.reserve),
       Nd = Math.min(pc(Math.min(B.need, Math.max(0, B.available))), Math.max(0, L - Rs)), spare = B.available - B.need, sp = N(B.reserve / C * 100), P = B.pools || {},
       pn = ['claude', 'gpt'].concat(Object.keys(P).filter(function (k) { return k !== 'claude' && k !== 'gpt' })).filter(function (k) { return P[k] && P[k].capacity > 0 }).map(function (k) { return t('aiu.unitPool', { name: t('aiu.pool.' + (k === 'claude' || k === 'gpt' ? k : 'etc')), n: P[k].accounts || 0, c: N(P[k].capacity) }) }).join(t('aiu.sep')),
       n = G.L.reduce(function (a, g) { return a + g.c.length }, 0) + G.O.c.length, held = G.L.reduce(function (a, g) { return a + g.held }, 0) + G.O.held;
@@ -132,6 +186,7 @@ addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[
     var q = $('#gQ'); if (!q || q.hidden) return; var h = qHtml(); if (q._h === h) return;
     var b = $('.g-qbody', q), y = b ? b.scrollTop : 0, op = $$('details', q).map(function (d) { return d.open }); q._h = h; q.innerHTML = h;
     $$('details', q).forEach(function (d, i) { if (op[i]) d.open = true }); var b2 = $('.g-qbody', q); if (b2) b2.scrollTop = y;
+    fcBind(q);
   }
   function quotaOpen(on) {
     var q = $('#gQ');
@@ -141,9 +196,11 @@ addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[
   }
   /* 中档里让出检查器后看板栏不到 280（Duo 内屏竖）就改用面板：页首标题和按钮在 230 宽里摆不下 */
   function qSheet() {
+    var q = $('#gQ'), rail = window.NWEB_NATIVE?.column;
+    if (q) q.style.setProperty('--g-q-rail-right', rail?.side === 'right' && rail.width > 0 ? rail.width + 'px' : '0px');
     var cs = getComputedStyle(R), iw = parseFloat(cs.getPropertyValue('--g-insp-w')) || 400, gi = parseFloat(cs.getPropertyValue('--g-in')) || 8;
     var c = $('#chat'), cw = c ? c.getBoundingClientRect().width : 0;
-    R.classList.toggle('g-q-sheet', !R.classList.contains('g-side') && !R.classList.contains('g-bot') && cw > 0 && (cw - iw - gi * 2) < 280);
+    R.classList.toggle('g-q-sheet', !R.classList.contains('g293') || (!R.classList.contains('g-side') && !R.classList.contains('g-bot') && cw > 0 && (cw - iw - gi * 2) < 280));
   }
   /* 中宽档开检查器时请正式版按新宽度重排看板（放不下四栏就是整列，和打开卡片详情一样） */
   var qk = '';

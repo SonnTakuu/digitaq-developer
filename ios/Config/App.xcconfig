@@ -29,7 +29,7 @@ INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = UIInterfaceOrientationPort
 
 // Only what the web client uses: voice messages (microphone) and taking a photo to attach (camera).
 INFOPLIST_KEY_NSCameraUsageDescription = Digitaq Dev uses the camera when you take a photo to attach.
-INFOPLIST_KEY_NSMicrophoneUsageDescription = Digitaq Dev uses the microphone to record voice messages.
+INFOPLIST_KEY_NSMicrophoneUsageDescription = Digitaq Dev uses the microphone to record ideas and voice messages.
 // T-088: the board progress Live Activity (also shown in the Apple Watch Smart Stack).
 INFOPLIST_KEY_NSSupportsLiveActivities = YES
 

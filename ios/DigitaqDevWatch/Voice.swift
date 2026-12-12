@@ -89,6 +89,12 @@ final class Voice {
     func newRecordingURL() -> URL { dir.appending(path: "\(UUID().uuidString).m4a") }
 
     @concurrent static func record(to url: URL, limit: TimeInterval = maxSeconds) async -> AVAudioRecorder? {
+        #if T491_DEMO
+        // Prototype only: the simulator has no usable microphone; finish() swaps in a synthetic recording.
+        if UserDefaults.standard.string(forKey: "T491FakeAudio") != nil {
+            return try? AVAudioRecorder(url: url, settings: [AVFormatIDKey: kAudioFormatMPEG4AAC, AVSampleRateKey: 24_000, AVNumberOfChannelsKey: 1])
+        }
+        #endif
         let audio = AVAudioSession.sharedInstance()
         do {
             try audio.setCategory(.record)
@@ -121,6 +127,12 @@ final class Voice {
     /// 停止即发送：先存进待发送，再发。
     func finish() {
         guard let (url, target) = stop() else { return }
+        #if T491_DEMO
+        if let fake = UserDefaults.standard.string(forKey: "T491FakeAudio") {
+            try? FileManager.default.removeItem(at: url)
+            try? FileManager.default.copyItem(at: URL(fileURLWithPath: fake), to: url)
+        }
+        #endif
         guard let player = try? AVAudioPlayer(contentsOf: url), player.duration >= 0.3 else {
             try? FileManager.default.removeItem(at: url)
             note = Words.recordFailed
@@ -212,7 +224,7 @@ struct RecordingBar: View {
                     Text(timerInterval: recording.started...recording.started.addingTimeInterval(Voice.maxSeconds), countsDown: false)
                         .font(.headline.monospacedDigit())
                 }
-                Text(recording.target.message != nil ? Words.t("回复原话", "返信", "Reply") : recording.target.card == nil ? Words.say : Words.rejecting(recording.target.ticket ?? ""))
+                Text(recording.target.message != nil ? Words.t("回复原话", "返信", "Reply") : recording.target.idea == true ? Words.t("存成灵感", "アイデアに保存", "Save as an idea") : recording.target.card == nil ? Words.say : Words.rejecting(recording.target.ticket ?? ""))
                     .font(.caption2).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.8)
             }
             .frame(maxWidth: .infinity, alignment: .leading)

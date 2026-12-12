@@ -60,11 +60,13 @@ html.g293 #aiuRings{display:none!important}
 .g-ring circle{fill:none;stroke-width:3}
 .g-ring .tr{stroke:rgba(120,120,128,.25)}
 .g-ring .fg{stroke:var(--accent-ink,var(--accent));stroke-linecap:round}
-html.g293 #gQ{position:fixed;z-index:24;right:var(--g-in);top:var(--g-in);bottom:var(--g-in);width:var(--g-insp-w);border-radius:var(--r-sheet,30px);display:flex;flex-direction:column;overflow:hidden;color:var(--ink)}
-html.g293 #gQ[hidden]{display:none}
+#gQ{position:fixed;z-index:24;right:var(--g-in);top:var(--g-in);bottom:var(--g-in);width:var(--g-insp-w);border-radius:var(--r-sheet,30px);display:flex;flex-direction:column;overflow:hidden;color:var(--ink)}
+#gQ[hidden]{display:none}
 html.g293.g-top #gQ{top:calc(max(var(--cbSt,0px),14px) + var(--ctl,44px) + 8px)}
-html.g293.g-bot #gQ,html.g293.g-q-sheet #gQ{left:var(--cbSl,0px);right:var(--cbSr,0px);top:calc(var(--cbSt,0px) + 10px);bottom:0;width:auto;border-radius:var(--r-sheet,30px) var(--r-sheet,30px) 0 0;background:var(--page)}
-html.g293.g-bot #gQ::before,html.g293.g-q-sheet #gQ::before{background:var(--page)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html:is(.g293.g-bot,.g293.g-q-sheet,.g-q-sheet) #gQ{left:var(--cbSl,0px);right:max(var(--cbSr,0px),var(--g-q-rail-right,0px));top:calc(var(--cbSt,0px) + 10px);bottom:0;width:auto;border-radius:var(--r-sheet,30px) var(--r-sheet,30px) 0 0;background:var(--page)}
+/* 原生顶部按钮仍显示时，面板从按钮行回执的下缘开始，别盖住自己的关闭键。 */
+html.natchrome.g-q-sheet:not(.g293) #gQ{top:max(calc(var(--cbSt,0px) + 10px),var(--nct,0px))}
+html:is(.g293.g-bot,.g293.g-q-sheet,.g-q-sheet) #gQ::before{background:var(--page)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 html.g293.g-q-open:not(.g-bot):not(.g-q-sheet) #chat{--cbsw:calc(var(--g-insp-w) + var(--g-in) * 2)!important}
 html.g293.g-q-open:not(.g-bot):not(.g-q-sheet) #chat .cbB{right:var(--cbsw)!important}
 /* 开着检查器时单列横滑条照打开对话时的做法铺到屏幕右边（外壳 g-chat-open 同款）：邻列整列在屏外，不再有一截落在检查器下面被横滑条切掉 */
@@ -76,7 +78,7 @@ html.g293.g-q-open:not(.g-bot):not(.g-q-sheet) #gDqh .dqh-b[data-dqh="i0"]{displ
 html.g293.g-q-open.g-q-sheet #gHead,html.g293.g-q-open.g-q-sheet #gDqh,html.g293.g-q-open.g-q-sheet #gBar,html.g293.g-q-open.g-bot #gHead,html.g293.g-q-open.g-bot #gDqh,html.g293.g-q-open.g-bot #gBar{visibility:hidden}
 /* 额度栏开着时那颗胶囊收起（栏自己有关闭钮，关了胶囊回来） */
 html.g293.g-q-open:not(.g-bot):not(.g-q-sheet) .g-qr{display:none}
-html.g293 #gQ>.g-qhead,html.g293 #gQ>.g-qbody{position:relative;z-index:1}
+#gQ>.g-qhead,#gQ>.g-qbody{position:relative;z-index:1}
 .g-qhead{display:flex;align-items:center;gap:8px;padding:14px 14px 8px 20px;flex:none}
 .g-qtt{flex:1;min-width:0}
 .g-qtt b{display:block;font-size:22px;font-weight:700;line-height:1.2}
@@ -104,6 +106,16 @@ html.g293 #gQ>.g-qhead,html.g293 #gQ>.g-qbody{position:relative;z-index:1}
 .g-qlg li{display:inline-flex;align-items:center;gap:6px}
 .g-qlg i{width:10px;height:10px;border-radius:50%}
 .g-qunit{margin:0;font-size:13px;line-height:1.4;color:var(--ink2-ink,var(--ink2))}
+/* T-486 往后七天（图是素材库 ui.chart，估法条是 ui.scope-chips；这里只排结论行）；颜色读图里的 --ch-cN，不另给色 */
+.g-fcvs{list-style:none;margin:2px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.g-fcv{display:grid;grid-template-columns:16px auto 1fr;align-items:baseline;column-gap:8px;font-size:calc(15px*var(--fz,1));line-height:1.35;color:var(--ink)}
+.g-fcv>i{width:12px;height:12px;border-radius:50%;background:var(--c);align-self:start;margin-top:4px}
+.g-fcv.none>i{background:transparent;box-shadow:inset 0 0 0 2px var(--c)}
+.g-fcv>span>small{display:block;font-size:calc(13px*var(--fz,1));color:var(--ink2-ink,var(--ink2))}
+.g-fcnd{color:var(--ink2-ink,var(--ink2));font-weight:600}
+.g-fcnw{white-space:nowrap}.g-fcv b{font-weight:700}.g-fcv.stop span{color:var(--red-ink);font-weight:600}
+.g-fccal{font-size:calc(12px*var(--fz,1))!important;padding:1px 8px;border-radius:999px;background:var(--sel,rgba(120,120,128,.16));color:var(--ink2-ink,var(--ink2))!important}
+.g-fcest{margin:0}.g-fcab{display:flex;flex-wrap:wrap;column-gap:14px;row-gap:2px;line-height:1.45}.g-fcab b{font-weight:700;color:var(--ink)}
 #gQ .grp{margin:0;border-radius:var(--r-card,22px);background:var(--sel);overflow:hidden}
 #gQ .li{display:block;padding:0 16px;min-height:44px}
 #gQ .li+.li{box-shadow:inset 0 .5px 0 rgba(120,120,128,.3)}

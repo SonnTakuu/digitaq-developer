@@ -77,7 +77,9 @@ struct HomeView: View {
             path = NavigationPath()
             if model.conv == nil { await model.refresh() }
             guard !Task.isCancelled, model.recordRequest == request, model.signedIn, let conv = model.conv else { return }
-            await voice.start(.init(conv: conv, idea: nil))
+            let idea = model.recordIdea
+            model.recordIdea = false
+            await voice.start(.init(conv: conv, idea: idea ? true : nil))
         }
     }
 

@@ -280,6 +280,7 @@ struct DigitaqDevWidgets: WidgetBundle {
         WaitingWidget()
         WatchMicrophoneWidget()
         T114SayControl()
+        T491IdeaControl()
         T114RecordActivity()
     }
 }
