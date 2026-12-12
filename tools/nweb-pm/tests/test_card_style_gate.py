@@ -159,7 +159,7 @@ class CardStyleGateTests(CliTestCase):
     # 5. waiting for him
     def test_choice_without_cost_refused(self):
         c = self.with_(reply={"mode": "choice", "options": [{"key": "a", "title": "甲", "sub": "选了会快"}, {"key": "b", "title": "乙", "sub": "选了会稳"}]},
-                       ifNot="不定也行。")
+                       todo="Developer 额度页选哪一种。", ifNot="不定也行。")
         self.assertIn("--mode pass", self.refused(self.check(c), "card_style_wait_needs_cost"))
 
     def test_approve_with_where_it_stops_and_how_long_passes(self):

@@ -18,6 +18,7 @@ C336 = {
         {"key": "d", "title": "③ Developer 按推荐全做", "sub": "先做小改则两处排到下一轮"},
         {"key": "w", "title": "④ NWEB 按推荐全做", "sub": "先做小改则「我的手记」先留着"}]},
     "try": {"none": "只选一项"},
+    "see": {"text": "位置：Sora 动态页。"},
 }
 # C-346 (T-327) verbatim: one thing, two alternatives
 C346 = {
@@ -30,7 +31,7 @@ C346 = {
 }
 # C-276 (T-252): numbered alternatives of one question must still go out
 C276 = {
-    "todo": "看 AI 额度显示方案第 2 版，只定一件事：五种排法用哪一种。推荐①「按账号看」",
+    "todo": "看 Developer 额度页方案第 2 版，只定一件事：五种排法用哪一种。推荐①「按账号看」",
     "ifNot": "不选的话，额度页保持现状。",
     "reply": {"mode": "choice", "options": [
         {"key": "a", "title": "① 按账号看", "sub": "账号位置固定", "rec": True},
@@ -42,7 +43,7 @@ YESNO = {
     "todo": "三个产品换组件方案第 2 版，请逐行点要／不要",
     "ifNot": "不回的话方案停在这一步。",
     "reply": {"mode": "yesno", "items": [
-        {"q": "①「谁能看」图标旁写字", "rec": True}, {"q": "②Sora 按推荐全做", "rec": True},
+        {"q": "① Sora 动态页「谁能看」图标旁写字", "rec": True}, {"q": "②Sora 按推荐全做", "rec": True},
         {"q": "③Developer 按推荐全做", "rec": True}, {"q": "④NWEB 按推荐全做", "rec": True}]},
     "try": {"none": "逐行点"},
 }

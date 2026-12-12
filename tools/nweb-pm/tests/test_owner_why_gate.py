@@ -18,7 +18,7 @@ class OwnerWhyGateTests(CliTestCase):
         self.srv.route("PATCH", "/cards/C-901", (200, {"version": 2, "card": {"id": "C-901"}}))
 
     def card(self, reply=TWO, kind="canary", *extra):
-        body = {"todo": "请选择发布方式", "ifNot": "不回就先不发", "see": {"text": "背景"},
+        body = {"todo": "Developer 的发布页，选一种发布方式", "ifNot": "不回就先不发", "see": {"text": "背景"},
                 "reply": reply, "try": {"none": "只选一项"}}
         p = self.tmpfile("card.json", json.dumps(body, ensure_ascii=False))
         return self.run_cli("card", "issue", "--ticket", "T-236", "--kind", kind, "--json", p, *extra, why_default=False)
@@ -52,7 +52,7 @@ class OwnerWhyGateTests(CliTestCase):
         self.assertEqual(log[0]["result"], "let-through")
 
     def test_why_owner_in_json_popped(self):
-        body = {"todo": "请选择发布方式", "ifNot": "不回就先不发", "see": {"text": "背景"}, "reply": TWO,
+        body = {"todo": "Developer 的发布页，选一种发布方式", "ifNot": "不回就先不发", "see": {"text": "背景"}, "reply": TWO,
                 "try": {"none": "只选一项"}, "whyOwner": "等多久"}
         p = self.tmpfile("card.json", json.dumps(body, ensure_ascii=False))
         r = self.run_cli("card", "issue", "--ticket", "T-236", "--kind", "canary", "--json", p, why_default=False)

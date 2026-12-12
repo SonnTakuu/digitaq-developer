@@ -138,7 +138,7 @@ class OwnerAskGateTests(CliTestCase):
 
     # ---- let through
     def test_c276_five_options_passes(self):
-        self.sent(self.issue_json(C276, "plan"))
+        self.sent(self.issue_json(dict(C276, todo="Developer 的额度页，选一种排法。"), "plan"))
 
     def test_c267_proto_approve_passes(self):
         # proto cards then meet the trial gate (walkthrough card id); this gate must not be the one that stops it
@@ -147,7 +147,8 @@ class OwnerAskGateTests(CliTestCase):
         self.assertIn("trial_gate", r.err)
 
     def test_release_and_plan_two_options_exempt(self):
-        body = dict(C268, reply={"mode": "choice", "options": [{"key": "a", "title": "照这版做", "sub": "按这版开工"}, {"key": "b", "title": "先不做", "sub": "停在方案这一步"}]})
+        body = dict(C268, todo="NWEB 的发帖页，照这版做吗？",
+                    reply={"mode": "choice", "options": [{"key": "a", "title": "照这版做", "sub": "按这版开工"}, {"key": "b", "title": "先不做", "sub": "停在方案这一步"}]})
         self.sent(self.issue_json(body, "plan"))
 
     def test_spending_marker_passes_and_logs(self):

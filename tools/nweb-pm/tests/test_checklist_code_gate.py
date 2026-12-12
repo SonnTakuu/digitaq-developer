@@ -5,7 +5,7 @@ import json
 from helpers import CliTestCase
 
 GOOD = {
-    "todo": "T-293：方案卡上的项目切换，选一种做法",
+    "todo": "T-293：NWEB 页头的项目切换，选一种做法",
     "ifNot": "不回就照推荐的做",
     "see": {"text": "背景：打印用 A4 纸；新机器是 M4；视频是 H264 编码。"},
     "reply": {"mode": "choice", "options": [

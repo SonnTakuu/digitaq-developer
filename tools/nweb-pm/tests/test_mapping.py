@@ -235,7 +235,7 @@ class MappingTests(CliTestCase):
         rf = self.tmpfile("r.md", "**做法**：……\n")
         self.native_receipts("f_1", "f_2")
         self.check(["card", "issue", "--ticket", "T-014", "--kind", "plan", "--todo", "定 3 件事", "--if-not", "不开工",
-                    "--see-text", "报告在卡里", "--path", "照片", "--path", "菜单", "--label", "去看",
+                    "--see-text", "NWEB 发帖页，报告在卡里", "--path", "照片", "--path", "菜单", "--label", "去看",
                     "--link-channel", "proto", "--link-query", "go=x", "--report-file", rf,
                     "--image", "f_1::主题 A", "--image", "f_2",
                     "--step", "点一下::看到变化", "--mode", "yesno",
@@ -244,7 +244,7 @@ class MappingTests(CliTestCase):
                    "POST", "/cards",
                    {"ticket": "T-014", "kind": "plan", "todo": "定 3 件事", "ifNot": "不开工", "notify": "silent",
                     "advance": False,
-                    "see": {"text": "报告在卡里", "path": ["照片", "菜单"], "label": "去看",
+                    "see": {"text": "NWEB 发帖页，报告在卡里", "path": ["照片", "菜单"], "label": "去看",
                             "link": {"channel": "proto", "query": "go=x", "hash": None},
                             "report": "**做法**：……\n",
                             "images": [{"fileId": "f_1", "caption": "主题 A"}, {"fileId": "f_2"}]},
@@ -257,11 +257,11 @@ class MappingTests(CliTestCase):
     def test_card_issue_choice_and_try_none(self):
         # kind plan: proto cards go through the trial gate (tests/test_trial_gate.py)
         # todo is one question: a choice card asking 定 3 件事 is refused by the multi-ask gate (t_e9857cab)
-        self.check(["card", "issue", "--ticket", "T-014", "--kind", "plan", "--todo", "定一件事：A 版还是 B 版",
+        self.check(["card", "issue", "--ticket", "T-014", "--kind", "plan", "--todo", "MINI 设置页定一件事：A 版还是 B 版",
                     "--if-not", "不开工",
                     "--try-none", "不用动手", "--option", "A::A 版::补充::rec", "--option", "B::B 版::另一种"],
                    "POST", "/cards",
-                   {"ticket": "T-014", "kind": "plan", "todo": "定一件事：A 版还是 B 版", "ifNot": "不开工",
+                   {"ticket": "T-014", "kind": "plan", "todo": "MINI 设置页定一件事：A 版还是 B 版", "ifNot": "不开工",
                     "try": {"none": "不用动手"},
                     "reply": {"mode": "choice", "options": [
                         {"key": "A", "title": "A 版", "sub": "补充", "rec": True},

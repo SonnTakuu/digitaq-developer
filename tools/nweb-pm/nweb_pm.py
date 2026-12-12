@@ -2245,8 +2245,8 @@ def multi_ask_reasons(body):
     return why
 
 
-def multi_ask_log(entry):
-    log = Path.home() / "DigitaqAgent/kit-staging/handover/_logs/multi-ask-gate.jsonl"
+def _card_gate_audit(name, entry):
+    log = Path.home() / "DigitaqAgent/kit-staging/handover/_logs" / (name + ".jsonl")
     log.parent.mkdir(parents=True, exist_ok=True)
     with log.open("a", encoding="utf-8") as f:
         f.write(json.dumps(dict(entry, at=time.time(), time=datetime.now().astimezone().isoformat()), ensure_ascii=False) + "\n")
@@ -2274,10 +2274,10 @@ def multi_ask_gate(ctx, a, body, what, card_id=None, log=True):
     entry = {"ticket": body.get("ticket"), "card": card_id, "why": why}
     if mis:
         if log:
-            multi_ask_log(dict(entry, kind="misblock", reason=mis[:300]))
+            _card_gate_audit("multi-ask-gate", dict(entry, kind="misblock", reason=mis[:300]))
         return entry
     if log:
-        multi_ask_log(dict(entry, kind="returned"))
+        _card_gate_audit("multi-ask-gate", dict(entry, kind="returned"))
     raise CliError(EXIT_REJECTED, "multi_ask_gate",
                    u"%s没有发出：%s。（判定：%s）\n"
                    u"做法：--mode yesno 每件一行 --item \"①图标旁写字::yes\" --item \"②Sora 全做::yes\" …（他逐行点要／不要），"
@@ -2287,7 +2287,7 @@ def multi_ask_gate(ctx, a, body, what, card_id=None, log=True):
 
 def add_ask_gate_args(p):
     p.add_argument("--misblock", metavar=u"程序误拦：原因",
-                   help=u"multi-ask gate (t_e9857cab): the card really asks one thing; send anyway (logged)")
+                   help=u"multi-ask false positive (also card-where on issue); send with a reason (logged)")
     p.add_argument("--tradeoff", metavar=u"数据风险|花钱|手感|等多久",
                    help=u"owner-ask gate (t_23b8d621): the two options differ on his own trade-off; needs --tradeoff-note")
     p.add_argument("--tradeoff-note", metavar="TEXT", help=u"one plain sentence: how the options differ on that point (shown on the card)")
@@ -2400,6 +2400,56 @@ def card_style_gate(ctx, a, body, what=u"这张卡", card_id=None):
                               u"两种改法：写成「不定就停在××，会晚约 N 小时」；或改成默认「已照推荐做了，你看一眼」（--mode pass，不挡开发）。" % what)
 
 
+CARD_WHERE_APPS = ("TYDD", "MINI", "NWEB", "Sora", "SDGs", "Developer", "看板")
+CARD_WHERE_LOCATIONS = ("屏", "页", "栏", "按钮", "列表", "页头", "底部", "设置")
+# A platform/prototype link is not a screen inside the product. A project used
+# as an example (C-510: 例：NWEB) is not the App that hosts the interaction.
+_CARD_WHERE_NON_LOCATIONS = re.compile(r"方案页|原型页|网页|屏幕尺寸|[内外]屏尺寸")
+_CARD_WHERE_EXAMPLE = re.compile(r"[（(]\s*(?:举例|例如|例|比如)\s*[:：]?[^）)]*[）)]")
+_CARD_WHERE_BOARD_FRAME = re.compile(r"在看板|看板\s*(?:[「『]|里|中|上|的|首页|页|设置|底部|侧栏|列表)")
+
+
+def card_where_gate(ctx, body, misblock=None):
+    """Check that a UI decision has a location; return the reason if overridden."""
+    reply = body.get("reply")
+    if (body.get("kind") == "unblock" or not isinstance(reply, dict)
+            or reply.get("mode") not in ("yesno", "choice")):
+        return
+    # Illustrated design/prototype cards may not have a classified work lane yet (e.g. C-510).
+    if not ((body.get("kind") in STYLE_IMAGE_KINDS and card_image_ids(body))
+            or _style_ticket_is_ui(ctx, body.get("ticket"))):
+        return
+    see = body.get("see")
+    sections = [body.get("todo"), see.get("text") if isinstance(see, dict) else None]
+    if reply["mode"] == "yesno":
+        sections.extend(item.get("q") for item in reply.get("items") or [] if isinstance(item, dict))
+    else:
+        sections.extend(" ".join(str(o.get(k) or "") for k in ("title", "sub"))
+                        for o in reply.get("options") or [] if isinstance(o, dict))
+    sections.extend(" ".join(str(part or "") for part in row[:2])
+                    for row in body.get("more") or [] if isinstance(row, (list, tuple)))
+    for section in sections:
+        if not isinstance(section, str):
+            continue
+        for clause in re.split(r"[。！？!?；;\n]", _CARD_WHERE_EXAMPLE.sub("", section)):
+            location_text = _CARD_WHERE_NON_LOCATIONS.sub("", clause)
+            if not any(word in location_text for word in CARD_WHERE_LOCATIONS):
+                continue
+            # Bare 看板 can instead be the destination/control being moved;
+            # count it only when it frames the location being described.
+            if any((_CARD_WHERE_BOARD_FRAME.search(clause) if name == "看板" else
+                    re.search(r"(?<![A-Za-z0-9_])" + re.escape(name) + r"(?![A-Za-z0-9_])", clause, re.I))
+                   for name in CARD_WHERE_APPS):
+                return
+    reason = misblock.strip() if isinstance(misblock, str) else ""
+    prefix = "程序误拦："
+    if reason.startswith(prefix) and reason[len(prefix):].strip():
+        return reason[:300]
+    _style_reject("card_no_where", "这道题没说在哪个 App 的哪一屏，他看不懂会直接回否（C-510）。"
+                  "请在卡面补一句实际位置和场景，例如「TYDD 底部的聊天栏，点会话列表里的项目」。"
+                  '确实是误拦时，用 --misblock "程序误拦：原因"（或 JSON 字段 misblock），发卡时会记一行。')
+
+
 def cmd_card_issue(ctx, a):
     flag = card_flag_body(a)
     flag["ticket"] = a.ticket
@@ -2417,6 +2467,7 @@ def cmd_card_issue(ctx, a):
     body = compose(a, flag, require=("ticket", "kind", "todo", "ifNot"))
     partial_shape(a, body)   # t_fcf404dc：先看部分（先定形，后面各道检查看的是最终内容）
     ux_open_shape(a, body)   # t_e5f2cd45：体验验收没解决的照实列在「还没改好的」
+    misblock = a.misblock or body.get("misblock")  # multi_ask_gate consumes the JSON field
     multi_ask_gate(ctx, a, body, u"这张卡")   # t_e9857cab：一张单选卡塞几件独立决定
     owner_ask_gate(ctx, a, body, u"这张卡")
     internal_id_gate(ctx, card_owner_fields(body), u"这张卡")
@@ -2425,6 +2476,7 @@ def cmd_card_issue(ctx, a):
     step_shot_gate(ctx, body)
     card_image_gate(ctx, body)
     option_note_gate(body, u"这张卡")
+    where_mis = card_where_gate(ctx, body, misblock)
     card_style_gate(ctx, a, body, u"这张卡")   # T-378：出卡写法（要图、画圈、三行字、T 号）；在图片闸之后
     release_merge_gate(ctx, a, body)
     ux_entry = ux_gate(ctx, a, body)   # t_2dc46fe1：新界面类卡要通过的第三方用户体验验收
@@ -2435,6 +2487,8 @@ def cmd_card_issue(ctx, a):
         content = {k: v for k, v in body.items() if k not in ("opId", "notify")}
         raw = json.dumps(content, sort_keys=True, separators=(",", ":")).encode("utf-8")
         body["opId"] = "release-" + hashlib.sha256(raw).hexdigest()[:48]
+    if where_mis:
+        _card_gate_audit("card-where-gate", {"kind": "misblock", "ticket": body["ticket"], "reason": where_mis})
     res = write(ctx, a, "POST", "/cards", body)
     for e in (entry, ux_entry):
         if e is not None:
@@ -2517,19 +2571,23 @@ def cmd_card_check(ctx, a):
     card_image_gate(ctx, body)
     # t_7777382c: the owner-text gates that need no board write run here too (after the image gates, whose codes the
     # release queue reads), so a draft can be rehearsed without sending it
+    misblock = a.misblock or body.get("misblock")  # multi_ask_gate consumes the JSON field
     mis = multi_ask_gate(ctx, a, body, u"这张卡", log=False)   # t_e9857cab: rehearsal, not logged; before the text gates
     owner_ask_gate(ctx, a, body, u"这张卡", log=False)   # same order as card issue: the trade-off sentence lands in see.text before the length is counted
     internal_id_gate(ctx, card_owner_fields(body), u"这张卡")
     option_note_gate(body, u"这张卡")
+    where_mis = card_where_gate(ctx, body, misblock)
     card_style_gate(ctx, a, body, u"这张卡")
     card_shape_precheck(body)
     import code_box_gate   # AUD 12-11: 排练时也判代码框闸（真发时 call() 里再判一次）
     code_box_gate.gate("POST", "/cards", body, CliError, EXIT_REJECTED)
     out = {"ok": True, "gate": "card_image_gate",
-           "gates": ["step_shot_gate", "card_image_gate", "internal_id_gate", "option_note_gate", "multi_ask_gate", "card_style_gate"],
+           "gates": ["step_shot_gate", "card_image_gate", "internal_id_gate", "option_note_gate", "multi_ask_gate", "card_where_gate", "card_style_gate"],
            "images": len(card_image_ids(body))}
     if mis:
         out["misblock"] = mis["why"]
+    if where_mis:
+        out["whereMisblock"] = True
     return out
 
 
@@ -3926,7 +3984,7 @@ def build_parser():
     p.add_argument("id")
     p = leaf(cg, "check", cmd_card_check, help="t_887e8d49: precheck a card draft with the image/text gate, internal ids and option notes (read only)")
     p.add_argument("--json", required=True, help="card draft (the same JSON card issue --json takes)")
-    p.add_argument("--misblock", metavar=u"程序误拦：原因", help=u"multi-ask gate (t_e9857cab): rehearse a misblock let-through")
+    p.add_argument("--misblock", metavar=u"程序误拦：原因", help=u"rehearse a multi-ask or card-where override without logging")
     p.add_argument("--cu-tried", metavar="TEXT", help=u"rehearse a Computer Use receipt (T-480)")
     p = leaf(cg, "issue", cmd_card_issue)
     p.add_argument("--wording-ok", metavar="理由", help="保留旧词的理由（记入日志）")
