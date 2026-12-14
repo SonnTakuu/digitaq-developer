@@ -38,6 +38,22 @@ def main_commit():
     return commit
 
 
+def md_view_commit():
+    """Markdown 正文（ui.markdown-view）单件的钉：frontend/kit/KIT_PIN_MD 写一个 kit-v0.2.n 标签（只认 main 上的标签），只从它取 web/md-view.js 这一个文件，
+    其余仍按 KIT_PIN。理由（T-529）：整版 KIT_PIN 从 0.2.79 升到含 md-view 的新标签会带进上百版别的改动，赶 12-15 的车来不及整体重验；整版升版时删掉 KIT_PIN_MD 与下面的单件取法即可。"""
+    pin = here / 'KIT_PIN_MD'
+    tag = pin.read_text().strip() if pin.exists() else ''
+    if not re.fullmatch(r'kit-v\d+\.\d+\.\d+(?:\.\d+)?', tag):
+        raise ValueError(f'KIT_PIN_MD 要写成 kit-v主.次.修（读到：{tag!r}）')
+    result = subprocess.run(['git', '-C', home, 'rev-parse', '--verify', f'refs/tags/{tag}^{{commit}}'], capture_output=True, text=True)
+    if result.returncode:
+        raise ValueError(f'无法读取 Kit 仓库的 {tag}（当前：{home}）')
+    commit = result.stdout.strip()
+    if subprocess.run(['git', '-C', home, 'merge-base', '--is-ancestor', commit, 'refs/heads/main']).returncode:
+        raise ValueError(f'标签 {tag} 不在 Kit 的 main 上，不能钉')
+    return commit
+
+
 def read_blob(path, commit):
     ref = f'{commit}:{path}'
     result = subprocess.run(['git', '-C', home, 'cat-file', 'blob', ref], capture_output=True)
@@ -117,6 +133,7 @@ def snapshot(commit):
     # 设计器方案页（T-156 第二期）：要／不要用 ui.dynamic-button（ui.before-after 的规定），验收条目用 ui.check-circle；正本原样取出，随设计器内联
     for name in ('dynamic-button/dynamic-button.css', 'dynamic-button/dynamic-button.js', 'check-circle/check-circle.css'):
         files['web/' + Path(name).name] = read('components/' + name)
+    files['web/md-view.js'] = read_blob('web/md-view.js', md_view_commit())   # ui.markdown-view 正本（T-529）：单件钉 KIT_PIN_MD，模板用 KIT 标记 md-view.js 内联
     for name, contents in files.items():
         contents.decode('utf-8')
         tag = b'</script' if name.endswith('.js') else b'</style'
@@ -136,7 +153,7 @@ def materialize(force=False):
     tag = (here / 'KIT_PIN').read_text().strip()
     stamp = out_dir / '.stamp'
     # 取出物的标记＝提交号＋本脚本与 names.py 的内容摘要：换了版本或换了取法都会重取
-    mark = commit + ' ' + hashlib.sha256(Path(__file__).read_bytes() + (here / 'names.py').read_bytes()).hexdigest()[:16]
+    mark = commit + '+' + md_view_commit() + ' ' + hashlib.sha256(Path(__file__).read_bytes() + (here / 'names.py').read_bytes()).hexdigest()[:16]
     if not force and stamp.exists() and stamp.read_text().strip() == mark:
         return tag, commit
     files, missing, count = snapshot(commit)

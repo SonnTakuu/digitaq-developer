@@ -5923,106 +5923,7 @@ function signOut(){var was=meU();API.auth.signout().then(function(){LG.ret=null;
 document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")API.auth.check()});
 setInterval(function(){if(document.visibilityState==="visible")API.auth.check()},120000);
 
-/* ================= Markdown：安全的基础渲染 =================
-   用户内容一律先转义再拼我们自己的标签，绝不把用户写的 HTML 原样插进页面。链接只放行 http / https / mailto，新窗口打开，rel="noopener noreferrer"。
-   范围：段落与换行、标题、引用、有序 / 无序列表（可嵌套）、任务列表（只读）、代码块 / 行内代码、粗体 / 斜体 / 删除线、链接与裸网址、#标签 高亮、分隔线。
-   #标签 的取法照后端（store/payload.mjs）：# 后面不是空格或 #，收字母、数字、符号和 _ - / &，最多 100 个字。 */
-function mdesc(s){return imesc(s).replace(/'/g,"&#39;")}
-function mdlink(href,label){var dest=MDX&&MDX.link&&MDX.link(href);if(dest)return '<a data-kitlink href="'+mdesc(dest)+'">'+label+"</a>";
- return'<a href="'+mdesc(href)+'" target="_blank" rel="noopener noreferrer"'+(MDX&&MDX.chat&&label.replace(/<[^>]*>/g,"").length<=24?' class="mdls"':"")+">"+label+"</a>"}
-var MDI=/\\([\\`*_{}\[\]()#+\-.!~>|$])|(`+)([^`]|[^`][\s\S]*?[^`])\2(?!`)|\[([^\]\n]+)\]\(\s*<?([^()\s<>]+)>?(?:\s+"[^"\n]*")?\s*\)|((?:https?:\/\/|www\.)[^\s<>"\u3000-\u303f\u3400-\u9fff\uff00-\uffef]+)|(mailto:[^\s<>"]+)|\*\*(?=\S)([^\n]+?)\*\*|~~(?=\S)([^\n]+?)~~|\*(?=[^\s*])([^\n*]+?)\*|(^|[^\p{L}\p{N}_])_(?=[^\s_])([^\n_]+?)_(?![\p{L}\p{N}_])|#([\p{L}\p{N}\p{S}_\-\/&]+)|!\[([^\]\n]*)\]\(\s*<?([^()\s<>]+)>?(?:\s+"[^"\n]*")?\s*\)|==(?=\S)([^\n=]+?)==|\[([^\]\n]+)\]\[([^\]\n]*)\]|\[([^\]\n]+)\](?![(\[:])|(^|[^\p{L}\p{N}_@.\/])@([a-zA-Z0-9](?:[a-zA-Z0-9-]{0,30}[a-zA-Z0-9])?)(?![\w-])|\$(?=[^\s$])([^$\n]*?[^\s$\\])\$(?!\d)/gu;
-function mdi(s){var out="",i=0,m,R1=new RegExp(MDI.source,"gu");
- while((m=R1.exec(s))){out+=mdesc(s.slice(i,m.index));i=R1.lastIndex;
-  if(m[1])out+=mdesc(m[1]);
-  else if(m[2])out+=(MDX&&MDX.chat?'<code class="cpc'+(m[3].length<=24?" cps":"")+'" role="button" tabindex="0">':"<code>")+mdesc(m[3])+"</code>";
-  else if(m[4]){var u=m[5];out+=(MDX&&MDX.link&&MDX.link(u)||/^(https?:\/\/|mailto:)/i.test(u))?mdlink(u,mdi(m[4])):u.charAt(0)==="/"&&u.charAt(1)!=="/"&&cseUrlParse(u)?'<a class="mdvl" href="'+mdesc(u)+'">'+mdi(m[4])+"</a>":/^\/(?![\/\\])/.test(u)?"<a href=\""+mdesc(u)+"\">"+mdi(m[4])+"</a>":mdesc(m[0])}
-  else if(m[6]){var raw=m[6].replace(/[.,;:!?'"*_~)\]}]+$/,"");i=m.index+raw.length;R1.lastIndex=i;out+=raw.length>4?mdlink(/^www\./i.test(raw)?"https://"+raw:raw,mdesc(urlShort(raw))):mdesc(raw)}   /* 结尾的标点不算网址 */
-  else if(m[7])out+=mdlink(m[7],mdesc(m[7].slice(7)));
-  else if(m[8])out+="<strong>"+mdi(m[8])+"</strong>";
-  else if(m[9])out+="<del>"+mdi(m[9])+"</del>";
-  else if(m[10]&&MDX&&MDX.chat&&(/[\p{L}\p{N}]/u.test(s.charAt(m.index-1)||"")||/[\p{L}\p{N}]/u.test(s.charAt(R1.lastIndex)||""))){out+="*";i=m.index+1;R1.lastIndex=i}
-  else if(m[10])out+="<em>"+mdi(m[10])+"</em>";
-  else if(m[12]!=null&&MDX&&MDX.chat){out+=mdesc(m[11])+"_";i=m.index+m[11].length+1;R1.lastIndex=i}
-  else if(m[12]!=null)out+=mdesc(m[11])+"<em>"+mdi(m[12])+"</em>";
-  else if(m[13]&&MDX&&MDX.chat)out+=mdesc(m[0]);   /* 聊天：#词 只是文字 */
-  else if(m[13]){var tg=Array.from(m[13]).slice(0,100).join("");if(tg.length<m[13].length){i=m.index+1+tg.length;R1.lastIndex=i}out+='<span class="mdtag ptag" role="link" tabindex="0" data-ptag="'+mdesc(tg)+'">#'+mdesc(tg)+"</span>"}
-  else if(m[15]!=null)out+=mdimg(m[15],m[14]);
-  else if(m[16])out+="<mark>"+mdi(m[16])+"</mark>";
-  else if(m[17]){var ru=mdref(m[18]||m[17]);out+=ru?mdlink(ru,mdi(m[17])):"["+mdi(m[17])+"]["+mdesc(m[18])+"]"}
-  else if(m[19]){var ru2=mdref(m[19]);out+=ru2?mdlink(ru2,mdi(m[19])):"["+mdi(m[19])+"]"}
-  else if(m[21]&&MDX&&MDX.chat)out+=mdesc(m[0]);   /* 聊天：@名字 不做提及 */
-  else if(m[21])out+=mdesc(m[20])+'<span class="mdat">@'+mdesc(m[21])+"</span>"
-  else if(m[22]!=null)out+='<span class="mdmath" data-tex="'+mdesc(m[22])+'">$'+mdesc(m[22])+"$</span>"}
- return out+mdesc(s.slice(i))}
-function mdlist(L,i){var m0=L[i].match(/^(\s*)([-*+]|\d{1,9}[.)])\s+/),ind=m0[1].length,ol=/\d/.test(m0[2]),st=ol?parseInt(m0[2],10):1,items=[],cur=null;
- while(i<L.length){var l=L[i],m=l.match(/^(\s*)([-*+]|\d{1,9}[.)])\s+(.*)$/);
-  if(/^\s*$/.test(l)){var j=i+1;while(j<L.length&&/^\s*$/.test(L[j]))j++;var nm=j<L.length&&L[j].match(/^(\s*)([-*+]|\d{1,9}[.)])\s+/);if(nm&&cur&&nm[1].length>=ind){i=j;continue}break}
-  if(m&&m[1].length<=ind+1){if(/\d/.test(m[2])!==ol)break;cur={t:[m[3]],sub:[]};items.push(cur);i++;continue}
-  if(cur&&(m||/^\s+\S/.test(l))){if(m||cur.sub.length)cur.sub.push(l);else cur.t.push(l.trim());i++;continue}
-  if(cur&&!cur.sub.length&&!/^\s{0,3}(#{1,6}\s|>|```|~~~)/.test(l)){cur.t.push(l.trim());i++;continue}   /* 懒惰续行 */
-  break}
- var h=items.map(function(it){var tk=it.t[0].match(/^\[([ xX])\]\s+([\s\S]*)$/),body,box=tk?mdtk(tk[1]!==" "):"";if(tk)it.t[0]=tk[2];body=it.t.map(mdi).join("<br>");
-  if(it.sub.length){var mn=Math.min.apply(null,it.sub.filter(function(x){return/\S/.test(x)}).map(function(x){return x.match(/^\s*/)[0].length}));body+=mdb(it.sub.map(function(x){return x.slice(Math.min(mn,x.match(/^\s*/)[0].length))}).join("\n"))}
-  return tk?'<li class="task">'+box+body+"</li>":"<li>"+body+"</li>"}).join("");
- return[ol?"<ol"+(st!==1?' start="'+st+'"':"")+">"+h+"</ol>":"<ul>"+h+"</ul>",i]}
-var MDX=null,MDTD=/^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/;   /* MDX：一次渲染的上下文（引用式链接的定义、任务勾选框的序号）；MDTD：表格的分隔行 */
-function md(src,o){var s0=String(src==null?"":src).replace(/\r\n?/g,"\n"),refs={},fence=null,keep=[];
- s0.split("\n").forEach(function(l){var f=l.match(/^\s{0,3}(`{3,}|~{3,})/);if(fence){if(f&&f[1].charAt(0)===fence.charAt(0)&&f[1].length>=fence.length)fence=null;keep.push(l);return}if(f){fence=f[1];keep.push(l);return}
-  var m=l.match(/^\s{0,3}\[([^\]\n]+)\]:\s*<?([^\s<>]+)>?(?:\s+(?:"[^"\n]*"|'[^'\n]*'|\([^)\n]*\)))?\s*$/);if(m){var k=m[1].trim().toLowerCase().replace(/\s+/g," ");if(!(k in refs))refs[k]=m[2];return}keep.push(l)});
- var tk=!!(o&&o.tasks),sv=MDX,h;MDX={refs:refs,n:0,tasks:tk,chat:!!(o&&o.chat),link:o&&o.link};h=mdb(keep.join("\n"));
- if(tk&&MDX.n!==mdtasks(s0).length){MDX={refs:refs,n:0,tasks:false,chat:!!(o&&o.chat)};h=mdb(keep.join("\n"))}   /* 数不对（少见的写法）：这条的勾选框退回只读，免得改错行 */
- MDX=sv;return h}
-function mdtk(on){var k=MDX?MDX.n++:0,live=!!(MDX&&MDX.tasks),b='<input type="checkbox" data-tk="'+k+'"'+(live?' aria-label="'+t("md.task")+'"':' disabled aria-hidden="true"')+(on?" checked":"")+">";return live?'<label class="mdtkh">'+b+"</label>":b}
-function mdcells(l){var x=l.trim();if(x.charAt(0)==="|")x=x.slice(1);if(x.slice(-1)==="|"&&x.slice(-2)!=="\\|")x=x.slice(0,-1);return x.split(/(?<!\\)\|/).map(function(c){return c.trim().replace(/\\\|/g,"|")})}
-function mdcode(code,lang){lang=String(lang||"").toLowerCase().replace(/^\{?\.?/,"").replace(/[^\w+#-].*$/,"");if(lang==="mermaid")return'<div class="mdcode mdmmd" data-src="'+mdesc(code)+'"><pre class="mdpre"><code>'+mdesc(code)+"</code></pre></div>";
- return'<div class="mdcode"'+(lang?' data-lang="'+mdesc(lang)+'"':"")+'>'+(lang?'<span class="mdlang">'+mdesc(lang)+"</span>":"")+'<pre class="mdpre"><code>'+mdhl(code,lang)+"</code></pre>"+(MDX&&MDX.chat?'<button type="button" class="mdcp" data-mdcp="1" aria-label="'+imesc(t("common.copy"))+'">'+IC.copy+"</button>":"")+"</div>"}
-/* 代码的轻量着色：不引入高亮库，只认几种常见语言，按「注释 / 字符串 / 数字 / 关键字」四类上色；其余语言只等宽＋语言标签 */
-var MDHL={js:{k:"break case catch class const continue default delete do else export extends finally for from function if import in instanceof let new of return static super switch this throw try typeof var void while yield async await null true false undefined",c:"// /*",s:"\"'`"},
- py:{k:"and as assert async await break class continue def del elif else except False finally for from global if import in is lambda None nonlocal not or pass raise return True try while with yield self",c:"#",s:"\"'"},
- sh:{k:"if then else elif fi for while until do done case esac in function return export local echo cd exit set unset source sudo",c:"#",s:"\"'"},
- go:{k:"break case chan const continue default defer else fallthrough for func go goto if import interface map package range return select struct switch type var nil true false",c:"// /*",s:"\"'`"},
- sql:{k:"select from where and or not insert into values update set delete create table index join left right inner outer on group by order having limit offset as distinct null is in like union all primary key alter drop",c:"--",s:"'\"",ci:1},
- css:{k:"",c:"/*",s:"\"'"},json:{k:"true false null",c:"",s:"\""}},MDAL={javascript:"js",ts:"js",typescript:"js",jsx:"js",tsx:"js",mjs:"js",cjs:"js",node:"js",python:"py",python3:"py",bash:"sh",shell:"sh",zsh:"sh",console:"sh",golang:"go",postgres:"sql",postgresql:"sql",mysql:"sql",sqlite:"sql",scss:"css",less:"css",json5:"json",jsonc:"json"};
-function mdhl(code,lang){var L=MDHL[MDAL[lang]||lang];if(!L)return mdesc(code);
- if(!L.re){var cs=L.c.split(" ").filter(Boolean).map(function(c){return c==="//"?"\\/\\/[^\\n]*":c==="/*"?"\\/\\*[\\s\\S]*?(?:\\*\\/|$)":c==="#"?"#[^\\n]*":"--[^\\n]*"}),
-   st=L.s.split("").map(function(q){return q==="`"?"`(?:\\\\[\\s\\S]|[^`\\\\])*`?":q+"(?:\\\\.|[^"+q+"\\\\\\n])*"+q+"?"});
-  L.re=new RegExp("("+(cs.join("|")||"(?!)")+")|("+st.join("|")+")|(\\b(?:0x[0-9a-fA-F]+|\\d[\\d_]*(?:\\.\\d+)?(?:[eE][+-]?\\d+)?)\\b)|([A-Za-z_$][\\w$]*)","g");L.kw={};L.k.split(" ").forEach(function(w){if(w)L.kw[w]=1})}
- var re=new RegExp(L.re.source,"g"),out="",i=0,m;
- while((m=re.exec(code))){if(!m[0]){re.lastIndex++;continue}out+=mdesc(code.slice(i,m.index));i=re.lastIndex;var x=mdesc(m[0]);
-  out+=m[1]?'<span class="hc">'+x+"</span>":m[2]?'<span class="hs">'+x+"</span>":m[3]?'<span class="hn">'+x+"</span>":L.kw[L.ci?m[4].toLowerCase():m[4]]?'<span class="hk">'+x+"</span>":x}
- return out+mdesc(code.slice(i))}
-/* 图片语法：本站附件直接显示；外部 https 图片也直接显示（产品决定：「站点用户都是家人」）。
-   真实模式的 CSP 只许本站图片，所以 /api/config 的 posts.imgProxy 为 true 时（已登录）src 用后端代理 /api/posts/img?u=<编码后的地址>；
-   没有这个字段（后端 0.4.0 以前）就用原地址——会被 CSP 拦下，按加载失败处理。演示模式直接用原地址。
-   懒加载、先占一块位置；加载失败换成一个可点的链接（不出现破图）。http 的图片不加载，直接显示成链接。 */
-function mdimg(u,alt){var site=/^\/api\/(posts|public)\/att\/[\w-]+(\?[\w=&.-]*)?$/.test(u);
- if(!site&&/^https?:\/\//i.test(u)){try{var o=new URL(u);if(o.origin===location.origin&&/^\/api\/(posts|public)\/att\//.test(o.pathname))site=true}catch(_){return mdesc(alt)}}
- if(MDX&&MDX.chat){if(!/^https?:\/\//i.test(u))return mdesc(alt);var hc="";try{hc=new URL(u).host}catch(_){}return mdextlink(u,hc,false)}   /* 聊天：图片语法一律显示成链接，不内嵌 */
- if(site)return'<img class="mdimg" src="'+mdesc(u)+'" alt="'+mdesc(alt)+'" loading="lazy" decoding="async">';
- if(!/^https?:\/\//i.test(u))return mdesc(alt);var host="";try{host=new URL(u).host}catch(_){}
- if(/^http:/i.test(u))return mdextlink(u,host,false);
- if(window.API&&API.live&&!SES.me)return mdextlink(u,host,false);   /* 访客不用图片代理（协调者定，后端稍后对访客关闭）：直接给链接 */
- var src=window.API&&API.live&&CFG.posts&&CFG.posts.imgProxy?"/api/posts/img?u="+encodeURIComponent(u):u;
- return'<span class="mdext" data-href="'+mdesc(u)+'" data-host="'+mdesc(host)+'"><img class="mdimg" data-ext="1" src="'+mdesc(src)+'" alt="'+mdesc(alt)+'" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span>'}
-function mdextlink(u,host,fail){return'<a class="mdextl" href="'+mdesc(u)+'" target="_blank" rel="noopener noreferrer">'+IC.img+"<span>"+(fail?t("md.imgFail")+" ":"")+t("md.openImg")+"</span><small>"+mdesc(host)+"</small></a>"}
-function mdref(k){k=String(k).trim().toLowerCase().replace(/\s+/g," ");var u=MDX&&MDX.refs[k];return u&&(MDX.link&&MDX.link(u)||/^(https?:\/\/|mailto:)/i.test(u))?u:null}
-function mdb(src){var L=String(src==null?"":src).replace(/\r\n?/g,"\n").split("\n"),out="",i=0,para=[],m;
- function flush(){if(para.length){out+="<p>"+para.map(mdi).join("<br>")+"</p>";para=[]}}
- while(i<L.length){var l=L[i];
-  if((m=l.match(/^(\s{0,3})\$\$\s*$/))){var j=i+1;while(j<L.length&&!/^\s{0,3}\$\$\s*$/.test(L[j]))j++;   /* $$ 公式块（要有收尾的 $$，否则当普通文字） */
-   if(j<L.length){flush();var ind=m[1].length,tx=L.slice(i+1,j).map(function(x){var k=0;while(k<ind&&x.charAt(k)===" ")k++;return x.slice(k)}).join("\n");out+='<div class="mdmath mdmb" data-tex="'+mdesc(tx)+'">$$\n'+mdesc(tx)+"\n$$</div>";i=j+1;continue}}
-  if((m=l.match(/^\s{0,3}(`{3,}|~{3,})\s*([^`\s]*)[^`]*$/))){flush();var fc=m[1],buf=[];i++;while(i<L.length&&!(L[i].trim().indexOf(fc)===0&&/^\s*$/.test(L[i].trim().slice(fc.length).replace(new RegExp("\\"+fc[0],"g"),""))))buf.push(L[i++]);i++;
-   out+=mdcode(buf.join("\n"),m[2]);continue}
-  if(/^\s*$/.test(l)){flush();i++;continue}
-  if((m=l.match(/^\s{0,3}(#{1,6})\s+(.*?)(\s+#+)?\s*$/))){flush();var lv=Math.min(6,m[1].length+2);out+="<h"+lv+' class="mdh">'+mdi(m[2])+"</h"+lv+">";i++;continue}   /* 正文里的标题小一号起（h3 起），不和页面标题抢 */
-  if(/^\s{0,3}([-*_])(\s*\1){2,}\s*$/.test(l)){flush();out+="<hr>";i++;continue}
-  if(/^\s{0,3}>/.test(l)){flush();var q=[];while(i<L.length&&/^\s{0,3}>/.test(L[i]))q.push(L[i++].replace(/^\s{0,3}>\s?/,""));out+="<blockquote>"+mdb(q.join("\n"))+"</blockquote>";continue}
-  if(/\|/.test(l)&&i+1<L.length&&/\|/.test(L[i+1])&&MDTD.test(L[i+1])){var hd=mdcells(l),al=mdcells(L[i+1]);if(hd.length===al.length){flush();   /* 表格（GFM）：表头、对齐、表体，窄屏横向滚动 */
-    var A2=al.map(function(c){var a=/^:/.test(c),b=/:$/.test(c);return a&&b?"center":b?"right":a?"left":""}),row=function(cs,tag){return"<tr>"+A2.map(function(a,j){return"<"+tag+(a?' style="text-align:'+a+'"':"")+">"+mdi(cs[j]==null?"":cs[j])+"</"+tag+">"}).join("")+"</tr>"},bd="";
-    i+=2;while(i<L.length&&/\S/.test(L[i])&&/\|/.test(L[i])){bd+=row(mdcells(L[i]),"td");i++}out+='<div class="mdtbl"><table><thead>'+row(hd,"th")+"</thead>"+(bd?"<tbody>"+bd+"</tbody>":"")+"</table></div>";continue}}
-  if(/^\s*([-*+]|\d{1,9}[.)])\s+\S/.test(l)&&!para.length){var r=mdlist(L,i);out+=r[0];i=r[1];continue}
-  para.push(l);i++}
- flush();return out}
+/*{{KIT:md-view.js}}*/   /* Markdown 正文：素材库 web/md-view.js 正本（T-529，KIT_PIN_MD 单件钉），这里不留副本 */
 
 /* ================= 动态（posts）：列表、详情、发布 / 编辑、置顶、归档、删除、收藏 =================
    PS 是当前列表（按 tab 和当前用户分开）：游标分页，滚动到底加载下一页，不显示总数。PD 是详情页。CP 是发布 / 编辑面板。
@@ -11859,9 +11760,6 @@ document.addEventListener("change",function(e){if(e.target.id==="pcfimg"||e.targ
 function cplim(){if(!CP)return;var ta=$("cpt");if(!ta)return;var o=plim(ta.value,"cplim"),b=$("cppub");if(b)b.disabled=CP.busy||o.over||CP.atts.some(function(x){return x.st==="up"})}
 
 /* ---- 任务勾选：作者点勾选框 → 改正文里对应那一行并保存（乐观更新，失败回滚）。第 k 个勾选框 = 正文里（代码块之外）第 k 个任务行 ---- */
-function mdtasks(src){var L=String(src||"").split("\n"),out=[],fence=null,pos=0;L.forEach(function(l,i){var f=l.match(/^\s{0,3}(`{3,}|~{3,})/);
-  if(fence){if(f&&f[1].charAt(0)===fence.charAt(0)&&f[1].length>=fence.length&&/^\s*$/.test(l.replace(/^\s{0,3}[`~]+/,"")))fence=null}
-  else if(f)fence=f[1];else{var m=l.match(/^((?:\s{0,3}>\s?)*\s*(?:[-*+]|\d{1,9}[.)])\s+)\[([ xX])\](?=\s)/);if(m)out.push({line:i,at:m[1].length+1,on:m[2]!==" "})}});return out}
 function mdtoggle(src,k){var L=String(src).split("\n"),T=mdtasks(src)[k];if(!T)return null;var l=L[T.line];L[T.line]=l.slice(0,T.at)+(T.on?" ":"x")+l.slice(T.at+1);return L.join("\n")}
 function ptask(box){var po=box.closest("[data-post]"),p=po&&pfind(po.dataset.post);if(!p)return;var ok=p.can&&p.can.edit&&!p.archived;if(!ok){box.checked=!box.checked;return}
  var nc=mdtoggle(p.content,+box.dataset.tk);if(nc==null){box.checked=!box.checked;box.disabled=true;return}   /* 对不上第几行：退回只读 */var old=p.content;p.content=nc;pput(p);

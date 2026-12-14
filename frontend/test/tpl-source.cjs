@@ -44,5 +44,9 @@ module.exports = function templateSource() {
     const r = /\/\*@@seg:(\w+)\*\/\n([\s\S]*?)(?=\/\*@@seg:|$)/g; let x; const s = rd(f);
     while ((x = r.exec(s))) pop[f + '#' + x[1]] = cut(x[2]);
   }
-  return html.replace(/\/\*\{\{POP:([\w.\-]+#\w+)\}\}\*\//g, (_, k) => pop[k]);
+  html = html.replace(/\/\*\{\{POP:([\w.\-]+#\w+)\}\}\*\//g, (_, k) => pop[k]);
+  // Markdown 正文（T-529）：素材库 web/md-view.js 正本，构建时按 KIT_PIN_MD 取到 .kit/web/，这里同样换回（取过才换）
+  const mdv = path.join(__dirname, '../.kit/web/md-view.js');
+  if (fs.existsSync(mdv)) html = html.replace('/*{{KIT:md-view.js}}*/', () => fs.readFileSync(mdv, 'utf8').replace(/\n$/, ''));
+  return html;
 };
