@@ -208,7 +208,8 @@ enum WatchBoard {
     }
     /// 回答一张卡：现有接口 POST /api/collab/cards/:id/reply。
     static func answer(_ card: Card, _ act: Act, text: String?, picks: [String: Bool]? = nil, notes: [String: [String: String]]? = nil, client: String = clientId()) async -> Failure? {
-        var body: [String: Any] = ["clientId": client, "rev": card.rev, "ok": act.ok ?? true]
+        var body: [String: Any] = ["clientId": client, "rev": card.rev]
+        if notes?.isEmpty != false { body["ok"] = act.ok ?? true }
         if let picks { body["picks"] = picks }; if let notes { body["notes"] = notes }
         if let c = act.choice { body["choice"] = c }
         if let t = text?.trimmingCharacters(in: .whitespacesAndNewlines), !t.isEmpty { body["text"] = String(t.prefix(600)) }

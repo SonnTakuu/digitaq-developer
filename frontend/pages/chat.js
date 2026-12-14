@@ -379,7 +379,7 @@ function imunread(){if(!meU()||!API.caps.chat)return;API.chat.unread().then(func
 function imreset(){chsse.close();if(typeof BA!=="undefined"&&BA)baResetTrays();CH.out.forEach(function(m){m._cancelled=true});CH.busyOut=false;CH.activeOut=null;if(typeof CFSAID!=="undefined")CFSAID={};CH.cv={};CH.sec={agents:imS0(),people:imS0()};CH.su=imS0();CH.ms={};CH.vw={};CH.cur=null;CH.me=null;CH.un=null;CH.out=[];CH.ty={};CH.dl={};CH.seen={};CH.loaded=false;CH.gen++;CH.sr=null;CH.q="";imDot()}
 /* ---- 菜单（筛选、＋、长按气泡）：同一个 #chm，行用 mrow() ---- */
 function chmenu(h,anchor,d){var M=$("chm");if(!M)return;var a=h?anchor:M._anchor;if(a&&a.hasAttribute("aria-expanded"))a.setAttribute("aria-expanded",String(!!h));var tt=$("imttl");if(tt)tt.setAttribute("aria-expanded",!!h&&!!d&&d.k==="flt");var tp=$("cbProjectName");if(tp)tp.setAttribute("aria-expanded",!!h&&!!d&&d.k==="cbpj"&&anchor===tp);var tc=$("cbPageBtn");if(tc)tc.setAttribute("aria-expanded",!!h&&!!d&&d.k==="cbpage");var ar=$("aiuRings");if(ar)ar.setAttribute("aria-expanded",!!h&&!!d&&d.k==="aiu");if(!h){M.hidden=true;M._anchor=null;M.dataset.k="";M.dataset.mid="";return}
- M._anchor=anchor;M.innerHTML=h;M.setAttribute("role",d&&d.role||"menu");M.dataset.k=d&&d.k||"";M.dataset.mid=d&&d.mid||"";M.style.visibility="hidden";M.hidden=false;
+ M._anchor=d&&d.k==="msg"&&CH.lpd&&CH.lpd.mid===d.mid&&!CH.lpd.up?null:anchor;M.innerHTML=h;M.setAttribute("role",d&&d.role||"menu");M.dataset.k=d&&d.k||"";M.dataset.mid=d&&d.mid||"";M.style.visibility="hidden";M.hidden=false;
  var list=M.querySelector(".rlmenu-scroll"),sel=list&&list.querySelector('[aria-checked="true"]');
  if(sel)list.scrollTop=sel.offsetTop-list.offsetTop-(list.clientHeight-sel.offsetHeight)/2;
  var r=anchor.getBoundingClientRect(),W=M.offsetWidth,H=M.offsetHeight,vw=innerWidth,vh=innerHeight,right=(r.left+r.right)/2>vw/2,x=right?r.right-W:r.left,y=r.bottom+(d&&d.gap!=null?d.gap:8),up=false;
@@ -673,6 +673,7 @@ function imcard(mid){var m=imfm(CH.cur,mid);if(!m||!m.card||!m.card.action)retur
  if(!API.live){toast(t("chat.openCard",{x:m.card.title}));return}try{history.pushState(null,"",u)}catch(_){}rapply(rread());draw();rsync()}
 /* ---- 点击 ---- */
 function imclick(e,b){var tg=e.target,d=b?b.dataset:{};
+ if(CH.lpd&&CH.lpd.up){var lu=Date.now()-CH.lpd.up;CH.lpd=null;if(lu<1000&&tg.closest("#chat"))return 1}
  if(CH.eat&&Date.now()-CH.eat<700&&tg.closest("#chat")){CH.eat=0;return 1}CH.eat=0;
  if(b&&d.act&&b.closest("#selbar")){var ids=Object.keys(S.sel).filter(function(k){var v=imc(k);return v&&v.id});if(!ids.length)return 1;var rid=ids.map(function(k){return imc(k).id});
   if(d.act==="read"){API.chat.batch(rid,"read").then(function(){ids.forEach(function(k){var v=imc(k);if(v){imClearUnread(v);v.readSeq=v.lastSeq}});selmode(false);imunread();toast(t("chat.toast.read"))},function(e2){toast(errText(e2))})}
@@ -742,7 +743,7 @@ function imhide(k,mid){var B=imM(k),m=imfm(k,mid);if(!m)return;B.items.splice(B.
   var w=t0.closest(".imw[data-imw]");if(w){e.preventDefault();wv={el:w,id:w.dataset.imw};var mv=function(ev){var r=wv.el.getBoundingClientRect();imseek(wv.id,(ev.clientX-r.left)/r.width)};mv(e);wv.mv=mv;try{w.setPointerCapture(e.pointerId)}catch(_){}return}
   var o=document.querySelector(".imr.op");if(o&&!t0.closest(".imr.op .imra")){o.classList.remove("op");o.querySelector(".imrc").style.transform="";CH.sw=null;CH.eat=Date.now();return}
   var bb=t0.closest("#imms .imb,#imms .imim,#imms .imcd");
-  if(bb&&e.button===0&&!t0.closest("a,button")){var mid=bb.closest("[data-mid]").dataset.mid;CH.lp={x:e.clientX,y:e.clientY,t:setTimeout(function(){CH.lp=null;CH.eat=Date.now();immsgmenu(mid,bb)},480)}}
+  if(bb&&e.button===0&&!t0.closest("a,button")){var pid=e.pointerId,mid=bb.closest("[data-mid]").dataset.mid;CH.lp={x:e.clientX,y:e.clientY,t:setTimeout(function(){CH.lp=null;CH.lpd={id:pid,mid:mid,up:0};immsgmenu(mid,bb)},480)}}
   var r=t0.closest("#imls .imr");if(r&&r.querySelector(".imra")&&!R.classList.contains("sel")&&e.button===0&&(e.pointerType!=="mouse"||CH.mode==="n"))sw={r:r,x:e.clientX,y:e.clientY,m:null,dx:0}},true);
  document.addEventListener("pointermove",function imGesMove(e){
   if(sp){imsplitDrag(e);return}
@@ -754,6 +755,8 @@ function imhide(k,mid){var B=imM(k),m=imfm(k,mid);if(!m)return;B.items.splice(B.
  function end(e){if(sp){sp=null;R.classList.remove("imdrag");imfill()}vlEnd(e);wv=null;if(CH.lp){clearTimeout(CH.lp.t);CH.lp=null}if(!sw)return;var k=sw;sw=null;if(k.m!=="h")return;k.r.classList.remove("drag");CH.eat=Date.now();
   var n=k.r.querySelectorAll(".imra button").length,op=k.dx<-60;k.r.classList.toggle("op",op);k.r.querySelector(".imrc").style.transform=op?"translateX(-"+(74*n)+"px)":"";CH.sw=op?k.r.dataset.cv:null}
  addEventListener("pointerup",end,true);addEventListener("pointercancel",end,true);
+ /* 长按开菜单：松手那一下点击只吞一次（按本次按下的松开判定，不看时间窗）；下一次按下即清，独立点击不受影响。菜单不把气泡当二点锚，免得同一次松手被通用菜单当成再点锚而关掉 */
+ addEventListener("pointerup",function(e){if(CH.lpd&&CH.lpd.id===e.pointerId)CH.lpd.up=Date.now()},true);addEventListener("pointerdown",function(){CH.lpd=null},true);
  document.addEventListener("contextmenu",function(e){if(S.g!==3)return;var t0=e.target;if(t0.closest("#imgo,.imw")){e.preventDefault();return}
   var bb=t0.closest("#imms .imb,#imms .imim,#imms .imcd");if(!bb||t0.closest("a"))return;e.preventDefault();if(CH.lp){clearTimeout(CH.lp.t);CH.lp=null}var mid=bb.closest("[data-mid]").dataset.mid;
   if($("chm").hidden||$("chm").dataset.mid!==mid)immsgmenu(mid,bb)});

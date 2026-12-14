@@ -72,7 +72,7 @@ const schemas = {
     })],
     cards: [fields(`${cardCreate} id project state rev issuedAt seenAt pushedAt answer hold withdrawReason createdAt checklist ownerSaid`, {
       ownerSaid: fields('text at revisions'),
-      hold: fields('at text label items', { items: [fields('text input msgUid at transcribed')] }),
+      hold: fields('at text label items intent decision picks choice notes', { items: [fields('text input msgUid at transcribed')] }),
       ...cardParts, checklist: [fields('n id source text checked')], answer: fields('source heldText heldAt decision label via quote heldItems ok picks choice text notes summary files at receipt applied imported', {
         heldItems: [fields('text input msgUid at transcribed')],
         applied: fields('from to', { from: fields('step column'), to: fields('step column waitingOn') }),
@@ -175,7 +175,10 @@ export function pmCollabRoutes(deps) {
     return c.json({ ok: true, version: store.version(), owner: { id: user.id, name: user.displayName ?? user.username }, token: { id: token.id, label: token.label },
       intake: config.collab.intake, leaseSec: config.collab.leaseSec, workflowVersion: service.workflow.version, serverTime: new Date(store.now()).toISOString() });
   });
-  r.get('/board', c => c.json(service.board(c.req.query(), true)));
+  r.get('/board', async c => {
+    if (deps.config.collab.directOwners) c.header('cache-control', 'no-store');
+    return c.json(await service.board(c.req.query(), true));
+  });
   r.get('/projects', c => c.json({ projects: service.projects({ archived: true, pm: true }) }));
   r.get('/tickets', c => c.json(service.list('tickets', c.req.query(), true)));
   r.get('/tickets/:id', c => c.json(collab.detail(c.req.param('id'), true)));

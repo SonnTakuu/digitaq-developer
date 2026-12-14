@@ -91,14 +91,17 @@ test('over HTTP: chat and card-reply drops are served on the PM API and deleted 
     const got = await family.pm('GET', '/vault-drops');
     assert.equal(got.status, 200);
     const drops = got.body.drops;
-    assert.deepEqual(drops.map(d => d.source).sort(), ['card_reply', 'say', 'say_edit']);
+    assert.deepEqual(drops.map(d => d.source).sort(), ['card_hold', 'say', 'say_edit']);
     assert.deepEqual(drops.find(d => d.source === 'say').secrets, [{ key: '密钥', value: FAKE }]);
-    const fromCard = drops.find(d => d.source === 'card_reply');
+    const fromCard = drops.find(d => d.source === 'card_hold');
     assert.deepEqual(fromCard.secrets, [{ key: '密码', value: FAKE2 }]);
     assert.equal(fromCard.ticket, ticket.id);
 
-    const answer = family.db.prepare('SELECT answer FROM nweb_collab_card WHERE id=?').get(card.id).answer;
-    assert.equal(answer.includes(FAKE2), false);
+    const saved = (await family.pm('GET', `/cards/${card.id}`)).body.card;
+    assert.equal(saved.answer, null);
+    assert.equal(saved.state, 'held');
+    assert.equal(saved.hold.text.includes(FAKE2), false);
+    assert.match(saved.hold.text, /已隐藏/);
     const items = (await family.pm('GET', '/inbox?state=all&limit=100')).body.items;
     assert.equal(JSON.stringify(items).includes(FAKE) || JSON.stringify(items).includes(FAKE2), false);
 

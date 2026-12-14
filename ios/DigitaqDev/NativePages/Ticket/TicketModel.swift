@@ -29,10 +29,11 @@ final class TicketModel {
         }
     }
 
-    /// 回复这张卡。ok＝通过／批准／已完成／结单（choice 带 choice，yesno 带 picks）；!ok＝要修改，text 必填。成功返回 true（网页上 ok 成功后关窗）。
-    func reply(card: TCard, ok: Bool, text: String? = nil, choice: String? = nil, picks: [String: Bool]? = nil) async -> Bool {
+    /// 只上传显式选项。附留言时后端保留原话和选项，交对接人而不办结。
+    func reply(card: TCard, ok: Bool?, text: String? = nil, choice: String? = nil, picks: [String: Bool]? = nil) async -> Bool {
         sending = true; defer { sending = false }
-        var body: [String: Any] = ["ok": ok, "rev": card.rev, "clientId": "ios-" + UUID().uuidString.lowercased()]
+        var body: [String: Any] = ["rev": card.rev, "clientId": "ios-" + UUID().uuidString.lowercased()]
+        if let ok { body["ok"] = ok }
         if let text, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { body["text"] = text }
         if let choice { body["choice"] = choice }
         if let picks { body["picks"] = picks }

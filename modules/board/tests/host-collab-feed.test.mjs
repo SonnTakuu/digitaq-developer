@@ -12,10 +12,12 @@ test('feed over HTTP: Owner reads the card full text and his answer; lane activi
     assert.equal(answered.status, 200, JSON.stringify(answered.body));
     const feed = await family.owner.req('GET', `/api/collab/feed?ticket=${ticket.id}`);
     assert.equal(feed.status, 200, JSON.stringify(feed.body));
-    const item = feed.body.items.find(i => i.action === 'answered');
+    const item = feed.body.items.find(i => i.action === 'held');
     assert.equal(item.who, 'owner');
     assert.equal(item.cardFull.todo, '请确认全文');
-    assert.equal(item.cardFull.answer.text, '打回：再改改');
+    assert.equal(item.cardFull.answer, null);
+    assert.equal(item.cardFull.hold.text, '打回：再改改');
+    assert.match(item.text, /待对接人处理/);
     assert.equal(feed.headers.get('cache-control'), 'no-store');
     assert.equal((await family.pm('GET', `/feed?project=nweb&limit=2`)).body.items.length, 2);
     assert.equal((await family.member.req('GET', '/api/collab/feed')).status, 404);

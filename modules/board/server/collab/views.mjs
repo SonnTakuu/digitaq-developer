@@ -3,6 +3,9 @@ import { readSchedEta } from './todo-list.mjs';
 import { AppError } from '../../../../server/errors.mjs';
 import { workflowV1 } from './workflow-v1.mjs';
 import { checklistOf, withMarks, snapshot } from './checklist.mjs';
+import { cardDisposition } from './card-display.mjs';
+import { readDirectOwners } from './direct-owners.mjs';
+import { readReleaseOwners } from './release-owners.mjs';
 
 export const iso = n => n == null ? null : new Date(n).toISOString();
 export const missing = () => new AppError(404, 'not_found', '没有这个对象');
@@ -63,7 +66,7 @@ export function createViews({ store, config = {} }) {
     const effective = step => steps.some(s => s.key === step) ? step : null;
     const after = { ok: body.after?.ok ?? { step: effective(ok) }, fix: body.after?.fix ?? { step: effective(fix) } };
     return { id: r.id, ticket: r.ticket_id, project: r.project_id, kind: r.kind, state: r.state, rev: r.rev, notify: r.notify,
-      issuedAt: iso(r.issued_ms), seenAt: iso(r.seen_ms), pushedAt: iso(r.push_handled_ms), ...body, after, answer,
+      issuedAt: iso(r.issued_ms), seenAt: iso(r.seen_ms), pushedAt: iso(r.push_handled_ms), ...body, ...cardDisposition(body), after, answer,
       ...(claim ? { claim } : {}),
       ...(checks.length ? { checklist: checks } : {}),
       ...(r.state === 'held' ? { hold: store.getState(`hold:${r.id}`) } : {}),
@@ -108,7 +111,7 @@ export function createViews({ store, config = {} }) {
   function ticketView(id, { detail = false, pm = false, lines } = {}) {
     const r = row('ticket', id);
     const steps = rows('SELECT * FROM nweb_collab_step WHERE ticket_id=? ORDER BY pos', id);
-    const pending = rows("SELECT id,kind,issued_ms,CASE WHEN kind='release' THEN json_extract(body,'$.releaseLog.version') END AS release_version FROM nweb_collab_card WHERE ticket_id=? AND state='pending' ORDER BY issued_ms,num", id);
+    const pending = rows("SELECT id,kind,issued_ms,body,CASE WHEN kind='release' THEN json_extract(body,'$.releaseLog.version') END AS release_version FROM nweb_collab_card WHERE ticket_id=? AND state='pending' ORDER BY issued_ms,num", id);
     const held = rows("SELECT id FROM nweb_collab_card WHERE ticket_id=? AND state='held' ORDER BY issued_ms,id", id);
     const priority = priorityOf(r);
     const lastUnblock = db.prepare("SELECT json_extract(answer,'$.ok') ok FROM nweb_collab_card WHERE ticket_id=? AND kind='unblock' AND state='answered' ORDER BY answered_ms DESC,num DESC LIMIT 1").get(id);
@@ -117,7 +120,7 @@ export function createViews({ store, config = {} }) {
     const lanes = JSON.parse(r.lanes), reach = JSON.parse(r.reach);
     // T-482：「等我」只由名下待答的卡带出来（取代 t_a03e2cf6 的「明写在等他」）。标了等产品负责人却没卡的工单，由写入端的清扫
     // （writer.reconcileOwnerWaits）宽限后改回等 PM。列表、详情、计数同一来源。
-    const ownerWait = pending.length > 0;
+    const ownerWait = pending.some(c => cardDisposition(JSON.parse(c.body)).waitsForOwner);
     const prod = reach.prod, card = pending.at(-1), deployedAt = Date.parse(prod?.at);
     // A verifiable deployment is a current, version-matched release card, not
     // the completion of an execution lane or a previously published version.
@@ -176,7 +179,7 @@ export function createViews({ store, config = {} }) {
   }
   function counts(q = {}, pm = false) {
     const { tickets, ideas, cards, messages } = selected(q, pm);
-    const c = { idea: ideas.length, queue: 0, run: 0, wait: 0, done: 0, cards: cards.filter(x => x.state === 'pending').length,
+    const c = { idea: ideas.length, queue: 0, run: 0, wait: 0, done: 0, cards: cards.filter(x => x.state === 'pending' && x.waitsForOwner).length,
       unread: messages.filter(m => m.unread).length, look: Object.fromEntries(channels().map(c => [c.key, 0])) };
     for (const t of tickets) {
       if (Object.hasOwn(c, t.column)) c[t.column]++;
@@ -202,7 +205,33 @@ export function createViews({ store, config = {} }) {
     const cache = store.getState('productVersions') ?? {};
     return (config.collab?.productVersions ?? []).map(({ id, name }) => ({ id, name, prodVersion: null, stale: true, era: 'old', legacyMax: null, ...cache[id] }));
   }
-  function board(q = {}, pm = false) {
+  function board(q = {}, pm = false, since = null) {
+    const render = resolve => {
+      const b = boardContent(q, pm, resolve);
+      return since === null ? b : delta(b, since);
+    };
+    const direct = config.collab?.directOwners;
+    if (!direct) return render(ids => readReleaseOwners(config.collab?.clerkRoot, ids));
+    return readDirectOwners(direct, store).then(snapshot => {
+      const b = render(ids => {
+        const owners = Object.create(null);
+        for (const id of ids) {
+          const result = snapshot.lookup(id);
+          if (result.status === 'owner') owners[id] = result.seat;
+        }
+        return owners;
+      });
+      return { ...b, releaseOwnersStatus: 'available' };
+    }, error => {
+      // Suppress only source errors. Other board failures retain their semantics.
+      if (!(error instanceof AppError) || error.code !== 'owners_unavailable') throw error;
+      const b = render();
+      delete b.releaseOwners;
+      return { ...b, releaseOwnersStatus: 'unavailable', releaseOwnersReason: error.extra.reason };
+    });
+  }
+  // Watch/glasses summaries consume no ownership data.
+  function boardContent(q = {}, pm = false, resolve) {
     const { s, tickets, ideas, cards, messages } = selected(q, pm, { withLines: true });
     const done = tickets.filter(t => t.state === 'done');
     const answered = cards.filter(c => c.state === 'answered');
@@ -210,7 +239,8 @@ export function createViews({ store, config = {} }) {
     const keep = new Set(global.map(m => m.id));
     // 12-11 AUD: one row per product, from the version sheets (the clerk writes them into sched-eta.json; stale or missing = null, the page then shows no list)
     const releaseRows = readSchedEta(config.collab?.schedEtaFile)?.rows ?? null;
-    return { version: store.version(), generatedAt: iso(now()), scope: s, pm: pmStatus(), counts: counts(q, pm), products: products(), releaseRows, ideas,
+    const releaseOwners = resolve?.(tickets.map(t => t.id));
+    return { version: store.version(), generatedAt: iso(now()), scope: s, pm: pmStatus(), counts: counts(q, pm), products: products(), releaseRows, releaseOwners, ideas,
       tickets: tickets.filter(t => t.state !== 'done').concat(done.slice(0, 20)), doneMore: Math.max(0, done.length - 20),
       cards: cards.filter(c => ['pending', 'held'].includes(c.state)).concat(answered.slice(0, 20)), answeredMore: Math.max(0, answered.length - 20),
       messages: messages.filter(m => m.unread || keep.has(m.id)),
@@ -220,8 +250,10 @@ export function createViews({ store, config = {} }) {
   // (a ticket brings its cards, messages and idea along; an idea its tickets). Unknown or too old a version -> the whole board.
   const LISTS = ['tickets', 'ideas', 'cards', 'messages', 'droppedTickets', 'droppedIdeas', 'withdrawnCards'];
   function boardSince(q = {}, since) {
+    return board(q, false, since);
+  }
+  function delta(b, since) {
     const ch = store.changesSince(since);
-    const b = board(q);
     if (!ch) return b;
     const T = ch.tickets, I = ch.ideas;
     const hit = {
@@ -281,5 +313,5 @@ export function createViews({ store, config = {} }) {
     } else throw badField('kind');
     return { [kind]: items.slice(0, limit), more: items.length > limit };
   }
-  return { row, project, channels, workflow: workflowV1, cardView, cardChecklist, checkSnapshot, messageView, ideaView, ticketView, scope, counts, pmStatus, projects, products, board, boardSince, list };
+  return { row, project, channels, workflow: workflowV1, cardView, cardChecklist, checkSnapshot, messageView, ideaView, ticketView, scope, counts, pmStatus, projects, products, board, boardSince, boardContent: q => boardContent(q), list };
 }

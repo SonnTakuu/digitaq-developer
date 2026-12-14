@@ -1,4 +1,5 @@
 import { readFileSync, lstatSync } from 'node:fs';
+import { cardDisposition } from './card-display.mjs';
 
 // T-395: the owner's to-do list. Everything comes from the board's own tickets (source owner, not closed; the development order
 // 1-10 = tickets whose title starts with 第N步, step 10 = the goal text 第10步 ...), and the estimated times come from ONE file
@@ -48,10 +49,10 @@ function rowOf(t, eta) {
 export function readTodoList(cfg, db, nowMs = Date.now()) {
   const eta = readSchedEta(cfg.schedEtaFile, nowMs);
   const all = db.prepare(`SELECT t.id,t.num,t.project_id,t.title,t.goal,t.release,t.source,t.state,t.step_key,t.waiting,t.closed_ms,
-      EXISTS(SELECT 1 FROM nweb_collab_card c WHERE c.ticket_id=t.id AND c.state='pending') AS pend
+      (SELECT json_group_array(json(c.body)) FROM nweb_collab_card c WHERE c.ticket_id=t.id AND c.state='pending') AS pending_bodies
     FROM nweb_collab_ticket t WHERE t.state!='dropped' AND t.source='owner' ORDER BY t.num`).all();
   // T-482: 待处理只认待他处理的卡（与看板「等我」列同一来源）；标了等产品负责人却没卡的，由写入端清扫改回等 PM。
-  for (const t of all) t.ownerWait = Boolean(t.pend);
+  for (const t of all) t.ownerWait = JSON.parse(t.pending_bodies).some(body => cardDisposition(body).waitsForOwner);
   // development order: tickets named 第N步..., grouped by N; a step whose tickets are partly closed shows the closed ones as the step and the rest as 「第 N 步续」
   const byStep = new Map(), stepIds = new Set();
   for (const t of all) {

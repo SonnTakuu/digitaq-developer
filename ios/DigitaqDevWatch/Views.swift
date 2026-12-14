@@ -252,7 +252,7 @@ struct CardView: View {
                 if let channel = card.channel { Text(channel) }
                 if let version = card.version { Text(Words.t("通道记录：", "チャンネル記録：", "Channel record: ") + version) }
                 if let items = card.reply?.items { ForEach(items, id: \.key) { item in
-                    Text((item.q ?? item.key) + " · " + (picks[item.key] == true ? yes : no))
+                    Text((item.q ?? item.key) + " · " + (picks[item.key].map { $0 ? yes : no } ?? Words.t("未选", "未選択", "Unanswered")))
                     if let note = notes[item.key], !note.isEmpty { Text(note).font(.footnote) }
                     if recordings[item.key] != nil { Image(systemName: "waveform") }
                 } }
@@ -299,7 +299,7 @@ struct CardView: View {
         .pinchPrimary(voice.recording == nil && confirm == nil)   // T-394 ⑤: 卡上捏两下 = 按推荐答（录音时让给录音条）
         Text(rec.summary).font(.footnote).foregroundStyle(.secondary)
         PinchHint(key: "card", text: Words.pinchAnswer)
-        Button { applyRecommendation(rec); perItem = true } label: { Text(Words.perItem).frame(maxWidth: .infinity) }
+        Button { perItem = true } label: { Text(Words.perItem).frame(maxWidth: .infinity) }
             .buttonBorderShape(.capsule)
         Button { detail.toggle() } label: { Text(detail ? Words.hideDetail : Words.seeDetail + " ›").frame(maxWidth: .infinity) }
             .buttonBorderShape(.capsule)
@@ -364,7 +364,7 @@ struct CardView: View {
                 if recordingKey == item.key { Button(Words.t("停止并附上", "停止して添付", "Stop and attach")) { stopNote() } }
                 else { Button(recordings[item.key] == nil ? Words.t("附原声", "音声を添付", "Attach voice") : Words.t("重新录音", "録り直す", "Record again")) { Task { await startNote(item.key) } }.disabled(recordingKey != nil || voice.recording != nil) }
             }
-            Button(Words.t("核对汇总", "回答を確認", "Review answers")) { fromRecommend = false; confirm = .init(id: "items", t: submit, ok: true) }.disabled(items.isEmpty || picks.count != items.count || recordingKey != nil)
+            Button(Words.t("核对汇总", "回答を確認", "Review answers")) { fromRecommend = false; confirm = .init(id: "items", t: submit, ok: true) }.disabled(recordingKey != nil || (picks.isEmpty && recordings.isEmpty && !notes.values.contains { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }))
         } else if card.reply?.mode == "choice" {
             ForEach(card.reply?.options ?? [], id: \.key) { option in
                 Divider(); Text(option.title ?? option.key).font(.headline)

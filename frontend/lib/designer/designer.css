@@ -5,12 +5,16 @@ html.dzapp #advPv,html.dzapp #advPvBtn{display:none!important}
 /* 设计器开着时宿主的页首（标题 #gHead、页首按钮 #gDqh「新建／搜索」）和左栏 #gSide 不显示：#dzApp 挂在对话栏里，z-index 只在对话栏那一层里比，
    盖不过宿主 z 7–9 的固定层，电脑宽度下「没有改动／提交」会被「新建」压住（T-156 t_a2649ee7）。关掉设计器 html.dzapp 摘掉，宿主照旧 */
 html.dzapp :is(#gHead,#gDqh,#gSide){display:none!important}
+/* 中档（html.g-top，Duo 内屏、iPad 竖）宿主的标签栏 #gBar 浮在顶上，同理会压住设计器顶栏的标题、页、操作｜编辑、撤销（T-516 第 8 项核 Duo 时量到）；和独立页 html.dzsolo 一样摘掉 */
+html.dzapp #gBar{display:none!important}
 #dzApp.dz{position:fixed;inset:0;z-index:30;display:grid;gap:12px;padding:calc(env(safe-area-inset-top,0px) + 12px) calc(var(--dq-inset-trailing) - 4px) calc(env(safe-area-inset-bottom,0px) + 12px) 12px;box-sizing:border-box;
   background:var(--page);color:var(--ink);overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #dzApp.tier-w{grid-template-columns:minmax(0,1fr) clamp(320px,26vw,400px);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"top rail" "main rail"}
 #dzApp.tier-w.lopen{grid-template-columns:272px minmax(0,1fr) clamp(320px,26vw,400px);grid-template-areas:"left top rail" "left main rail"}
 #dzApp.tier-m{grid-template-columns:minmax(0,1fr) clamp(280px,38vw,340px);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"top top" "main rail"}
 #dzApp.tier-n{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"top" "main";gap:8px;padding-left:8px;padding-right:calc(var(--dq-inset-trailing) - 8px);padding-bottom:calc(env(safe-area-inset-bottom,0px) + var(--inh,52px) + 20px)}
+/* Duo 外屏竖轴（html.dqcb）：#chat 里 --sr 被置 0，设计器（整屏固定层）按 <html> 上的控件列宽 --dqcw 重算尾侧留白，顶栏「没有改动」不伸进竖轴（T-156 t_28b88cff） */
+html.dqcb.dzapp #chat{--dq-inset-trailing:calc(var(--dqcw,0px) + 16px)}
 #dzApp.tier-n:is(.rt-prop,.rt-pal,.rt-chat) .dz-simw{display:none}
 /* ---- 顶栏一行：头部＝返回、标题；中间＝操作｜编辑；尾部＝撤销 重做｜对照｜更多｜提交（主动作，唯一、在最右） ---- */
 .dz-top{grid-area:top;display:flex;align-items:center;gap:8px;min-width:0;min-height:44px}
@@ -23,7 +27,7 @@ html.dzapp :is(#gHead,#gDqh,#gSide){display:none!important}
 .dz-ttl{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:17px;font-weight:700;padding:0 4px}
 .dz-mode button{min-width:64px}
 /* 中、宽档：尾部按钮（多了「方案」）不许挤到中间的「操作｜编辑」上——尾部一栏至少放得下自己，不够时让头部的标题省略 */
-#dzApp:not(.tier-n) .dz-top{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(max-content,1fr)}
+#dzApp:not(.tier-n) .dz-top{display:grid;grid-template-columns:minmax(var(--ctl,44px),1fr) auto minmax(max-content,1fr)}   /* 左列至少放得下「返回」：中宽档两侧栏全开时左列被挤到不足 44，返回压到「操作」上（T-516 第 8 项 ipad-port） */
 .tier-n .dz-tl{flex:0 0 auto}
 .tier-n .dz-tm{flex:1 1 auto;display:flex;justify-content:center;min-width:0}
 .tier-n .dz-tr{flex:0 0 auto}
@@ -150,6 +154,7 @@ html.dzapp #chat #prodset{display:none!important}
 .dz-VStack:has(>.dz-Spacer),.dz-VStack:has(>.dz-ScrollView),.dz-VStack:has(>.dz-List){flex:1;align-self:stretch;min-height:0}
 .dz-HStack:has(>.dz-Spacer){align-self:stretch}
 .dz-VStack>.dz-HStack:has(>.dz-Spacer),.dz-VStack>.dz-List,.dz-VStack>.dz-Grid,.dz-VStack>.dz-ScrollView,.dz-VStack>.dz-wide{align-self:stretch}
+.dz-Generic{display:flex;flex-direction:column;align-items:center;gap:12px;min-height:44px}   /* 目录里新登、画布还没有专门画法的容器 */
 .dz-ZStack{display:grid;place-items:var(--a,center)}
 .dz-ZStack>.dz-n{grid-area:1/1}
 .dz-Spacer{flex:1 1 0;min-width:10px;min-height:10px;align-self:stretch}
@@ -326,3 +331,77 @@ html.dzapp #chat #prodset{display:none!important}
 .dz-try .grid i,.dz-full .grid i{display:block;aspect-ratio:1;border-radius:12px;background:linear-gradient(135deg,rgba(120,120,128,.3),rgba(120,120,128,.14))}
 @container dzf (min-width:600px){.dz-try .grid{grid-template-columns:repeat(5,1fr)}}
 @media (min-width:600px){.dz-full .grid{grid-template-columns:repeat(5,1fr)}}
+
+/* 画布里的看板列（ui.ticket-list）：照 kit 渲染器的规则按画布宽度排——窄（<700）只留「当前」那一列、铺满，其余列由上面的分段切换去选；宽（≥700）并排各列。
+   原来这里没写，窄画布里四列各留一份宽版内容硬挤在一行：「已结单」一字一行、待处理压到进行中的卡上（T-156 体验验收） */
+.dz-frame .dq-tkl{display:flex;flex-direction:column;min-width:0}
+.dz-frame .dq-tkl .cbk{overflow:visible}
+@container dzf (max-width:699.98px){
+  .dz-frame .dq-tkl-w{display:none}
+  .dz-frame .dz-leaf:has(>.dq-tkl[data-cur=false]){display:none}
+  .dz-frame .dz-HStack:has(>.dz-leaf>.dq-tkl){align-self:stretch}
+  /* 12-10 编辑态：窄画布里不是「当前」的列不整列消失（拖进来就看不见、点不到），收成只剩列头的一条、淡一点，属性里能改成「手机上先显示这一列」 */
+  #dzApp.editing .dz-frame .dz-leaf:has(>.dq-tkl[data-cur=false]){display:block;opacity:.55;outline:1.5px dashed rgba(120,120,128,.45);outline-offset:-2px;border-radius:var(--r-card,22px);padding:8px 0}   /* T-516：列头不贴虚线框，上下各留 8 */
+  #dzApp.editing .dz-frame .dq-tkl[data-cur=false] .dq-tkl-w{display:flex}
+  #dzApp.editing .dz-frame .dq-tkl[data-cur=false] .cbkcs{display:none}
+  .dz-frame .dz-leaf:has(>.dq-tkl){flex:1 1 0;min-width:0;max-width:none;align-self:stretch}
+  .dz-frame .dq-tkl .cbk{width:100%}
+}
+@container dzf (min-width:700px){
+  .dz-frame .dq-tkl-n{display:none}
+  .dz-frame .dq-tkl-w{display:flex;flex:1}
+}
+/* ---- 12-10（产品负责人：独立全屏、多页、画面占满）：页胶囊、左栏「页面」一节、画面放大、窄档第二行 ---- */
+.dz-pgb{flex:none;max-width:220px;min-height:44px;display:inline-flex;align-items:center;gap:6px;padding:0 14px;font-size:15px;font-weight:600}
+.dz-pgb>svg{flex:none;width:18px;height:18px}
+.dz-pgb>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dz-pgb .dq-vs-n{flex:none}
+.dz-tl .dz-ttl{flex:0 1 auto}
+/* T-516 第 8 项：标题＝工单号（整段不缩）·标题文字（只它省略）；顶栏收进「更多」的按钮不占位（.glass.round 的 display:grid 会盖掉 hidden） */
+.dz-ttl:has(>.dz-tnm){display:flex;align-items:baseline;gap:6px}
+.dz-ttl>.dz-tno,.dz-ttl>.dz-tsep{flex:none}
+.dz-ttl>.dz-tnm{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dz-top [hidden]{display:none!important}
+#dzApp:not(.tier-n) .dz-top>.dz-t2w{grid-column:1/-1;display:flex;min-width:0;padding:0 4px}
+.dz-t2w>.dz-ttl{flex:0 1 auto;min-width:0}
+.tier-n .dz-t2{flex:1 0 100%;display:flex;align-items:center;gap:8px;min-width:0}
+.tier-n .dz-t2>.dz-ttl{flex:1 1 auto}
+.tier-n .dz-t2>.dz-pgb{flex:0 1 auto;max-width:55%}
+.dz-left .dz-lsec.dz-pages{flex:0 0 auto;max-height:30%;overflow-y:auto;overscroll-behavior:contain;padding:0 10px 6px;border-bottom:.5px solid rgba(120,120,128,.3)}
+.dz-pages .grp{margin:0}
+.dz-pages .li{min-height:44px;gap:10px}
+.dz-pages .li>svg{flex:none;width:18px;height:18px}
+.dz-pages .li[aria-current=page]{background:var(--sel);font-weight:600}
+.dz-skel{flex-wrap:wrap;row-gap:8px}
+.dz-skel .kit-segment{max-width:100%}
+.dz-skel .kit-segment button{white-space:nowrap}
+#dzApp.focus.tier-w,#dzApp.focus.tier-w.lopen,#dzApp.focus.tier-m{grid-template-columns:minmax(0,1fr);grid-template-areas:"top" "main"}
+/* ---- 独立模式（/design、/design/<id>）：看板的顶栏、左栏、页首按钮、看板本身都不显示；设计器、列表盖满整屏 ---- */
+html.dzsolo :is(#gHead,#gDqh,#gSide,#gBar,#cbcb,.g-topedge){display:none!important}
+html.dzsolo:not(.dzapp) #chat{visibility:hidden}
+.dz-solo-list{position:fixed;inset:0;z-index:29;overflow-y:auto;background:var(--page);color:var(--ink);padding:calc(env(safe-area-inset-top,0px) + 12px) 16px calc(env(safe-area-inset-bottom,0px) + 24px);box-sizing:border-box}
+.dz-solo-list>*{max-width:720px;margin-left:auto;margin-right:auto}
+.dz-sl-hd{display:flex;align-items:center;gap:10px;min-height:52px;margin-bottom:12px}
+.dz-sl-hd h1{flex:1;min-width:0;margin:0;font-size:28px;line-height:34px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dz-sl-hd .glass.round{flex:none;width:44px;height:44px;display:grid;place-items:center;color:inherit}
+.dz-sl-hd .glass.round svg{width:20px;height:20px}
+.dz-sl-new{flex:none;min-height:44px;display:inline-flex;align-items:center;gap:6px;padding:0 18px;font-size:16px;font-weight:600;background:var(--accent)!important;color:#fff!important}
+.dz-sl-new svg{width:18px;height:18px}
+.dz-solo-list .grp .li{min-height:56px;gap:12px;color:inherit;text-decoration:none}
+.dz-solo-list .grp .li>svg{flex:none;width:20px;height:20px}
+.dz-solo-list .grp .li .sxt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dz-solo-list .grp .li small{flex:none;color:var(--ink2);font-size:14px}
+.dz-solo-list .empty{padding-top:12vh}
+.dz-NavigationSplitView{position:relative}
+.dz-sidetg{display:none}
+@container dzf (max-width:599.98px){.dz-sidetg{display:grid;place-items:center;position:absolute;z-index:6;left:8px;top:8px;width:44px;height:44px}.dz-sidetg svg{width:20px;height:20px}.dz-Sidebar.show~.dz-sidetg{left:calc(82% - 52px)}}
+@container dzf (max-width:599.98px){#dzApp.editing .dz-NavigationSplitView>.dz-Detail{padding-top:56px}}
+/* 设计器开着时，看板的提示条（toast）只看不挡：飘在顶栏下面那 1.6 秒里，点它底下的按钮照样点得到 */
+html.dzapp .toast{pointer-events:none}
+/* 窄档从底部素材面板拖出一件时，面板沉到底只露一条（不挡画面、不接放），整张画面都能放；松手后照旧升起 */
+#dzApp.tier-n.paldrag .dz-rail.dz-sheetr{transform:translateY(calc(100% - 56px));opacity:.4;pointer-events:none;transition:transform .2s ease,opacity .2s ease}
+@media (prefers-reduced-motion:reduce){#dzApp.tier-n.paldrag .dz-rail.dz-sheetr{transition:none}}
+/* 画面上没大小的件：虚线占位框＋名字（designer.js thin()） */
+.dz-frame .dz-leaf.dz-thin{position:relative;min-width:120px;min-height:44px;align-self:flex-start;display:flex;align-items:center;justify-content:center;border-radius:var(--r-card,22px);outline:1.5px dashed rgba(120,120,128,.55);outline-offset:-2px}
+.dz-frame .dz-leaf.dz-thin>*{position:static!important;max-width:100%}
+.dz-frame .dz-leaf.dz-thin::after{content:attr(data-lbl);padding:0 14px;font-size:15px;line-height:20px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}

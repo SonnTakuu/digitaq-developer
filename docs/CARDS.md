@@ -55,28 +55,23 @@ nweb-pm card issue … --mode yesno --item "视频离线：下载键放右上角
 nweb-pm card issue … --mode choice --option "a::转圈::最省地方::cf_…" --option "b::进度条::能看到第几张::rec::cf_…"
 ```
 
-- `card revise` takes the same flags. Lines without `::FILEID` and cards without any picture look and answer as before.
-- The card shows each picture on the left of its line; tapping it opens the viewer with that line's
-  answer under the picture (paging the viewer moves the card to the same line).
-- Yes-no cards with pictures: every item has its own input bar (type, or hold to record). One button
-  sends: all yes and nothing said = `ok: true`; any no or any note = `ok: false` with `text` listing
-  every line. Either way `reply.picks` has every item and `reply.notes` = `{<item key>: {text, voice}}`
-  for the items he wrote or recorded on; `voice.n` is the attachment number:
-  `nweb-pm inbox file <seq> <n> --out PATH` fetches the recording.
+- `card revise` takes the same flags. Pictures are optional. Recommendations are labels, not selections.
+- Tapping a picture opens the viewer with the same selection controls. Pictured yes-no items can also carry text or a voice recording.
+- Only explicitly tapped rows appear in `picks`. With no taps or words, there is no reply to submit. A partial answer without words does not advance the ticket.
+- With words, `card_hold.hold` carries the original text and any explicit `picks`, `choice` or item `notes`. For a message with no action, omit `ok`: the hold gets `intent: "comment"` and a null label. An explicit card-level `ok: true` or `ok: false` with text is retained as `hold.decision: "pass"` or `"fix"`, on both the card and the liaison receipt. The card remains held either way. On a release card, `fix` still sends the wish back to 定案. Legacy aggregate `ok` from yes/no or single-choice clients is not a card-level action. Fetch item audio at `hold.notes[<item key>].voice.n` with `nweb-pm inbox file <seq> <n> --out PATH`.
 
 ## Plan cards from the prototype designer (T-156)
 
 The designer's 「提交」 issues these itself (kind `proto`, yes-no, one before|after picture per changed
 tier, kit ids and acceptance items under "more"); nobody writes them by hand. The same card can be answered
-on the board or in the designer: once every item has a yes/no the plan is decided and written back into the
+on the board or in the designer: a complete set of choices without board comments decides the plan. If the board reply includes words, only liaison settlement can decide it. The decision is written back into the
 design document (`decisions`, with the decision pack). Read it with `nweb-pm adv doc plan --adv <conversation>`.
 
 ## Held cards (the Owner wrote instead of tapping)
 
 When the Owner sends text or voice in a card's window, the card is not decided: it becomes
 `held` ("replied, PM is handling it"), leaves "waiting for you", and a `card_hold` item reaches
-your inbox with his words and the option he tagged (`label`: fix / stuck / lack / hold / neither,
-default fix). More messages on the same card are added to the hold. Read his words, then settle it:
+your inbox with his words. A comment has no decision label. Legacy action tags can still accompany older clients’ messages and do not themselves decide the card. More messages on the same card are added to the hold. Read his words, then settle it:
 
 ```sh
 nweb-pm card settle C-042 --pass                          # his words mean pass: same as if he had tapped it

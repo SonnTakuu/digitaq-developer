@@ -50,7 +50,7 @@ test('the sweep keeps pictures used by an item or an option', () => {
   } finally { close(); }
 });
 
-test('a yesno answer carries a note per item: text and the original recording, handed to the PM by item', () => {
+test('a held yesno card carries a note per item: text and the original recording, handed to the PM by item', () => {
   const { core, files, issue, close } = setup();
   try {
     const card = issue({ mode: 'yesno', items: [{ key: '1', q: '一' }, { key: '2', q: '二' }, { key: '3', q: '三' }] });
@@ -61,15 +61,15 @@ test('a yesno answer carries a note per item: text and the original recording, h
     assert.throws(() => reply({ notes: { 1: { voice: 'cf_nope' } } }), (e) => e.code === 'bad_field');
     assert.throws(() => reply({ notes: { 1: { text: 'x'.repeat(601) } } }), (e) => e.code === 'bad_field');
     const done = reply({ notes: { 2: { text: '  这项不要，因为太花  ' }, 3: { text: '可以', voice }, 1: { text: '  ' } } });
-    assert.deepEqual(done.card.answer.picks, { 1: true, 2: false, 3: true });
-    assert.deepEqual(Object.keys(done.card.answer.notes), ['2', '3']);
-    assert.equal(done.card.answer.notes[2].text, '这项不要，因为太花');
-    assert.equal(done.card.answer.notes[3].voice.id, voice);
-    assert.equal(done.card.answer.notes[3].voice.n, 0);
-    const item = core.db.prepare("SELECT payload FROM nweb_collab_inbox WHERE kind='card_reply'").get();
-    const p = JSON.parse(item.payload).reply;
+    assert.deepEqual(done.card.hold.picks, { 1: true, 2: false, 3: true });
+    assert.deepEqual(Object.keys(done.card.hold.notes), ['2', '3']);
+    assert.equal(done.card.hold.notes[2].text, '  这项不要，因为太花  ');
+    assert.equal(done.card.hold.notes[3].voice.id, voice);
+    assert.equal(done.card.hold.notes[3].voice.n, 0);
+    const item = core.db.prepare("SELECT payload FROM nweb_collab_inbox WHERE kind='card_hold'").get();
+    const p = JSON.parse(item.payload).hold;
     assert.deepEqual(p.picks, { 1: true, 2: false, 3: true });
-    assert.equal(p.notes[2].text, '这项不要，因为太花');
+    assert.equal(p.notes[2].text, '  这项不要，因为太花  ');
     assert.equal(p.notes[3].voice.id, voice);
   } finally { close(); }
 });
@@ -85,18 +85,12 @@ test('notes are only for yesno answers; an answer without notes is unchanged', (
   } finally { close(); }
 });
 
-test('sent back for changes, a yesno reply keeps its per-item answers and notes (ok/picks meaning unchanged)', () => {
-  const { core, files, issue, close } = setup();
+test('an explicit negative answer without words keeps its selected rows', () => {
+  const { core, issue, close } = setup();
   try {
     const card = issue({ mode: 'yesno', items: [{ key: '1', q: '一' }, { key: '2', q: '二' }] });
-    const voice = files.saveVoice(card.id, webm);
-    assert.throws(() => core.service.replyCard(card.id, { clientId: 'reply-fix-0000', rev: card.rev, ok: false, text: '改', picks: { 1: true } }), (e) => e.code === 'bad_field');
-    const done = core.service.replyCard(card.id, { clientId: 'reply-fix-0001', rev: card.rev, ok: false, text: '1 是；2 否', picks: { 1: true, 2: false }, notes: { 2: { text: '字太小', voice } } });
+    const done = core.service.replyCard(card.id, { clientId: 'reply-fix-0001', rev: card.rev, ok: false, picks: { 1: true, 2: false } });
     assert.equal(done.card.answer.ok, false);
     assert.deepEqual(done.card.answer.picks, { 1: true, 2: false });
-    assert.equal(done.card.answer.notes[2].voice.id, voice);
-    const p = JSON.parse(core.db.prepare("SELECT payload FROM nweb_collab_inbox WHERE kind='card_reply'").get().payload).reply;
-    assert.equal(p.ok, false);
-    assert.equal(p.notes[2].text, '字太小');
   } finally { close(); }
 });

@@ -11,7 +11,7 @@ enum TL {
     static let lanes = "执行线", where_ = "在哪个通道能看到", nowhere = "还没放到任何通道，现在看不到。"
     static let said = "你的原话", notes = "你后来说的", pmLines = "PM 回话", added = "PM 补的"
     static let tryNone = "这张不用试。", expect = "应该看到：", ifNot = "不回会怎样："
-    static let pass = "通过", approve = "批准放出", done = "已完成", close = "用上了，结单", fix = "要修改…", say = "另说一句…"
+    static let pass = "通过", approve = "批准放出", done = "已完成", close = "用上了，结单", fix = "要修改…", needsChanges = "要修改", say = "另说一句…"
     static let fixPlaceholder = "一句话说哪里要改", pick = "就这样回", rec = "PM 推荐", yes = "是", no = "否"
     static let sayPlaceholder = "就这张工单给 PM 留言…", informal = "回复 PM · 由 PM 处理后生效"
     static let closeLabel = "关闭", gone = "这一项已经不在了。", sendLabel = "发给 PM"

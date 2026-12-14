@@ -81,7 +81,8 @@ for (const [kind, producer, issued, rejected, expectedStates] of [
       const current = card(kind);
       assert.equal(core.service.ticketView(id).step, issued);
       assert.equal(core.service.ticketView(id).column, 'wait');
-      reply(current, false);
+      assert.equal(reply(current, false).card.state, 'held');
+      core.service.settleCard(current.id, { opId: 'liaison-rework-01', ok: false });
       check(full, expectedStates, rejected, 'run', ['canary', 'close'].includes(kind) ? 'dev' : 'pm');
     } finally {
       core.close();

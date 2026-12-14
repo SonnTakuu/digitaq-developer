@@ -160,7 +160,7 @@ export function createAdvPlan({ store, advdoc, advisor, writer, service, files, 
     const n = (prev?.n ?? 0) + 1, ver = a.ticket ? protoCards(a.ticket) + 1 : n;
     const plan = { n, ver, rev: after.rev, baseRev: before?.rev ?? null, first: !before, state: 'building', at: iso(), ticket: a.ticket ?? null,
       changes, lines: changes.map(c => c.text), items: [], components: [], componentsMissing: [], accept: [], warnings: 0, picks: {}, reasons: {}, card: null, src: { before, after } };
-    store.tx(() => { store.setState(skey(a.id), { rev: after.rev, root: after.root, notes: after.notes }); put(a.id, plan); });
+    store.tx(() => { store.setState(skey(a.id), { rev: after.rev, root: after.root, ...(after.pages?.length ? { pages: after.pages } : {}), ...(after.homeTitle ? { homeTitle: after.homeTitle } : {}), notes: after.notes }); put(a.id, plan); });
     running.set(a.id, plan.n);
     build(a, plan.n).catch(e => fail(a.id, plan.n, e)).finally(() => { if (running.get(a.id) === plan.n) running.delete(a.id); });
     return plan;
@@ -279,9 +279,8 @@ export function createAdvPlan({ store, advdoc, advisor, writer, service, files, 
       // 全部点完＝定案。有卡就经卡回答（看板那张同时变成已回），卡已不在待回（收回、退回 PM）就直接在设计器里定
       const row = p.card ? service.row('card', p.card) : null;
       if (row && row.state === 'pending') {
-        const notes = Object.fromEntries(Object.entries(p.reasons).map(([k, v]) => [k, { text: v }]));
         answering = 'designer';
-        try { service.replyCard(p.card, { clientId: `advplan-${a.id}-${p.n}-${now()}`, rev: row.rev, ok: true, picks: { ...p.picks }, ...(Object.keys(notes).length ? { notes } : {}) }); }
+        try { service.replyCard(p.card, { clientId: `advplan-${a.id}-${p.n}-${now()}`, rev: row.rev, ok: true, picks: { ...p.picks } }); }
         finally { answering = null; }
       } else finalize(a.id, get(a.id), p.picks, p.reasons, 'designer');
       return { plan: view(get(a.id)) };
@@ -294,13 +293,12 @@ export function createAdvPlan({ store, advdoc, advisor, writer, service, files, 
     const p = get(advId);
     if (!p || p.card !== row.id || p.state !== 'ready') return;
     const via = answering ?? 'board';
-    // 看板上的是／否卡：有一项「否」或写了意见就回 ok:false（docs/CARDS.md），但每一项的 picks 都在——逐项点完就是定案；
-    // 只有没带逐项回答的「不通过」才算整版退回
+    // Salient distinction: only a complete set of answers or the liaison's explicit resolution decides the document. A hold never reaches this hook.
     const all = answer.picks && p.items.every(i => typeof answer.picks[i.key] === 'boolean');
-    if (all) {
+    if (all && answer.decision !== 'rework') {
       const reasons = Object.fromEntries(Object.entries(answer.notes ?? {}).filter(([k, v]) => v?.text && answer.picks[k] === false).map(([k, v]) => [k, v.text]));
       finalize(advId, p, answer.picks, { ...p.reasons, ...reasons }, via);
-    } else {
+    } else if (!answer.picks || answer.decision === 'rework') {
       p.state = 'returned'; p.returned = { text: answer.text ?? null, at: iso(), via };
       put(advId, p);
       advdoc.decide(advId, { n: p.n, at: iso(), by: 'owner', via, result: 'returned', text: answer.text ?? null, rev: p.rev, card: row.id });

@@ -144,7 +144,7 @@ test('submit: commit as before plus a plan from the same document — changed ti
     const answered = (await family.pm('GET', `/cards/${p.card}`)).body.card;
     assert.equal(answered.state, 'answered');
     assert.deepEqual(answered.answer.picks, { narrow: true, medium: false, wide: true });
-    assert.equal(answered.answer.notes.medium.text, '中档按钮太挤');
+    assert.equal(await plan(family, a).then(value => value.reasons.medium), '中档按钮太挤');
     assert.equal(existsSync(join(family.dataDir, 'advshots', a.id, 'plan-1')), false);   // 出图的临时目录收进附件后删掉
     // 定案后不能再点，验收条目还能勾
     assert.equal((await pk('wide', false)).status, 409);
@@ -171,9 +171,12 @@ test('the same card answered on the board decides the plan (via board); a later 
     assert.equal(p1.state, 'ready');
     const card = (await family.pm('GET', `/cards/${p1.card}`)).body.card;
     const picks = Object.fromEntries(p1.items.map(i => [i.key, i.key !== 'wide']));
-    // 看板的是／否卡有一项「否」就回 ok:false＋逐项 picks＋意见（docs/CARDS.md）：逐项都在＝定案
+    // 附话先交对接人，不定案；对接人确认后才写回设计文档。
     const r = await family.owner.req('POST', `/api/collab/cards/${p1.card}/reply`, { json: { clientId: family.op(), rev: card.rev, ok: false, text: '宽档：否（宽档不用动）', picks, notes: { wide: { text: '宽档不用动' } } } });
     assert.equal(r.status, 200, JSON.stringify(r.body));
+    assert.equal(r.body.card.state, 'held');
+    assert.equal((await plan(family, a)).state, 'ready');
+    assert.equal((await family.pm('POST', `/cards/${p1.card}/settle`, { opId: family.op(), ok: true })).status, 200);
     const p1b = await plan(family, a);
     assert.equal(p1b.state, 'decided');
     assert.equal(p1b.via, 'board');
@@ -209,6 +212,8 @@ test('the same card answered on the board decides the plan (via board); a later 
     // 退回（不通过）：结果也写回文档
     const c2 = (await family.pm('GET', `/cards/${p2.card}`)).body.card;
     assert.equal((await family.owner.req('POST', `/api/collab/cards/${p2.card}/reply`, { json: { clientId: family.op(), rev: c2.rev, ok: false, text: '整个重来' } })).status, 200);
+    assert.equal((await plan(family, a)).state, 'ready');
+    assert.equal((await family.pm('POST', `/cards/${p2.card}/settle`, { opId: family.op(), ok: false })).status, 200);
     const p2b = await plan(family, a);
     assert.equal(p2b.state, 'returned');
     const d2 = (await family.owner.req('GET', `/api/collab/adv/${a.id}/doc`)).body.doc.decisions.at(-1);

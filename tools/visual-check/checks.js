@@ -194,7 +194,7 @@
   }
   // text blocks: elements with their own non-empty text node; rect = union of the text's line boxes
   const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, { acceptNode: n => n.textContent.trim() ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT });
-  const textEls = new Map(), textTrim = new Map();
+  const textEls = new Map(), textTrim = new Map(), textLines = new Map();   // textLines: the text's line boxes before any clipping (rule 2)
   for (let n = tw.nextNode(); n; n = tw.nextNode()) {
     const p = n.parentElement; if (!p || /^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE|OPTION)$/.test(p.tagName)) continue;
     const rg = document.createRange(); rg.selectNodeContents(n);
@@ -210,6 +210,7 @@
         .filter(r => r.right - r.left > 0 && r.bottom - r.top > 0);
       if (!rs.length) continue;
     }
+    textLines.set(p, (textLines.get(p) || []).concat(rs0.map(rectOf)));
     let u = textEls.get(p);
     for (const r of rs) { if (!u) u = rectOf(r); else u = { left: Math.min(u.left, r.left), top: Math.min(u.top, r.top), right: Math.max(u.right, r.right), bottom: Math.max(u.bottom, r.bottom) }; }
     textEls.set(p, u);
@@ -339,28 +340,58 @@
     const r = el.getBoundingClientRect();
     if (r.width < 2) continue;
     // a) the element itself clips its text without an ellipsis / line clamp
-    const intentional = (e) => { const t = style(e); return t.textOverflow === 'ellipsis' || (t.webkitLineClamp && t.webkitLineClamp !== 'none') || /^(auto|scroll)$/.test(t.overflowX) || /^(auto|scroll)$/.test(t.overflowY); };
-    let reported = false;
+    // An ellipsis or a line clamp excuses a clip only where it actually takes effect, and only on its own axis (AUD 12-13, T-511):
+    //  - x: the box scrolls sideways, or its text-overflow: ellipsis applies to this text. CSS Overflow 3 §5.1: text-overflow
+    //    applies to block containers whose overflow is not visible, and only to their own inline content: a flex / grid box
+    //    (its text sits in an anonymous flex item) or text inside a nested block / inline-block / flex child gets no ellipsis.
+    //  - y: the box scrolls up and down, or a -webkit-line-clamp is in force (display -webkit-box, box-orient vertical) and the
+    //    box edge falls between lines; a line the edge cuts through is a hard cut.
+    // A one-line ellipsis does not excuse a vertical cut, a line clamp does not excuse a horizontal one.
+    const excusedX = (e) => {
+      const t = style(e);
+      if (/^(auto|scroll)$/.test(t.overflowX)) return true;
+      if (t.textOverflow !== 'ellipsis' || t.overflowX === 'visible' || !/^(block|inline-block|list-item|flow-root|table-cell|table-caption)$/.test(t.display)) return false;
+      for (let a = el; a && a !== e; a = a.parentElement) if (!/^(inline|contents)$/.test(style(a).display)) return false;
+      return true;
+    };
+    const excusedY = (e) => {
+      const t = style(e);
+      if (/^(auto|scroll)$/.test(t.overflowY)) return true;
+      const clamp = t.webkitLineClamp && t.webkitLineClamp !== 'none';
+      const orient = t.webkitBoxOrient || t.getPropertyValue('-webkit-box-orient');
+      if (!clamp || !/^-webkit-(inline-)?box$/.test(t.display) || orient !== 'vertical') return false;
+      const b = e.getBoundingClientRect(), T = b.top + e.clientTop, B = T + e.clientHeight, k = textTrim.get(el) || 0;
+      return !(textLines.get(el) || []).some(l => (l.top + k < B - 1.5 && l.bottom - k > B + 1.5) || (l.top + k < T - 1.5 && l.bottom - k > T + 1.5));
+    };
+    let reported = false, doneX = false, doneY = false;
     for (let e = el; e && e !== document.body && !reported; e = e.parentElement) {
       const t = style(e);
       if (t.overflowX === 'visible' && t.overflowY === 'visible') { if (e !== el && style(e).position === 'fixed') break; continue; }
-      if (intentional(e)) break;
+      const ix = excusedX(e), iy = excusedY(e);
       const er = e.getBoundingClientRect();
       const ox = u.right - er.right > 1.5 || er.left - u.left > 1.5, oy = u.bottom - er.bottom > 1.5 || er.top - u.top > 1.5;
-      if ((ox && t.overflowX !== 'visible') || (oy && t.overflowY !== 'visible')) {
+      if ((ox && !doneX && !ix && t.overflowX !== 'visible') || (oy && !doneY && !iy && t.overflowY !== 'visible')) {
         issues.push({ kind: 'text-clipped', severity: 'error', msg: describe(el) + ' text cut off by ' + (e === el ? 'itself' : describe(e)), rects: [R(u), R(er)] });
         reported = true;
       }
+      doneX = doneX || ix; doneY = doneY || iy;
+      if (doneX && doneY) break;
       if (style(e).position === 'fixed') break;
     }
     if (reported) continue;
     // b) text spills out of its own block box (overflow visible) into the surroundings
-    if (s.display !== 'inline' && s.display !== 'contents' && s.overflowX === 'visible' && !intentional(el)) {
+    if (s.display !== 'inline' && s.display !== 'contents' && s.overflowX === 'visible' && !excusedX(el)) {
       if (u.right - r.right > 3 || r.left - u.left > 3) issues.push({ kind: 'text-overflow', severity: 'error', msg: describe(el) + ' text runs out of its box by ' + Math.round(Math.max(u.right - r.right, r.left - u.left)) + 'px', rects: [R(u), R(r)] });
     }
-    // c) single-word / no-wrap overflow measured by scrollWidth on clipping elements without ellipsis
-    if (s.overflowX !== 'visible' && !intentional(el) && el.scrollWidth > el.clientWidth + 1 && el.clientWidth > 0) {
+    // c) single-word / no-wrap overflow measured by scrollWidth on clipping elements without an ellipsis in effect
+    if (s.overflowX !== 'visible' && !excusedX(el) && el.scrollWidth > el.clientWidth + 1 && el.clientWidth > 0) {
       issues.push({ kind: 'text-clipped', severity: 'error', msg: describe(el) + ' content wider than its box (' + el.scrollWidth + ' > ' + el.clientWidth + ')', rects: [R(r)] });
+    } else if (s.overflowY !== 'visible' && !excusedY(el)) {
+      // c') its own box cuts its text off top or bottom (wrapped lines, a fixed height) with no line clamp in effect; the rect u above
+      //     was already trimmed to the box, so compare the untrimmed line boxes (glyph part, without half-leading)
+      const T = r.top + el.clientTop, B = T + el.clientHeight, k = textTrim.get(el) || 0;
+      const cut = (textLines.get(el) || []).filter(l => l.bottom - k > B + 1.5 || l.top + k < T - 1.5);
+      if (cut.length && el.clientHeight > 0) issues.push({ kind: 'text-clipped', severity: 'error', msg: describe(el) + ' text cut off top or bottom by its own box (' + cut.length + ' line box' + (cut.length > 1 ? 'es' : '') + ' past its edge)', rects: [R(u), R(r)] });
     }
   }
 

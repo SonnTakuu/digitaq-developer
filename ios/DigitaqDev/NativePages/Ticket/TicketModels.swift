@@ -147,6 +147,7 @@ struct TCard: Decodable, Sendable, Identifiable {
     var reply: TReply?
     var more: [[String]]
     var answer: TAnswer?
+    var hold: THold?
     var notVerified: String?
 
     init(from d: Decoder) throws {
@@ -164,11 +165,19 @@ struct TCard: Decodable, Sendable, Identifiable {
         reply = try? c.decodeIfPresent(TReply.self, forKey: .reply)
         more = (try? c.decode([[String]].self, forKey: .more)) ?? []
         answer = try? c.decodeIfPresent(TAnswer.self, forKey: .answer)
+        hold = try? c.decodeIfPresent(THold.self, forKey: .hold)
         notVerified = try? c.decodeIfPresent(String.self, forKey: .notVerified)
     }
-    enum K: String, CodingKey { case id, ticket, kind, state, rev, issuedAt, todo, ifNot, see, tryIt = "try", reply, more, answer, notVerified }
+    enum K: String, CodingKey { case id, ticket, kind, state, rev, issuedAt, todo, ifNot, see, tryIt = "try", reply, more, answer, hold, notVerified }
 
     var pending: Bool { state == "pending" }
+}
+
+struct THold: Decodable, Sendable {
+    var text: String?
+    var decision: String?
+    var picks: [String: Bool]?
+    var choice: String?
 }
 
 struct TSee: Decodable, Sendable {

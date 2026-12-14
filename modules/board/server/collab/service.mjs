@@ -199,7 +199,7 @@ export function createCollabService({ store, config, hub, cardAnnotations = () =
         ),
         card = cardView(row);
       if (row.state === 'held' && !pmFinal) {
-        throw new AppError(409, 'card_held', '这张卡已退回 PM，待确认', undefined, { card });
+        throw new AppError(409, 'card_held', '这张卡待对接人处理', undefined, { card });
       }
       if (pmFinal && row.state !== 'held') {
         throw new AppError(409, 'card_not_held', '这张卡没有被暂时退回', undefined, { card });
@@ -219,12 +219,11 @@ export function createCollabService({ store, config, hub, cardAnnotations = () =
           card,
         });
       }
-      if (typeof body.ok !== 'boolean') throw bad('ok', '必须为布尔值');
+      if (Object.hasOwn(body, 'ok') && typeof body.ok !== 'boolean') throw bad('ok', '必须为布尔值');
       if (
         body.text != null &&
         (typeof body.text !== 'string' || [...body.text].length > 600)
       ) throw bad('text', '长度不合规');
-      if (!body.ok && !body.text?.trim()) throw bad('text', '请说明原因');
       const mode = card.reply?.mode;
       if (
         !['pass', 'approve', 'done', 'close', 'yesno', 'choice', 'upload', 'brand'].includes(mode)
@@ -239,28 +238,14 @@ export function createCollabService({ store, config, hub, cardAnnotations = () =
           return { id: f.id, name: f.name, size: f.size, secret: f.secret === 1 };
         });
       }
-      // T-136: a yesno reply sent back for changes may still carry the per-item answers (picks) with its notes.
-      if (mode === 'yesno' && (body.ok || body.picks != null)) {
-        const keys = (card.reply.items ?? []).map((item) => item.key);
-        if (
-          !body.picks || typeof body.picks !== 'object' ||
-          Array.isArray(body.picks) ||
-          Object.keys(body.picks).length !== keys.length || keys.some((k) =>
-            typeof body.picks[k] !== 'boolean'
-          )
-        ) throw bad('picks', '需要回答每一项');
-      }
-      if (
-        body.ok && mode === 'choice' &&
-        !(card.reply.options ?? []).some((o) => o.key === body.choice)
-      ) throw bad('choice', '选项不存在');
+      const { picks, choice } = replySelections(card, body);
       // T-136: one optional note per yesno item: { <item key>: { text?, voice?: <file id of the recording> } }.
       let notes = null;
       if (body.notes != null) {
         if (mode !== 'yesno' || typeof body.notes !== 'object' || Array.isArray(body.notes)) throw bad('notes', '只有逐项回答可以带意见');
         const keys = new Set((card.reply.items ?? []).map((item) => item.key));
         let n = 0;
-        notes = {};
+        notes = Object.create(null);
         for (const [k, v] of Object.entries(body.notes)) {
           if (!keys.has(k) || !v || typeof v !== 'object' || Array.isArray(v)) throw bad('notes', '不认识的项');
           if (v.text != null && (typeof v.text !== 'string' || [...v.text].length > 600)) throw bad('notes', '长度不合规');
@@ -270,7 +255,7 @@ export function createCollabService({ store, config, hub, cardAnnotations = () =
             if (!f) throw bad('notes', '录音不存在');
             voice = { n: n++, id: f.id, type: f.type, size: f.size };
           }
-          const text = v.text?.trim() || null;
+          const text = v.text?.trim() ? v.text : null;
           if (text || voice) notes[k] = { text, voice };
         }
         if (!Object.keys(notes).length) notes = null;
@@ -286,6 +271,19 @@ export function createCollabService({ store, config, hub, cardAnnotations = () =
       };
       const replyText = own(body.text);
       if (notes) for (const v of Object.values(notes)) v.text = own(v.text);
+      if (!pmFinal && mode !== 'upload' && (body.text?.trim() || notes)) {
+        // Older yes/no and choice clients sent an aggregate ok even when no action button was pressed.
+        const decision = ['yesno', 'choice'].includes(mode) || typeof body.ok !== 'boolean' ? null : body.ok ? 'pass' : 'fix';
+        return holdBody(id, { clientId: body.clientId,
+          input: Object.values(notes ?? {}).some(n => n.voice) ? 'voice' : 'text',
+          comment: { text: replyText?.trim() ? replyText : null, picks, choice, notes, decision }, secrets });
+      }
+      if (mode === 'yesno' && !picks && !(pmFinal && !body.ok)) throw bad('picks', '还没选');
+      if (typeof body.ok !== 'boolean') throw bad('ok', '必须为布尔值');
+      if (pmFinal && body.ok && mode === 'yesno' && Object.keys(picks).length !== card.reply.items.length) throw bad('picks', '定案需要完整的逐项决定');
+      if (pmFinal?.notes) notes = pmFinal.notes;
+      if (mode === 'choice' && body.ok && !choice) throw bad('choice', '选项不存在');
+      if (!body.ok && !body.text?.trim() && !(mode === 'yesno' && Object.values(picks ?? {}).includes(false))) throw bad('text', '请说明原因');
       const ticket = db.prepare('SELECT * FROM nweb_collab_ticket WHERE id=?')
         .get(row.ticket_id);
       if (!ticket) throw missing();
@@ -297,6 +295,8 @@ export function createCollabService({ store, config, hub, cardAnnotations = () =
       ).all(ticket.id);
       const before = ticketView(ticket.id),
         t = now();
+      // Partial picks are recorded for the liaison without advancing the workflow.
+      const partial = mode === 'yesno' && picks && Object.keys(picks).length < card.reply.items.length;
       const overrides = JSON.parse(row.body).after?.[body.ok ? 'ok' : 'fix'];
       const defaultFix = {
         plan: 'research',
@@ -325,7 +325,7 @@ export function createCollabService({ store, config, hub, cardAnnotations = () =
         target = steps.slice(pos + 1).find((s) => s.state !== 'skipped')?.key ??
           null;
       }
-      if (target && !steps.some((s) => s.key === target)) target = null;
+      if (partial || (target && !steps.some((s) => s.key === target))) target = null;
       if (target) {
         const pos = steps.findIndex((s) => s.key === target);
         for (const s of steps) {
@@ -338,7 +338,7 @@ export function createCollabService({ store, config, hub, cardAnnotations = () =
           ).run(state, ticket.id, s.pos);
         }
       }
-      const closed = row.kind === 'close' && body.ok;
+      const closed = !partial && row.kind === 'close' && body.ok;
       if (closed) {
         db.prepare(
           "UPDATE nweb_collab_step SET state='done',done_ms=coalesce(done_ms,?),done_by=coalesce(done_by,'owner') WHERE ticket_id=? AND state!='skipped'",
@@ -371,24 +371,19 @@ export function createCollabService({ store, config, hub, cardAnnotations = () =
           t,
           ticket.id,
         );
-      const summary = body.ok
-        ? (mode === 'upload'
-          ? `已上传：${uploaded.map((f) => f.name).join('、')}`
-          : mode === 'yesno'
-          ? Object.entries(body.picks).map(([k, v]) =>
-            `${k} ${v ? '是' : '否'}`
-          ).join('；')
-          : mode === 'choice'
-          ? body.choice
-          : '通过')
+      const summary = mode === 'yesno' && picks
+        ? Object.entries(picks).map(([k, v]) => `${k} ${v ? '是' : '否'}`).join('；')
+        : body.ok
+        ? (mode === 'upload' ? `已上传：${uploaded.map((f) => f.name).join('、')}`
+          : mode === 'choice' ? choice : '通过')
         : replyText;
       const annotations = cardAnnotations(id).map(l => ({ msgUid: l.msg_uid, inboxSeq: l.inbox_seq }));
       const answer = {
         source: pmFinal ? 'pm_final' : 'owner',
         ...(pmFinal ? { heldText: pmFinal.heldText, heldAt: pmFinal.heldAt, decision: pmFinal.decision, label: pmFinal.label, via: 'pm', quote: pmFinal.heldText, heldItems: pmFinal.items } : {}),
         ok: body.ok,
-        picks: body.picks ?? null,
-        choice: body.choice ?? null,
+        picks,
+        choice,
         text: replyText ?? null,
         ...(notes ? { notes } : {}),
         ...(annotations.length ? { annotations } : {}),
@@ -435,8 +430,8 @@ export function createCollabService({ store, config, hub, cardAnnotations = () =
           reply: {
             ok: body.ok,
             mode,
-            picks: body.picks ?? null,
-            choice: body.choice ?? null,
+            picks,
+            choice,
             // T-270: his reply reaches the PM as typed (masked on ack); a PM-finalised card keeps the masked copy.
             text: replyText ? (pmFinal ? redactText(replyText) : replyText) : null,
             ...(notes ? { notes: Object.fromEntries(Object.entries(notes).map(([k, v]) => [k, { text: v.text ? (pmFinal ? redactText(v.text) : v.text) : null, voice: v.voice }])) } : {}),
@@ -484,46 +479,77 @@ export function createCollabService({ store, config, hub, cardAnnotations = () =
     }
     return ownerOperation(`cards.${id}.reply`, body.clientId, () => answerBody(id, body, null));
   }
+  function replySelections(card, body) {
+    const mode = card.reply?.mode;
+    let picks = null, choice = null;
+    if (body.picks != null) {
+      const keys = new Set((card.reply?.items ?? []).map(item => item.key));
+      if (mode !== 'yesno' || typeof body.picks !== 'object' || Array.isArray(body.picks) ||
+          Object.entries(body.picks).some(([k, v]) => !keys.has(k) || typeof v !== 'boolean')) throw bad('picks', '选项不存在');
+      if (Object.keys(body.picks).length) picks = body.picks;
+    }
+    if (body.choice != null) {
+      if (mode !== 'choice' || !(card.reply.options ?? []).some(o => o.key === body.choice)) throw bad('choice', '选项不存在');
+      choice = body.choice;
+    }
+    return { picks, choice };
+  }
   function holdCard(id, body) {
-    return ownerOperation(`cards.${id}.hold`, body.clientId, () => {
-      const row = db.prepare('SELECT * FROM nweb_collab_card WHERE id=?').get(id);
-      if (!row) throw missing();
-      if (!['pending', 'held'].includes(row.state)) throw new AppError(409, 'card_not_pending', '卡不在待批状态', undefined, { card: cardView(row) });
-      if (body.label != null && !CARD_LABELS.includes(body.label)) throw bad('label', '标签不对');
-      // T-248: kept masked; a secret goes to the vault on the Mac (here when no chat line carries it, else via the line).
-      const split = ownerSplit(typeof body.text === 'string' && body.text.trim() ? body.text : '［内容］');
-      const text = split.text;
-      const ticket = db.prepare('SELECT * FROM nweb_collab_ticket WHERE id=?').get(row.ticket_id);
-      if (['done', 'dropped'].includes(ticket.state)) throw new AppError(409, 'card_not_pending', '工单已结束');
-      const t = now();
-      const prior = holdOf(id);
-      const label = body.label ?? prior?.label ?? 'fix';
-      const item = { text, input: body.input ?? 'text', msgUid: body.msgUid ?? null, at: iso(t) };
-      const hold = prior ? { ...prior, label, items: [...prior.items, item] } : { at: iso(t), text, label, items: [item] };
-      store.setState(holdKey(id), hold);
-      if (!prior) {
-        db.prepare("UPDATE nweb_collab_card SET state='held',rev=rev+1 WHERE id=?").run(id);
-        db.prepare('UPDATE nweb_collab_ticket SET waiting=?,rev=rev+1,updated_ms=? WHERE id=?')
-          .run(JSON.stringify({ who: 'pm', note: '已回复，PM 处理中', since: iso(t) }), t, ticket.id);
-      }
-      if (!body.withSay) addVaultDrop(store, split.secrets, { ctx: { kind: 'card', id }, source: 'card_hold' });
-      // T-350: his words on an「已上线」(release) card send its wishes back to 定案 with their 定案包.
-      const wishBack = store.onCardHold?.({ card: row, text, first: !prior }) ?? null;
-      if (!body.withSay) store.enqueue({
-        kind: 'card_hold',
-        dedupe: `hold:${id}:${body.clientId}`,
-        ctx: { kind: 'card', id, cardKind: row.kind, ticket: ticket.id, project: ticket.project_id, title: ticket.title },
-        payload: { hold: { text: redactText(text, { max: 600 }), label: hold.label, input: item.input, first: !prior, cardRev: row.rev, checklist: checksOf(id), ...(wishBack ? { wishBack } : {}) } },
-      });
-      db.prepare("INSERT INTO nweb_collab_event (at_ms,actor,obj_kind,obj_id,action,detail) VALUES (?,'owner','card',?,'held',?)")
-        .run(t, id, JSON.stringify({ clientId: body.clientId }));
-      return {
-        version: store.bumpVersion(),
-        card: cardView(db.prepare('SELECT * FROM nweb_collab_card WHERE id=?').get(id)),
-        ticket: ticketView(ticket.id),
-        reason: 'card_held',
-      };
+    return ownerOperation(`cards.${id}.hold`, body.clientId, () => holdBody(id, body));
+  }
+  function holdBody(id, body) {
+    const row = db.prepare('SELECT * FROM nweb_collab_card WHERE id=?').get(id);
+    if (!row) throw missing();
+    if (!['pending', 'held'].includes(row.state)) throw new AppError(409, 'card_not_pending', '卡不在待批状态', undefined, { card: cardView(row) });
+    if (body.label != null && !CARD_LABELS.includes(body.label)) throw bad('label', '标签不对');
+    // T-248: kept masked; a secret goes to the vault on the Mac (here when no chat line carries it, else via the line).
+    let comment = body.comment;
+    const split = comment ? { text: comment.text, secrets: body.secrets } : ownerSplit(typeof body.text === 'string' && body.text.trim() ? body.text : '［内容］');
+    if (!comment && body.selection) {
+      // T-511: a late/cached selection (picks/choice) is never silently dropped or applied against a moved card:
+      // a rev mismatch is refused (409 selection_stale) and an option that no longer exists is refused (400 bad_field);
+      // the card, its hold, the chat line and the event queue stay untouched, so the caller can re-submit against the current card.
+      // A pure comment (no picks/choice) stays neutral whatever the rev.
+      let selected = {};
+      const sel = body.selection, wants = (sel.picks && Object.keys(sel.picks).length > 0) || sel.choice != null;
+      if (wants && sel.rev !== row.rev) throw new AppError(409, 'selection_stale', '卡已更新，选择未保存，请刷新后重选', undefined, { card: cardView(row) });
+      if (wants) selected = replySelections(cardView(row), sel);
+      comment = { text: split.text, ...selected };
+    }
+    const text = split.text;
+    const ticket = db.prepare('SELECT * FROM nweb_collab_ticket WHERE id=?').get(row.ticket_id);
+    if (['done', 'dropped'].includes(ticket.state)) throw new AppError(409, 'card_not_pending', '工单已结束');
+    const t = now();
+    const prior = holdOf(id);
+    const decision = prior?.decision ?? comment?.decision ?? (!prior && body.label === 'fix' ? 'fix' : null);
+    const neutral = !decision && Boolean(comment || prior?.intent === 'comment');
+    const label = decision ?? (neutral ? null : body.label ?? prior?.label ?? 'fix');
+    const item = { text, input: body.input ?? 'text', msgUid: body.msgUid ?? null, at: iso(t) };
+    const details = { ...(decision ? { decision } : neutral ? { intent: 'comment' } : {}), ...(comment?.picks ? { picks: comment.picks } : {}), ...(comment?.choice ? { choice: comment.choice } : {}), ...(comment?.notes ? { notes: comment.notes } : {}) };
+    const hold = prior ? { ...prior, label, items: [...prior.items, item], ...details } : { at: iso(t), text, label, items: [item], ...details };
+    store.setState(holdKey(id), hold);
+    if (!prior) {
+      db.prepare("UPDATE nweb_collab_card SET state='held',rev=rev+1 WHERE id=?").run(id);
+      db.prepare('UPDATE nweb_collab_ticket SET waiting=?,rev=rev+1,updated_ms=? WHERE id=?')
+        .run(JSON.stringify({ who: 'pm', note: '已回复，PM 处理中', since: iso(t) }), t, ticket.id);
+    }
+    if (!body.withSay) addVaultDrop(store, split.secrets, { ctx: { kind: 'card', id }, source: 'card_hold' });
+    // T-350: an explicit fix (or the legacy hold path) sends released wishes back to 定案.
+    const wishBack = label !== 'pass' && !neutral ? store.onCardHold?.({ card: row, text, first: !prior }) : null;
+    if (!body.withSay) store.enqueue({
+      kind: 'card_hold',
+      dedupe: `hold:${id}:${body.clientId}`,
+      ctx: { kind: 'card', id, cardKind: row.kind, ticket: ticket.id, project: ticket.project_id, title: ticket.title },
+      payload: { hold: { text: comment ? text : redactText(text, { max: 600 }), label: hold.label, input: item.input, first: !prior, cardRev: row.rev, checklist: checksOf(id), ...details, ...(wishBack ? { wishBack } : {}) } },
     });
+    db.prepare("INSERT INTO nweb_collab_event (at_ms,actor,obj_kind,obj_id,action,detail) VALUES (?,'owner','card',?,'held',?)")
+      .run(t, id, JSON.stringify({ clientId: body.clientId, ...(decision ? { decision } : neutral ? { intent: 'comment' } : {}) }));
+    return {
+      version: store.bumpVersion(),
+      card: cardView(db.prepare('SELECT * FROM nweb_collab_card WHERE id=?').get(id)),
+      ticket: ticketView(ticket.id),
+      reason: 'card_held',
+    };
   }
   // T-144: the Owner's tick on one item of a card. Only a mark for himself: it never answers the card and does not change its rev.
   function checkCard(id, body) {
@@ -593,12 +619,13 @@ export function createCollabService({ store, config, hub, cardAnnotations = () =
         result = { version: store.bumpVersion(), card: cardView(db.prepare('SELECT * FROM nweb_collab_card WHERE id=?').get(id)), ticket: ticketView(ticket.id), reason: 'card_changed' };
       } else {
         const pass = decision === 'pass';
-        const answer = { clientId: body.opId, rev: row.rev, ok: pass, ...(body.picks != null ? { picks: body.picks } : {}), ...(body.choice != null ? { choice: body.choice } : {}) };
+        const picks = body.picks ?? hold.picks, choice = body.choice ?? hold.choice;
+        const answer = { clientId: body.opId, rev: row.rev, ok: pass, picks, choice };
         const card = cardView(row);
         // The Owner's selection is never replaced by a recommended value: a pass on yesno/choice needs picks/choice from the caller.
         if (pass && body.text != null) answer.text = body.text;
         if (!pass) answer.text = body.text?.trim() ? body.text : hold.text ?? '需要修改';
-        result = answerBody(id, answer, { decision, heldText: hold.text, heldAt: hold.at, label: hold.label ?? 'fix', items: hold.items ?? [] });
+        result = answerBody(id, answer, { decision, heldText: hold.text, heldAt: hold.at, label: hold.label ?? (pass ? 'pass' : 'fix'), items: hold.items ?? [], notes: hold.notes });
         result.reason = 'card_answered';
       }
       db.prepare('DELETE FROM nweb_collab_state WHERE key=?').run(holdKey(id));

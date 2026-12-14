@@ -70,6 +70,47 @@ test('complete same-version HTTP backup roundtrips files, answers, trials and la
   } finally { source.close(); target.close(); }
 });
 
+test('same-version backup dry-run and restore preserve explicit hold decisions', async t => {
+  const source = await hostFamily();
+  t.after(() => source.close());
+  const target = await hostFamily();
+  t.after(() => target.close());
+  const pm = async (method, path, body) => {
+    const r = await source.pm(method, path, { opId: source.op(), ...body });
+    assert.ok(r.status < 300, JSON.stringify(r.body));
+    return r.body;
+  };
+  await pm('POST', '/projects', { id: 'backup', name: '备份' });
+  for (const ok of [true, false]) {
+    const { ticket } = await pm('POST', '/tickets', { project: 'backup', title: `备份 ${ok}` });
+    const { card } = await pm('POST', '/cards', { ticket: ticket.id, kind: 'plan', notify: 'silent', todo: '确认', ifNot: '暂停', try: { none: '不用试' } });
+    const reply = await source.owner.req('POST', `/api/collab/cards/${card.id}/reply`, {
+      json: { clientId: source.op(), rev: card.rev, ok, text: '保留这句附话' },
+    });
+    assert.equal(reply.status, 200, JSON.stringify(reply.body));
+    assert.equal(reply.body.card.state, 'held');
+  }
+  const backup = (await source.pm('GET', '/export')).body;
+  assert.deepEqual(backup.cards.map(c => c.hold.decision), ['pass', 'fix']);
+  const empty = (await target.pm('GET', '/export')).body;
+  const restore = async (data, dryRun) => {
+    const r = await target.pm('POST', '/import', { ...data, opId: target.op(), dryRun });
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    return r.body;
+  };
+  assert.equal((await restore(backup, true)).ok, true);
+  assert.deepEqual((await target.pm('GET', '/export')).body, empty);
+  const invalid = structuredClone(backup);
+  invalid.cards[0].hold.decision = 'rework'; // a final verdict is not a held action
+  const rejected = await restore(invalid, false);
+  assert.equal(rejected.ok, false);
+  assert.equal(rejected.problems[0].field, 'hold.decision');
+  assert.deepEqual((await target.pm('GET', '/export')).body, empty);
+  assert.equal((await restore(backup, false)).ok, true);
+  target.reopen();
+  assert.deepEqual((await target.pm('GET', '/export')).body, backup);
+});
+
 test('nonportable conversation metadata is explicitly skipped, not a package-level 400', async () => {
   const family = await hostFamily();
   try {

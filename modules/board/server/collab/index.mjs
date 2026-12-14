@@ -55,9 +55,17 @@ export function createCollab({ db, config, workAccess, chat, chatStore, hub: raw
   const active = (id, conv) => access.allowed(id) && conv?.type === 'assistant' && Boolean(conv.agent_bot) && conv.agent_bot === chat.projectBot();
   function validateRef(ref) {
     const bad = () => new AppError(400, 'bad_collab_ref', '协作引用不对');
-    if (!ref || typeof ref !== 'object' || Array.isArray(ref) || Object.keys(ref).some(k => !['kind', 'id', 'intent', 'noteOnly', 'label'].includes(k)) ||
+    if (!ref || typeof ref !== 'object' || Array.isArray(ref) || Object.keys(ref).some(k => !['kind', 'id', 'intent', 'noteOnly', 'label', 'comment'].includes(k)) ||
         !['none', 'project', 'ticket', 'card', 'idea'].includes(ref.kind) || (ref.intent != null && !['ticket', 'idea', 'wish', 'annotation'].includes(ref.intent))) throw bad();
-    if (ref.intent === 'annotation' && (ref.kind !== 'card' || ref.label !== undefined || ref.noteOnly !== undefined)) throw bad();
+    if (ref.intent === 'annotation' && (ref.kind !== 'card' || ref.label !== undefined || ref.noteOnly !== undefined || ref.comment !== undefined)) throw bad();
+    if (ref.comment !== undefined) {
+      const v = ref.comment;
+      if (ref.kind !== 'card' || ref.label !== undefined || !v || typeof v !== 'object' || Array.isArray(v) ||
+          Object.keys(v).some(k => !['rev', 'picks', 'choice'].includes(k)) || !Number.isSafeInteger(v.rev) ||
+          (v.picks !== undefined && (!v.picks || typeof v.picks !== 'object' || Array.isArray(v.picks) ||
+            Object.keys(v.picks).length > 100 || Object.entries(v.picks).some(([k, b]) => k.length > 80 || typeof b !== 'boolean'))) ||
+          (v.choice !== undefined && (typeof v.choice !== 'string' || v.choice.length > 80))) throw bad();
+    }
     if (ref.label !== undefined && (ref.kind !== 'card' || !CARD_LABELS.includes(ref.label))) throw bad();
     if (ref.noteOnly !== undefined && (ref.kind !== 'card' || ref.noteOnly !== true)) throw bad();
     if (ref.kind === 'none') {
@@ -67,7 +75,7 @@ export function createCollab({ db, config, workAccess, chat, chatStore, hub: raw
       try { ref.kind === 'project' ? service.project(ref.id) : isPoolIdea(ref.kind, ref.id) || service.row(ref.kind, ref.id); } catch { throw bad(); }
     }
     return { kind: ref.kind, ...(ref.id != null ? { id: ref.id } : {}), ...(ref.intent ? { intent: ref.intent } : {}),
-      ...(ref.noteOnly ? { noteOnly: true } : {}), ...(ref.label ? { label: ref.label } : {}) };
+      ...(ref.noteOnly ? { noteOnly: true } : {}), ...(ref.label ? { label: ref.label } : {}), ...(ref.comment ? { comment: ref.comment } : {}) };
   }
   function context(ref = { kind: 'none' }) {
     const ctx = validateRef(ref);
@@ -224,7 +232,7 @@ export function createCollab({ db, config, workAccess, chat, chatStore, hub: raw
     const text = redactText(messageText || fallback, { max: 600 }) || fallback;
     const clientId = `auto-${createHash('sha256').update(`${card.id}:${msg.uid}`).digest('hex').slice(0, 48)}`;
     const withSay = !!JSON.parse(msg.meta ?? '{}').attachmentIds;
-    service.holdCard(card.id, { clientId, rev: card.rev, text, input: msg.kind, msgUid: msg.uid, label: ctx.label ?? 'fix', withSay });
+    service.holdCard(card.id, { clientId, rev: card.rev, text, input: msg.kind, msgUid: msg.uid, label: ctx.label, selection: ctx.comment, withSay });
   }
   function record({ conv, msg, ref }, timeout = false) {
     const meta = msg.meta ? JSON.parse(msg.meta) : {};

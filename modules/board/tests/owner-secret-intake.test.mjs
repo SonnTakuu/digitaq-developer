@@ -54,11 +54,11 @@ test('Owner entries with "密码：…" are accepted (2xx), their secrets go to 
 
     // T-248: the PM (and the Supervisor bridge) get his words with the secrets masked; the values are in the vault drops.
     const drops = (await family.pm('GET', '/vault-drops')).body.drops;
-    assert.deepEqual(drops.map(d => d.source).sort(), ['card_reply', 'idea_new', 'say', 'say']);
+    assert.deepEqual(drops.map(d => d.source).sort(), ['card_hold', 'idea_new', 'say', 'say']);
     for (const d of drops) assert.deepEqual(d.secrets.map(s => s.value), [FAKE, LONG], d.source);
     const items = [...(await family.pm('GET', '/inbox?state=all&limit=100')).body.items, ...(await family.pm('GET', '/inbox?state=all&conv=supervisor&limit=100')).body.items];
-    const own = items.filter(i => ['say', 'idea_new', 'card_reply'].includes(i.kind));
-    assert.deepEqual(own.map(i => i.kind).sort(), ['card_reply', 'idea_new', 'say', 'say']);
+    const own = items.filter(i => ['say', 'idea_new', 'card_hold'].includes(i.kind));
+    assert.deepEqual(own.map(i => i.kind).sort(), ['card_hold', 'idea_new', 'say', 'say']);
     for (const i of own) assert.ok(!JSON.stringify(i).includes(FAKE) && !JSON.stringify(i).includes(LONG) && JSON.stringify(i).includes('测试，密码：［已隐藏］'), `${i.kind}: PM gets it masked`);
 
     // After the ack the inbox copy is masked too.

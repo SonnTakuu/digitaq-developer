@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { AppError } from '../../../../server/errors.mjs';
 import { workflowV1 } from './workflow-v1.mjs';
 import { iso, missing } from './views.mjs';
+import { cardDisposition } from './card-display.mjs';
 
 // T-092 progress digest, fact layer. No model is called here: facts come from the append-only change log
 // (nweb_collab_change, filled by observe() after every version bump) plus the tickets' current state.
@@ -78,6 +79,7 @@ export function createDigest({ store, ownerId, now = store.now, debounceMs = STA
     }
     const cards = new Map();
     for (const c of db.prepare("SELECT id,ticket_id,kind,body,issued_ms FROM nweb_collab_card WHERE state='pending' ORDER BY issued_ms,num").all()) {
+      if (!cardDisposition(JSON.parse(c.body)).waitsForOwner) continue;
       if (!cards.has(c.ticket_id)) cards.set(c.ticket_id, []);
       cards.get(c.ticket_id).push(c);
     }

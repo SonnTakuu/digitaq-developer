@@ -94,7 +94,7 @@ document.addEventListener("toggle",function(){bdFit()},true);
 function bdHandIn(id){var c=CBD.cd(cbS(),id);if(!c||c.ans)return;var n=bdCount();
  var tx=t("bd.handin.text",{d:n.d})+(n.yes?t("bd.handin.imgs",{n:n.yes}):"");
  BD.edit=null;
- var b={clientId:cfCid("r"),rev:c.rev,ok:true,text:tx};
+ var b={clientId:cfCid("r"),rev:c.rev,ok:true};
  cfReq("POST","/api/collab/cards/"+encodeURIComponent(id)+"/reply",b).then(function(r){
   var j=r.j||{};cfMerge(j);var tk=cbTix(c.ticket);cbHi(c.ticket);
   cbFlash({text:t(tk&&tk.g==="wait"?"cb.fl.stay":"cb.fl.replied",{x:tx,title:tk?tk.title:"",col:t("cb.tg."+(tk&&tk.g!=="queue"?tk.g:"run"))}),next:j.next?j.next.ticket:null,left:j.next?j.next.left:0});

@@ -61,6 +61,8 @@ def snapshot(commit):
         if len(found) != 1 or not isinstance(found[0], dict) or any(found[0].get(k) != v for k, v in shared.items()):
             raise ValueError(f'Kit 目录 {commit}:catalog.json 中 {id_} 缺少唯一的 JS/CSS 共用源登记')
 
+    try: not_node = set(json.loads(read('catalog/api-pending.json')).get('notNode') or {})
+    except ValueError: not_node = set()
     out, missing = [], []
     for e in entries:
         names = e.get('names') if isinstance(e.get('names'), dict) else {}
@@ -72,7 +74,8 @@ def snapshot(commit):
                'products': e.get('products', []), 'status': e.get('status', ''), 'depends': e.get('depends', [])}
         if e['kind'] != 'mod':
             row.update(usage=e.get('usage', ''), editable=e.get('editable', []), fixed=e.get('fixed', []))
-        row.update((key, e[key]) for key in ('tier', 'group', 'icon', 'composedOf', 'usedIn', 'detect', 'api') if key in e)   # api：积木接口（积木与模块接口约定 1.2），设计器与服务端校验都读它
+        row.update((key, e[key]) for key in ('tier', 'group', 'icon', 'composedOf', 'usedIn', 'detect', 'api', 'designer', 'swiftui') if key in e)   # designer／swiftui：容器的设计器栏与 SwiftUI 对应（T-474 第 6 路），设计器与服务端的容器表由它生成   # api：积木接口（积木与模块接口约定 1.2），设计器与服务端校验都读它
+        if e['id'] in not_node: row['notNode'] = True   # 由容器或外壳画、设计文档里不作节点（Kit catalog/api-pending.json 的 notNode）：设计器素材面板不列
         out.append(row)
     files = {Path(path).name: read(path) for path in (shared['path'], shared['stylesheet'], 'tokens/shape.css', 'components/status-dot.css', 'components/provider-icons.js', *(f'components/input-bar/{name}' for name in ('input-bar.js', 'voice-live.js', 'preview.js', 'input-bar.css', 'voice.css')))}
     files['web/color.css'] = read('tokens/color.css')   # 灰字 --ink2-ink 等文字色令牌（token.color）：原样取出，模板用 /*{{KIT:color.css}}*/ 内联

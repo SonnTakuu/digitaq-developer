@@ -9,36 +9,24 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  // 容器：中文名、属性档位（都有默认值，没有像素）、对应的 SwiftUI。leaf = 没有子节点；fixed = 不能单独拖进别处（跟着父容器走）。
-  var CONT = {
-    VStack: { n: '竖排', props: { spacing: ['s', 'm', 'l'], align: ['leading', 'center', 'trailing'], justify: ['top', 'center', 'bottom'], pad: ['0', 'm'] }, swift: 'VStack(alignment:spacing:)' },
-    HStack: { n: '横排', props: { spacing: ['s', 'm', 'l'], align: ['top', 'center', 'bottom'], justify: ['leading', 'center', 'trailing', 'spaceBetween'] }, swift: 'HStack(alignment:spacing:)' },
-    ZStack: { n: '叠放', props: { align: ['topLeading', 'top', 'topTrailing', 'leading', 'center', 'trailing', 'bottomLeading', 'bottom', 'bottomTrailing'] }, swift: 'ZStack(alignment:)' },
-    List: { n: '列表', text: ['title'], props: { style: ['inset', 'plain'] }, swift: 'List { }' },
-    ScrollView: { n: '滚动区', props: { axis: ['vertical', 'horizontal'] }, swift: 'ScrollView(.vertical)' },
-    Grid: { n: '网格', props: { cols: ['2', '3', '4', 'auto'], spacing: ['s', 'm', 'l'] }, swift: 'LazyVGrid(columns:)' },
-    NavigationStack: { n: '导航页', text: ['title'], props: { titleMode: ['large', 'inline'] }, swift: 'NavigationStack { … .navigationTitle() }' },
-    Toolbar: { n: '工具栏', props: { place: ['top', 'bottom'] }, swift: '.toolbar { ToolbarItem(placement:) }' },
-    TabView: { n: '底部标签栏', fixed: true, swift: 'TabView { }' },
-    Tab: { n: '标签页', text: ['title'], icon: true, swift: 'Tab(title, systemImage:) { }' },
-    NavigationSplitView: { n: '左右分栏', swift: 'NavigationSplitView { } detail: { }' },
-    Sidebar: { n: '侧栏', fixed: true, swift: '分栏的第一个闭包' },
-    Detail: { n: '内容区', fixed: true, swift: 'detail: 闭包' },
-    Sheet: { n: '弹出面板', text: ['title'], props: { detent: ['medium', 'large'] }, swift: '.sheet(isPresented:) { }.presentationDetents()' },
-    Spacer: { n: '留白', leaf: true, swift: 'Spacer()' }
-  };
+  // 容器表：不手写。由素材库目录里各条目的「设计器」栏（designer）和「SwiftUI 对应」栏（swiftui）生成（T-474 第 6 路；setCatalog）。
+  // CONT[节点类型] = { n 中文名, props {参数: [档位]}, defs {参数: 默认档}, pn {参数: 中文名}, text [可写文字字段]（有才写）, textLabels, icon, fixed, leaf（accepts 为空＝没有子节点）,
+  //   swift 对应的 SwiftUI 写法, root 能当根, in 能放进哪, accepts 能放什么, slots 固定子栏, max {by, n, why, valueNames}, id 目录编号 }。
+  // 别路给容器新加参数、新加容器，只改素材库目录，这里和设计器都不用改。
+  var CONT = {};
+  var ROOT_TYPES = [];
   var PLACEHOLDER = 'Placeholder';
-  var ROOT_TYPES = ['NavigationStack', 'TabView', 'NavigationSplitView'];
-  var OPS = ['move', 'add', 'remove', 'set', 'note', 'replace', 'live.add', 'live.remove'];
+  var OPS = ['move', 'add', 'remove', 'set', 'note', 'replace', 'live.add', 'live.remove', 'page.add', 'page.remove', 'page.set', 'root'];
+  // 12-10（产品负责人：设计器独立全屏）：一份设计可以有多页。doc.root 是第一页（页编号固定 'home'，页名 doc.homeTitle，没写就叫「首页」）；
+  // 其余各页在 doc.pages：[{id, title, root}]。节点 id 在所有页里不重复，所以 set／move／add／remove 按 id 改哪一页都一样。
+  // 页级改动：page.add {page:{id,title,root}, index?}、page.remove {id}、page.set {id, key:'title', to}、root {page, node}（整页换骨架，如导航页 → 侧栏＋内容）。
+  var HOME = 'home', HOME_N = '首页', MAX_PAGES = 30;
   // T-156 live 段：产品负责人在「真界面上改」的改动，每条 {id, op, target:{selector, text}, value, kit}；和 root 同一个 rev、同一套校验。
   var LIVE_OPS = ['text', 'del', 'move', 'kit', 'swap'];
   var LIVE_KEYS = ['id', 'op', 'target', 'value', 'kit'];
   var MAX_LIVE = 500, MAX_SEL = 500, MAX_VAL = 4000;
-  // 属性名和档位的中文（改动清单里用）
-  var LBL = { spacing: '间距', align: '对齐', justify: '排布', spaceBetween: '两端分开', pad: '内边距', style: '样式', axis: '方向', cols: '列数', titleMode: '标题样式', place: '位置', detent: '高度', size: '大小', on: '状态', count: '数量',
-    text: '文字', sub: '副文字', title: '标题', icon: '图标', items: '各项',
-    s: '小', m: '中', l: '大', '0': '无', leading: '靠左', center: '居中', trailing: '靠右', top: '靠上', bottom: '靠下', topLeading: '左上', topTrailing: '右上', bottomLeading: '左下', bottomTrailing: '右下',
-    inset: '圆角分组', plain: '占满一行', vertical: '竖向', horizontal: '横向', large: '大标题', inline: '行内', medium: '半屏', auto: '自动', 'true': '开', 'false': '关' };
+  // 属性名和档位的中文（改动清单里用）。容器的参数名、档位名由 setCatalog 从目录补进来；这里只留不属于容器的通用词。
+  var LBL = { size: '大小', on: '状态', count: '数量', text: '文字', sub: '副文字', title: '标题', icon: '图标', items: '各项', 'true': '开', 'false': '关', 'size:l': '大（占一整块）' };
   var ID_RE = /^[A-Za-z0-9_-]{1,40}$/;
   var MAX_DEPTH = 40, MAX_NODES = 3000;
 
@@ -49,59 +37,122 @@
   var isKit = function (t) { return typeof t === 'string' && /^ui\./.test(t) };
 
   function walk(rootNode, fn) { (function w(n, p, i) { fn(n, p, i); (n.c || []).forEach(function (c, j) { w(c, n, j) }) })(rootNode, null, 0) }
-  function index(doc) { var m = {}; walk(doc.root, function (n, p, i) { m[n.id] = { n: n, p: p ? p.id : null, i: i } }); return m }
-  function find(doc, id) { var r = null; walk(doc.root, function (n) { if (!r && n.id === id) r = n }); return r }
-  function parentOf(doc, id) { var r = null; walk(doc.root, function (n, p) { if (!r && n.id === id) r = p }); return r }
+  // 各页：[{id, title, root}]，第一项是 doc.root（'home'）
+  function pagesOf(doc) { var L = [{ id: HOME, title: (doc && typeof doc.homeTitle === 'string' && doc.homeTitle) || HOME_N, root: doc && doc.root }];
+    (doc && Array.isArray(doc.pages) ? doc.pages : []).forEach(function (pg) { if (isObj(pg) && isObj(pg.root)) L.push({ id: pg.id, title: pg.title || pg.id, root: pg.root }) }); return L }
+  function pageOf(doc, id) { return pagesOf(doc).filter(function (pg) { return pg.id === id })[0] || null }
+  function pageRoot(doc, id) { var pg = pageOf(doc, id || HOME); return pg ? pg.root : doc.root }
+  // 节点在哪一页（页编号）；不在任何一页＝null
+  function pageIdOf(doc, id) { var r = null; pagesOf(doc).forEach(function (pg) { if (r == null && pg.root) walk(pg.root, function (n) { if (n.id === id) r = pg.id }) }); return r }
+  function isPageRoot(doc, id) { return pagesOf(doc).some(function (pg) { return pg.root && pg.root.id === id }) }
+  function walkAll(doc, fn) { pagesOf(doc).forEach(function (pg) { if (isObj(pg.root)) walk(pg.root, fn) }) }
+  function index(doc) { var m = {}; walkAll(doc, function (n, p, i) { m[n.id] = { n: n, p: p ? p.id : null, i: i } }); return m }
+  function find(doc, id) { var r = null; walkAll(doc, function (n) { if (!r && n.id === id) r = n }); return r }
+  function parentOf(doc, id) { var r = null; walkAll(doc, function (n, p) { if (!r && n.id === id) r = p }); return r }
   function inside(node, id) { var f = false; walk(node, function (n) { if (n.id === id) f = true }); return f }
 
+  // 目录 → 容器表。entries＝目录条目数组（带 designer、swiftui 栏的才是容器）；原地重建 CONT／ROOT_TYPES／LBL，拿着旧引用的人不用重取。
+  var LBL_BASE = clone(LBL);
+  function setCatalog(entries) {
+    Object.keys(CONT).forEach(function (k) { delete CONT[k] }); ROOT_TYPES.length = 0;
+    Object.keys(LBL).forEach(function (k) { delete LBL[k] }); Object.keys(LBL_BASE).forEach(function (k) { LBL[k] = LBL_BASE[k] });
+    (Array.isArray(entries) ? entries : []).forEach(function (e) {
+      var d = isObj(e) && e.designer; if (!isObj(d) || !d.node) return;
+      var sw = isObj(e.swiftui) ? e.swiftui : {}, props = {}, defs = {}, pn = {}, attrs = {};
+      Object.keys(d.params || {}).forEach(function (k) {
+        var q = d.params[k]; props[k] = (q.values || []).slice(); defs[k] = q.default; if (q.attr) attrs[k] = q.attr; pn[k] = q.label || k; LBL[k] = LBL[k] || q.label || k;
+        Object.keys(q.labels || {}).forEach(function (v) { LBL[k + ':' + v] = q.labels[v]; if (!has(LBL, v)) LBL[v] = q.labels[v] });
+      });
+      var c = { n: d.name || (typeof e.name === 'string' ? e.name : (e.name && e.name.zh) || d.node), id: e.id, props: props, defs: defs, pn: pn, attrs: attrs, swift: sw.view || '', 'in': (d['in'] || []).slice(), accepts: (d.accepts || []).slice() };
+      if (!Object.keys(props).length) delete c.props;
+      if (d.text && d.text.length) { c.text = d.text.slice(); c.textLabels = d.textLabels || {} }
+      if (d.icon) c.icon = true;
+      if (d.defaults) c.defaults = clone(d.defaults);
+      if (d.fixed) c.fixed = true;
+      if (d.root) { c.root = true; ROOT_TYPES.push(d.node) }
+      if (!c.accepts.length) c.leaf = true;
+      if (d.slots) c.slots = d.slots.slice();
+      if (d.max) c.max = d.max;
+      CONT[d.node] = c;
+      (d.slots || []).forEach(function (sn) {   // 固定子栏（分栏的 Sidebar、Detail）：跟着父容器走，不能单独拖
+        var si = (d.slotInfo || {})[sn] || {};
+        CONT[sn] = { n: si.name || sn, fixed: true, swift: si.swift || '', 'in': [d.node], accepts: ['*'], slot: true };
+      });
+    });
+    return CONT;
+  }
+  // 浏览器里构建把目录内联成 window.__AdvDocCatalog；Node 里读素材库目录快照（DQ_KIT_CATALOG 可指定；默认服务端的 web/kit-catalog.json，找不到再读 frontend/.kit/catalog.json）
+  (function autoload() {
+    try {
+      var g = typeof window !== 'undefined' ? window : typeof self !== 'undefined' ? self : null;
+      if (g && g.__AdvDocCatalog) return void setCatalog(g.__AdvDocCatalog);
+      if (typeof require !== 'function') return;
+      var fs = require('fs'), path = require('path'), list = [process.env.DQ_KIT_CATALOG, path.join(__dirname, '../../../web/kit-catalog.json'), path.join(__dirname, '../../../frontend/.kit/catalog.json')];
+      for (var i = 0; i < list.length; i++) if (list[i] && fs.existsSync(list[i])) { setCatalog(JSON.parse(fs.readFileSync(list[i], 'utf8')).entries); if (Object.keys(CONT).length) return }
+    } catch (_) { /* 没有目录＝容器表是空的，check 会说 */ }
+  })();
+
+  function isLeafType(t) { return !isCont(t) }
+  function inOk(C, parent, doc) {   // 这个节点的 in 允许放进 parent 吗
+    var L = C ? C['in'] : ['*'];
+    return L.some(function (x) { return x === '*' ? isCont(parent.t) : x === '$root' ? !!doc && isPageRoot(doc, parent.id) : x === parent.t });
+  }
+  function takes(P, type) {   // 容器 parent 的 accepts 允许放 type 吗
+    return P.accepts.some(function (x) { return x === '*' || (x === 'leaf' ? isLeafType(type) : x === type) });
+  }
   // 能不能把 type 放进 parent（拖动时亮哪些容器；movingId = 正在挪的节点，挪进它自己里面不行）。parent 为 null = 当根。
+  // 规则全在目录里：type 的 in（能放进哪）、parent 的 accepts（能放什么）、max（同一父节点里同一档位的个数）；两头都允许才放得进。
   function accepts(doc, parent, type, movingId, noPlace) {
-    if (!parent) return ROOT_TYPES.indexOf(type) >= 0;
+    if (!parent) return has(CONT, type) && !!CONT[type].root;
     if (!isCont(parent.t)) return false;
-    var pt = parent.t;
     if (movingId && doc && inside(find(doc, movingId) || { id: '' }, parent.id)) return false;
-    if (type === 'Sheet') return !!doc && parent.id === doc.root.id;
-    if (pt === 'TabView') return type === 'Tab';
-    if (pt === 'NavigationSplitView') return type === 'Sidebar' || type === 'Detail';
-    if (type === 'Tab' || type === 'TabView' || type === 'Sidebar' || type === 'Detail') return false;
-    if (type === 'Toolbar') return pt === 'NavigationStack' && (noPlace || !toolbarWhy(doc, parent, movingId));
-    if (type === 'Spacer') return pt === 'VStack' || pt === 'HStack' || pt === 'Toolbar';
-    if (type === 'NavigationSplitView') return pt === 'Tab';
-    if (type === 'NavigationStack') return pt === 'Tab' || pt === 'Detail' || pt === 'Sidebar' || pt === 'Sheet';
-    if (pt === 'Toolbar') return !isCont(type);
+    // in 里写了 $root 的类型（弹出面板），放在页面最外层就行，不看最外层自己的 accepts（底部标签栏、左右分栏下也一样；旧版就是这样）。
+    var C = has(CONT, type) ? CONT[type] : null, rootPass = !!(C && C['in'].indexOf('$root') >= 0 && doc && isPageRoot(doc, parent.id));
+    if (!inOk(C, parent, doc) || !(rootPass || takes(CONT[parent.t], type))) return false;
+    if (has(CONT, type) && CONT[type].max && !noPlace && maxWhy(doc, parent, type, movingId)) return false;
     return true;
   }
 
-
-  // 工具栏位置：导航页里顶部、底部各最多一个；没写 place 算顶部。
-  var PLACE_N = { top: '顶部', bottom: '底部' };
-  function placeOf(n) { return (n && n.p && n.p.place) === 'bottom' ? 'bottom' : 'top' }
-  function toolbarCount(kids, place, exceptId) { return kids.filter(function (c) { return isObj(c) && c.t === 'Toolbar' && c.id !== exceptId && placeOf(c) === place }).length }
-  // 导航页里还空着的位置（顶部优先）；都满了 = null。
-  function freePlace(parent, exceptId) {
-    var kids = parent.c || [];
-    return !toolbarCount(kids, 'top', exceptId) ? 'top' : !toolbarCount(kids, 'bottom', exceptId) ? 'bottom' : null;
+  // 个数限制（目录 max：{by 看哪个参数, n 最多几个, why, valueNames}）：同一个父节点里，by 取同一档的这种节点最多 n 个。Toolbar 的顶部、底部各最多一个就是这样来的。
+  function maxType() { return Object.keys(CONT).filter(function (k) { return CONT[k].max })[0] || null }
+  function valOf(n, by, type) { var v = n && n.p && n.p[by]; return v == null || v === '' ? CONT[type].defs[by] : v }
+  function maxCount(kids, type, val, exceptId) { var by = CONT[type].max.by; return kids.filter(function (c) { return isObj(c) && c.t === type && c.id !== exceptId && valOf(c, by, type) === val }).length }
+  function vname(type, v) { var m = CONT[type].max.valueNames || {}; return m[v] || LBL[CONT[type].max.by + ':' + v] || v }
+  // 还空着的档（默认档优先，再按 values 顺序）；都满了 = null。
+  function freeValue(parent, type, exceptId) {
+    if (!type || !has(CONT, type) || !CONT[type].max) return null;
+    var by = CONT[type].max.by, vs = CONT[type].props[by] || [], def = CONT[type].defs[by], order = [def].concat(vs.filter(function (v) { return v !== def }));
+    for (var i = 0; i < order.length; i++) if (maxCount(parent.c || [], type, order[i], exceptId) < CONT[type].max.n) return order[i];
+    return null;
   }
-  function occupied(parent, place, exceptId) {
-    return toolbarCount(parent.c || [], place, exceptId) ? '这个导航页的' + PLACE_N[place] + '工具栏已经有一个了' : '';
+  function freePlace(parent, exceptId) { return freeValue(parent, maxType(), exceptId) }
+  function placeOf(n) { var T = n && n.t && CONT[n.t] && CONT[n.t].max ? n.t : maxType(); return T ? valOf(n, CONT[T].max.by, T) : null }
+  function occupied(parent, place, exceptId, type) {
+    type = type || maxType();
+    return type && maxCount(parent.c || [], type, place, exceptId) >= CONT[type].max.n ? '这个' + tname(parent.t) + '的' + vname(type, place) + tname(type) + '已经有一个了' : '';
   }
-  // 把 movingId（空 = 新增一个）放进导航页 parent：不行时给原因（空串 = 行）。挪动按它自己的位置，新增按有空位就行。
-  function toolbarWhy(doc, parent, movingId) {
-    if (!parent || parent.t !== 'NavigationStack') return '工具栏只能放在导航页里';
+  // 把 movingId（空 = 新增一个 type）放进 parent：不行时给原因（空串 = 行）。挪动按它自己的档，新增按有空档就行。
+  function maxWhy(doc, parent, type, movingId) {
+    type = type || maxType();
+    if (!type || !parent || !has(CONT[type], 'max')) return '';
+    if (CONT[type]['in'].indexOf(parent.t) < 0) return tname(type) + '只能放在' + CONT[type]['in'].map(tname).join('、') + '里';
     var mv = movingId && doc && find(doc, movingId);
-    if (mv && mv.t === 'Toolbar') return occupied(parent, placeOf(mv), movingId);
-    return freePlace(parent, movingId) ? '' : '这个导航页的顶部和底部工具栏都有了';
+    if (mv && mv.t === type) return occupied(parent, valOf(mv, CONT[type].max.by, type), movingId, type);
+    if (freeValue(parent, type, movingId)) return '';
+    return '这个' + tname(parent.t) + '的' + (CONT[type].props[CONT[type].max.by] || []).map(function (v) { return vname(type, v) }).join('和') + tname(type) + '都有了';
   }
-  // 把工具栏 id 的位置改成 place：目标位被同一个导航页的别的工具栏占着就给原因（空串 = 行）。
+  function toolbarWhy(doc, parent, movingId) { return maxWhy(doc, parent, maxType(), movingId) }
+  // 把节点 id 的限制参数改成 place：目标档被同一个父节点的别的同类占着就给原因（空串 = 行）。
   function placeReason(doc, id, place) {
     var n = find(doc, id), p = parentOf(doc, id);
-    if (!n || n.t !== 'Toolbar' || !p || p.t !== 'NavigationStack') return '';
-    return occupied(p, place === 'bottom' ? 'bottom' : 'top', id);
+    if (!n || !p || !has(CONT, n.t) || !CONT[n.t].max || CONT[n.t]['in'].indexOf(p.t) < 0) return '';
+    var by = CONT[n.t].max.by;
+    return occupied(p, place == null || place === '' ? CONT[n.t].defs[by] : place, id, n.t);
   }
   // 拖动时放不下的原因（空串 = 能放）：和 accepts 同一套，给界面当场显示。
   function why(doc, parent, type, movingId) {
     if (accepts(doc, parent, type, movingId)) return '';
-    if (type === 'Toolbar') return toolbarWhy(doc, parent, movingId) || '工具栏只能放在导航页里';
+    if (has(CONT, type) && CONT[type].max && parent) { var w = maxWhy(doc, parent, type, movingId); if (w) return w }
     return tname(type) + (parent ? '不能放在' + tname(parent.t) + '里' : '不能当最外层');
   }
 
@@ -117,7 +168,20 @@
     var bad = function (code, id, message, warn) { var o = { code: code, id: id == null ? null : id, message: message }; if (warn) o.warn = true; out.push(o) };
     var inKit = function (t) { return kit && (typeof kit.has === 'function' ? kit.has(t) : has(kit, t)) };
     if (!isObj(doc) || !isObj(doc.root)) { bad('bad_doc', null, '文档要有 root 节点'); return out }
-    (function w(n, parent, depth) {
+    if (doc.homeTitle != null && (typeof doc.homeTitle !== 'string' || doc.homeTitle.length > 40)) bad('bad_doc', null, 'homeTitle（第一页的页名）要是 40 字以内的文字');
+    if (doc.pages != null) {
+      if (!Array.isArray(doc.pages)) bad('bad_doc', null, 'pages 要是数组');
+      else if (doc.pages.length > MAX_PAGES - 1) bad('bad_doc', null, '页太多（最多 ' + MAX_PAGES + ' 页）');
+      else { var pids = {}; pids[HOME] = 1;
+        doc.pages.forEach(function (pg) {
+          if (!isObj(pg) || typeof pg.id !== 'string' || !ID_RE.test(pg.id) || !isObj(pg.root)) { bad('bad_doc', null, '每一页要有 id（字母、数字、- 或 _）和 root'); return }
+          for (var k in pg) if (has(pg, k) && ['id', 'title', 'root'].indexOf(k) < 0) bad('bad_doc', pg.id, '页只有 id、title、root 三个字段，多了 ' + k);
+          if (has(pids, pg.id)) bad('dup_id', pg.id, '页编号重复：' + pg.id + (pg.id === HOME ? '（home 是第一页）' : '')); pids[pg.id] = 1;
+          if (pg.title != null && (typeof pg.title !== 'string' || pg.title.length > 40)) bad('bad_doc', pg.id, '页名要是 40 字以内的文字');
+        }) }
+    }
+    var roots = [doc.root].concat(Array.isArray(doc.pages) ? doc.pages.filter(function (pg) { return isObj(pg) && isObj(pg.root) }).map(function (pg) { return pg.root }) : []);
+    roots.forEach(function (r) { (function w(n, parent, depth) {
       if (!isObj(n)) { bad('bad_doc', parent && parent.id, '子节点要是对象'); return }
       if (++count > MAX_NODES) { if (count === MAX_NODES + 1) bad('bad_doc', null, '节点太多（最多 ' + MAX_NODES + ' 个）'); return }
       if (depth > MAX_DEPTH) { bad('bad_doc', n.id, '嵌套太深（最多 ' + MAX_DEPTH + ' 层）'); return }
@@ -134,15 +198,17 @@
       if (n.c != null && !Array.isArray(n.c)) bad('bad_doc', n.id, 'c 要是数组');
       if (!container && Array.isArray(n.c) && n.c.length) bad('bad_place', n.id, tname(t, kit) + '里不能再放东西');
       if (has(CONT, t) || t === PLACEHOLDER || isKit(t)) {
-        if (!parent ? ROOT_TYPES.indexOf(t) < 0 : !accepts(doc, parent, t, n.id, true)) bad('bad_place', n.id, tname(t, kit) + (parent ? '不能放在' + tname(parent.t, kit) + '里' : '不能当最外层（最外层只能是导航页、底部标签栏或侧栏分栏）'));
+        if (!parent ? ROOT_TYPES.indexOf(t) < 0 : !accepts(doc, parent, t, n.id, true)) bad('bad_place', n.id, tname(t, kit) + (parent ? '不能放在' + tname(parent.t, kit) + '里' : '不能当最外层（最外层只能是' + ROOT_TYPES.map(function (r) { return tname(r) }).join('、') + '）'));
       }
       var kids = Array.isArray(n.c) ? n.c : [];
-      if (t === 'NavigationStack') {
-        ['top', 'bottom'].forEach(function (pl) { if (toolbarCount(kids, pl) > 1) bad('bad_place', n.id, '同一个导航页的' + PLACE_N[pl] + '工具栏最多一个') });
-      }
-      if (t === 'NavigationSplitView' && (kids.length !== 2 || !isObj(kids[0]) || kids[0].t !== 'Sidebar' || !isObj(kids[1]) || kids[1].t !== 'Detail')) bad('bad_place', n.id, '侧栏分栏里固定是两个：侧栏、内容区');
+      Object.keys(CONT).forEach(function (mt) {   // 目录里的个数限制（max）：同一个父节点里同一档的 mt 最多 n 个
+        var M = CONT[mt].max; if (!M || CONT[t] == null || CONT[mt]['in'].indexOf(t) < 0) return;
+        (CONT[mt].props[M.by] || []).forEach(function (v) { if (maxCount(kids, mt, v) > M.n) bad('bad_place', n.id, '同一个' + tname(t, kit) + '的' + vname(mt, v) + tname(mt, kit) + '最多' + (M.n === 1 ? '一个' : M.n + '个')) });
+      });
+      var SL = has(CONT, t) && CONT[t].slots;   // 固定子栏：个数、顺序、类型都按目录
+      if (SL && (kids.length !== SL.length || SL.some(function (sn, i) { return !isObj(kids[i]) || kids[i].t !== sn }))) bad('bad_place', n.id, tname(t, kit) + '里固定是' + SL.length + '个：' + SL.map(function (sn) { return tname(sn) }).join('、'));
       if (container) kids.forEach(function (c) { w(c, n, depth + 1) });
-    })(doc.root, null, 0);
+    })(r, null, 0) });
     if (ctx && has(ctx, 'kit') && !out.length) checkBind(doc, ctx, bad);
     if (doc.notes != null) {
       if (!Array.isArray(doc.notes)) bad('bad_doc', null, 'notes 要是数组');
@@ -203,7 +269,8 @@
   }
   function checkBind(doc, ctx, bad) {
     var kit = ctx.kit, M = ctx.mods ? modIndex(ctx.mods) : null, pages = Array.isArray(ctx.pages) ? ctx.pages : null;
-    var all = {}; walk(doc.root, function (n) { all[n.id] = n });
+    var all = {}; walkAll(doc, function (n) { all[n.id] = n });
+    var own = pagesOf(doc).map(function (pg) { return pg.id });   // 本设计自己的各页：go 指向它们一律算有
     var REPEAT = { List: 1, Grid: 1 };
     function ref(v, scope, id, what) {
       if (Array.isArray(v)) { v.forEach(function (x) { ref(x, scope, id, what) }); return }
@@ -227,7 +294,7 @@
       Object.keys(a.with || {}).forEach(function (k) { ref(a.with[k], scope, n.id, at + '的参数 ' + k) });
       if (has(a, 'toast')) ref(a.toast, scope, n.id, at);
       if (has(a, 'sheet') && !(all[a.sheet] && all[a.sheet].t === 'Sheet')) bad('bad_ref', n.id, at + '要弹的面板「' + a.sheet + '」不在本页');
-      if (has(a, 'go')) { if (typeof a.go !== 'string' || !a.go) bad('bad_doc', n.id, at + '的 go 要写页面编号'); else if (!pages || pages.indexOf(a.go) < 0) bad('no_page', n.id, at + '要去的页面「' + a.go + '」不存在', !pages || !pages.length) }
+      if (has(a, 'go')) { if (typeof a.go !== 'string' || !a.go) bad('bad_doc', n.id, at + '的 go 要写页面编号'); else if (own.indexOf(a.go) < 0 && (!pages || pages.indexOf(a.go) < 0)) bad('no_page', n.id, at + '要去的页面「' + a.go + '」不存在', !pages || !pages.length) }
       if (has(a, 'do') && M) {
         var spec = M.A[a.do];
         if (!spec) { bad('no_action', n.id, at + '接的动作「' + a.do + '」不在模块目录'); return }
@@ -236,7 +303,7 @@
         Object.keys(ps).forEach(function (k) { if (ps[k] && ps[k].required && !has(w, k)) bad('bad_param', n.id, at + '缺参数 ' + k + '（「' + a.do + '」要它）') });
       }
     }
-    (function w(n, scope) {
+    function w(n, scope) {
       var b = n.b, api = isKit(n.t) ? apiOf(kit, n.t) : null, p = isObj(n.p) ? n.p : {};
       if (isKit(n.t)) {
         if (!api) { if (Object.keys(p).length || b) bad('bad_prop', n.id, nname(n, kit) + '这块积木还没有接口，属性和接线先不校验', true) }
@@ -272,7 +339,8 @@
         if (b.page != null) { if (n.t !== 'Tab') bad('bad_doc', n.id, 'b.page 只用在标签页上'); else if (!pages || pages.indexOf(b.page) < 0) bad('no_page', n.id, '标签页要打开的页面「' + b.page + '」不存在', !pages || !pages.length) }
       }
       (Array.isArray(n.c) ? n.c : []).forEach(function (c) { w(c, inner) });
-    })(doc.root, null);
+    }
+    pagesOf(doc).forEach(function (pg) { if (isObj(pg.root)) w(pg.root, null) });
   }
 
   // live 段一条的形状问题（空串 = 没问题）；kit 认不认由 check 管。
@@ -296,15 +364,26 @@
     (ops || []).forEach(function (o) {
       var n, p, q;
       if (!isObj(o) || OPS.indexOf(o.op) < 0) return failed.push(o);
+      if (o.op === 'page.add') { var pg = o.page; if (!isObj(pg) || typeof pg.id !== 'string' || !ID_RE.test(pg.id) || pg.id === HOME || !isObj(pg.root) || pageOf(doc, pg.id)) return failed.push(o);
+        var clash = false; walk(pg.root, function (x) { if (isObj(x) && find(doc, x.id)) clash = true }); if (clash) return failed.push(o);
+        doc.pages = Array.isArray(doc.pages) ? doc.pages : []; var np = { id: pg.id, title: typeof pg.title === 'string' && pg.title ? pg.title : pg.id, root: clone(pg.root) };
+        doc.pages.splice(o.index == null ? doc.pages.length : Math.min(Math.max(0, +o.index || 0), doc.pages.length), 0, np); return }
+      if (o.op === 'page.remove') { if (o.id === HOME || !pageOf(doc, o.id)) return failed.push(o); doc.pages = doc.pages.filter(function (x) { return !isObj(x) || x.id !== o.id });
+        if (!doc.pages.length) delete doc.pages; return }
+      if (o.op === 'page.set') { var tp = pageOf(doc, o.id); if (!tp || o.key !== 'title' || (o.to != null && typeof o.to !== 'string')) return failed.push(o);
+        if (o.id === HOME) { if (o.to) doc.homeTitle = o.to; else delete doc.homeTitle } else doc.pages.forEach(function (x) { if (isObj(x) && x.id === o.id) x.title = o.to || x.id }); return }
+      if (o.op === 'root') { var rp = pageOf(doc, o.page || HOME); if (!rp || !isObj(o.node) || typeof o.node.id !== 'string') return failed.push(o);
+        var ids = {}; walk(rp.root, function (x) { ids[x.id] = 1 }); var dup = false; walk(o.node, function (x) { if (isObj(x) && !ids[x.id] && find(doc, x.id)) dup = true }); if (dup) return failed.push(o);
+        if (rp.id === HOME) doc.root = clone(o.node); else doc.pages.forEach(function (x) { if (isObj(x) && x.id === rp.id) x.root = clone(o.node) }); return }
       if (o.op === 'remove') { p = parentOf(doc, o.id); if (p) p.c = p.c.filter(function (c) { return c.id !== o.id }); else if (find(doc, o.id)) return failed.push(o); return }
       if (o.op === 'add') { p = isObj(o.to) && find(doc, o.to.parent); if (!p || !isCont(p.t) || !isObj(o.node) || o.node.id !== o.id || find(doc, o.id)) return failed.push(o);
-        if (o.node.t === 'Toolbar' && (p.t !== 'NavigationStack' || occupied(p, placeOf(o.node)))) return failed.push(o); p.c = p.c || []; p.c.splice(Math.min(Math.max(0, +o.to.index || 0), p.c.length), 0, clone(o.node)); return }
+        if (has(CONT, o.node.t) && CONT[o.node.t].max && (CONT[o.node.t]['in'].indexOf(p.t) < 0 || occupied(p, placeOf(o.node), null, o.node.t))) return failed.push(o); p.c = p.c || []; p.c.splice(Math.min(Math.max(0, +o.to.index || 0), p.c.length), 0, clone(o.node)); return }
       if (o.op === 'move') { n = find(doc, o.id); p = isObj(o.to) && find(doc, o.to.parent); q = parentOf(doc, o.id); if (!n || !p || !isCont(p.t) || !q || inside(n, p.id)) return failed.push(o);
-        if (n.t === 'Toolbar' && toolbarWhy(doc, p, n.id)) return failed.push(o); q.c = q.c.filter(function (c) { return c.id !== o.id }); p.c = p.c || []; p.c.splice(Math.min(Math.max(0, +o.to.index || 0), p.c.length), 0, n); return }
+        if (has(CONT, n.t) && CONT[n.t].max && maxWhy(doc, p, n.t, n.id)) return failed.push(o); q.c = q.c.filter(function (c) { return c.id !== o.id }); p.c = p.c || []; p.c.splice(Math.min(Math.max(0, +o.to.index || 0), p.c.length), 0, n); return }
       if (o.op === 'set') { n = find(doc, o.id); if (!n || typeof o.key !== 'string' || !o.key) return failed.push(o); if (o.key === 't') { if (typeof o.to !== 'string' || !o.to) return failed.push(o); n.t = o.to; return }   // 换一种组件（key 't'）
         if (o.in === 'b') { if (B_KEYS.indexOf(o.key) < 0) return failed.push(o); n.b = isObj(n.b) ? n.b : {}; if (o.to == null) delete n.b[o.key]; else n.b[o.key] = clone(o.to); if (!Object.keys(n.b).length) delete n.b; return }   // 接线（3.6）
         if (o.in != null && o.in !== 'p') return failed.push(o);
-        if (o.key === 'place' && n.t === 'Toolbar' && placeReason(doc, n.id, o.to)) return failed.push(o);
+        if (has(CONT, n.t) && CONT[n.t].max && o.key === CONT[n.t].max.by && placeReason(doc, n.id, o.to)) return failed.push(o);
         n.p = isObj(n.p) ? n.p : {}; if (o.to == null) delete n.p[o.key]; else n.p[o.key] = o.to; return }
       // replace：就地换组件，保留 id 和位置。{op:'replace', id, to:'<类型>', p?:{…}（给了就整份换掉属性）, from?}
       if (o.op === 'replace') { n = find(doc, o.id); if (!n || typeof o.to !== 'string' || !o.to || (o.p != null && !isObj(o.p))) return failed.push(o);
@@ -343,6 +422,10 @@
     else if (op === 'note') { need(str('node')); need(str('text')) }
     else if (op === 'live.add') need(!has(o, 'item') ? '缺字段 item' : !isObj(o.item) ? '字段 item 应为对象' : liveWhy(o.item));
     else if (op === 'live.remove') need(str('id'));
+    else if (op === 'page.add') need(!has(o, 'page') ? '缺字段 page' : !isObj(o.page) || typeof o.page.id !== 'string' || !isObj(o.page.root) ? '字段 page 应为 {"id":"页编号","title":"页名","root":{整页的树}}' : o.page.id === HOME ? 'home 是第一页的编号，新页换一个' : '');
+    else if (op === 'page.remove') { need(str('id')); need(o.id === HOME ? '第一页（home）不能删' : '') }
+    else if (op === 'page.set') { need(str('id')); need(o.key !== 'title' ? '字段 key 只能是 title（页名）' : '') }
+    else if (op === 'root') need(!has(o, 'node') ? '缺字段 node（整页的新骨架）' : !isObj(o.node) || typeof o.node.id !== 'string' || typeof o.node.t !== 'string' ? '字段 node 应为 {"id","t","c"}（整页最外层）' : '');
     if (bad) return bad;
     if (!doc) return '';
     var miss = function (id, f) { return '节点 ' + id + ' 不在文档里' + (f ? '（字段 ' + f + '）' : '') };
@@ -350,6 +433,9 @@
     else if (op === 'move') { if (!find(doc, o.id)) return miss(o.id, 'id'); if (!find(doc, o.to.parent)) return miss(o.to.parent, 'to.parent') }
     else if (op === 'add') { if (find(doc, o.id)) return '字段 id 已经有这个节点了，换一个新的'; if (!find(doc, o.to.parent)) return miss(o.to.parent, 'to.parent') }
     else if (op === 'note') { if (!find(doc, o.node)) return miss(o.node, 'node') }
+    else if (op === 'page.add') { if (pageOf(doc, o.page.id)) return '页编号 ' + o.page.id + ' 已经有了，换一个' }
+    else if (op === 'page.remove' || op === 'page.set') { if (!pageOf(doc, o.id)) return '没有编号为 ' + o.id + ' 的页' }
+    else if (op === 'root') { if (!pageOf(doc, o.page || HOME)) return '没有编号为 ' + o.page + ' 的页（字段 page）' }
     return '';
   }
 
@@ -366,7 +452,6 @@
   // ---- 给人看的词：改动清单、属性栏共用，程序词一律换成中文（T-156 返工三 b） ----
   var PN = { text: '文字', sub: '副文字', title: '标题', placeholder: '占位文字', value: '当前值', items: '各项', percent: '进度', count: '数量', on: '开关', icon: '图标', style: '样式', role: '作用', kind: '种类', accessory: '行尾', size: '大小', from: '谁说的', confirm: '确认钮', cancel: '取消钮', level: '级别', device: '设备', agent: 'agent 改', handles: '把手', slash: '斜杠命令', hidden: '显示状态', place: '位置' };
   var VALZ = { prominent: '突出', normal: '普通', primary: '主要', destructive: '危险', regular: '常规', small: '小', me: '我', other: '对方', error: '错误', warn: '警告', none: '无', check: '勾', chevron: '箭头', line: '单行', multiline: '多行', secret: '密码', iphone: 'iPhone', ipad: 'iPad', duo: 'Duo', mac: '电脑' };
-  var PLACE = { top: '页面顶部', bottom: '页面底部' };
   var ICON_N = { plus: '加号', search: '搜索', filter: '筛选', 'arrow-up-down': '排序', share: '分享', heart: '爱心', star: '星标', ellipsis: '更多（三点）', settings: '设置', bell: '铃铛', 'message-circle': '对话气泡', mic: '麦克风', image: '图片', film: '影片', folder: '文件夹', calendar: '日历', clock: '时钟', users: '多人', pencil: '铅笔', 'trash-2': '垃圾桶', pin: '图钉', tag: '标签', globe: '地球', map: '地图', 'refresh-cw': '刷新', x: '关闭', check: '勾', 'chevron-left': '向左箭头', 'chevron-right': '向右箭头', list: '列表', 'layout-grid': '网格', send: '发送', 'archive-restore': '放回', lock: '锁', camera: '相机', house: '主页', trash: '垃圾桶', info: '信息', download: '下载', upload: '上传', copy: '复制', eye: '眼睛', 'eye-off': '隐藏', bookmark: '书签', link: '链接', play: '播放', pause: '暂停', sun: '太阳', moon: '月亮', user: '单人', home: '主页', inbox: '收件箱', bdg: '徽章' };
   // 一个属性值给人看的样子（不带引号）；t 是这个节点的类型（同一个词在容器和组件上意思不同：plain＝容器的「占满一行」，组件的「普通」）
   function valName(key, v, t) {
@@ -375,7 +460,7 @@
     var s = String(v);
     if (key === 'icon') return has(ICON_N, s) ? ICON_N[s] : s;
     if (s === 'plain') return t && has(CONT, t) ? '占满一行' : '普通';
-    if (key === 'place' && has(PLACE, s)) return PLACE[s];
+    if (has(LBL, key + ':' + s)) return LBL[key + ':' + s];
     if (has(VALZ, s)) return VALZ[s];
     return has(LBL, s) ? LBL[s] : s;
   }
@@ -408,8 +493,9 @@
       it.text = '改：' + nm + ' 的显示状态：' + it.from + ' → ' + it.to; return it
     }
     if (o.op === 'set' && o.in === 'b') return other(wireText(nm, o.key, o.to, kit));
-    if (o.op === 'set' && o.key === 'place' && known && known.t === 'Toolbar') {   // 工具栏换了位置＝挪动，不是别的
-      it = { kind: '挪动', name: nm, from: valName('place', o.from == null ? 'top' : o.from), to: valName('place', o.to == null ? 'top' : o.to) };
+    if (o.op === 'set' && known && has(CONT, known.t) && CONT[known.t].max && o.key === CONT[known.t].max.by) {   // 带个数限制的档位（工具栏的顶部／底部）换了＝挪动，不是别的
+      var mdef = CONT[known.t].defs[o.key];
+      it = { kind: '挪动', name: nm, from: valName(o.key, o.from == null ? mdef : o.from), to: valName(o.key, o.to == null ? mdef : o.to) };
       it.text = '挪动：' + nm + '，从 ' + it.from + ' → ' + it.to; return it
     }
     if (o.op === 'set') {
@@ -417,6 +503,11 @@
       it = { kind: '改', name: nm, what: what, from: val(o.key, isObj(o.from) ? '（接数据）' : o.from, tt), to: val(o.key, isObj(o.to) ? '（接数据）' : o.to, tt) };
       it.text = '改：' + nm + ' 的' + what + '：' + it.from + ' → ' + it.to; return it
     }
+    var pgName = function (id) { var pg = (b && pageOf(b, id)) || (a && pageOf(a, id)); return '「' + (pg ? pg.title : id) + '」' };
+    if (o.op === 'page.add' && isObj(o.page)) return { kind: '新增', name: '一页「' + (o.page.title || o.page.id) + '」', from: '', to: '', text: '新增一页：「' + (o.page.title || o.page.id) + '」（' + tname(o.page.root && o.page.root.t, kit) + '）' };
+    if (o.op === 'page.remove') { var gp = a && pageOf(a, o.id); return { kind: '删除', name: '一页「' + (gp ? gp.title : o.id) + '」', from: '', to: '', text: '删除一页：「' + (gp ? gp.title : o.id) + '」' } }
+    if (o.op === 'page.set') return { kind: '改', name: pgName(o.id), what: '页名', from: val('title', o.from), to: val('title', o.to), text: '改：页' + pgName(o.id) + ' 的页名：' + val('title', o.from) + ' → ' + val('title', o.to) };
+    if (o.op === 'root') { var op0 = a && pageOf(a, o.page || HOME); return other('换页面骨架：' + pgName(o.page || HOME) + '，' + (op0 && op0.root ? '原来是' + tname(op0.root.t, kit) + '，' : '') + '换成' + tname(o.node && o.node.t, kit)) }
     if (o.op === 'note') { var n = (b && find(b, o.node)) || (a && find(a, o.node)); return other('批注：' + (n ? nname(n, kit) : o.node) + '：「' + o.text + '」') }
     return other(String(o.op));
   }
@@ -478,6 +569,6 @@
     return out.join('\n') + '\n';
   }
 
-  return { CONT: CONT, PLACEHOLDER: PLACEHOLDER, ROOT_TYPES: ROOT_TYPES, OPS: OPS, LIVE_OPS: LIVE_OPS, liveWhy: liveWhy, LBL: LBL, isCont: isCont, isKit: isKit,
-    index: index, find: find, parentOf: parentOf, inside: inside, accepts: accepts, why: why, freePlace: freePlace, placeOf: placeOf, placeReason: placeReason, opWhy: opWhy, toSwift: toSwift, check: check, apply: apply, tname: tname, nname: nname, pathName: pathName, opText: opText, opItem: opItem, valName: valName, PN: PN, ICON_N: ICON_N, VALZ: VALZ, clone: clone };
+  return { CONT: CONT, PLACEHOLDER: PLACEHOLDER, ROOT_TYPES: ROOT_TYPES, OPS: OPS, HOME: HOME, pagesOf: pagesOf, pageOf: pageOf, pageRoot: pageRoot, pageIdOf: pageIdOf, isPageRoot: isPageRoot, walkAll: walkAll, LIVE_OPS: LIVE_OPS, liveWhy: liveWhy, LBL: LBL, isCont: isCont, isKit: isKit,
+    setCatalog: setCatalog, freeValue: freeValue, maxWhy: maxWhy, index: index, find: find, parentOf: parentOf, inside: inside, accepts: accepts, why: why, freePlace: freePlace, placeOf: placeOf, placeReason: placeReason, opWhy: opWhy, toSwift: toSwift, check: check, apply: apply, tname: tname, nname: nname, pathName: pathName, opText: opText, opItem: opItem, valName: valName, PN: PN, ICON_N: ICON_N, VALZ: VALZ, clone: clone };
 });

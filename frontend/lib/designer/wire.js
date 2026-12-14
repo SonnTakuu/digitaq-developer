@@ -138,7 +138,7 @@ DZ.io.commit = function (x) {
   var id = DZ.adv, d = x.doc;
   /* before：上次提交的那一版（服务端第一次出方案时用它当「改前」，之后服务端自己记着） */
   var b = x.before && x.before.root ? { root: x.before.root, notes: x.before.notes || [] } : undefined;
-  cfReq('POST', url(id, '/commit'), { baseRev: x.baseRev, ops: x.ops, failed: [], root: d.root, notes: d.notes || [], live: d.live || [], before: b }).then(function (r) {
+  cfReq('POST', url(id, '/commit'), { baseRev: x.baseRev, ops: x.ops, failed: [], root: d.root, pages: d.pages || null, homeTitle: d.homeTitle || null, notes: d.notes || [], live: d.live || [], before: b }).then(function (r) {
     var doc = r.j && r.j.doc; if (DZ.adv === id && doc) DZ.onCommitted(doc, r.j.plan);
   }, function (e) {
     if (DZ.adv !== id) return;
@@ -172,20 +172,28 @@ function useKit(L) {
   /* 素材面板：目录里 tier=part 的全部条目，按目录顺序；目录新登一个零件，这里就多一行。
      节点类型：容器取用法片段里的 t（SwiftUI 名），占位块取片段里的 data-t，其余 Kit 组件就是编号本身。
      设计器没有专门画法的 Kit 组件，画面上用素材库同一份活样例（KITS），没有样例就画成「图标＋名字」的块 */
-  var PALN = { 'layout.hstack': '横排', 'layout.vstack': '竖排', 'layout.navigation-split-view': '左右分栏' };   /* 给不懂技术的人看：不用「水平／垂直排列」「侧栏分栏」 */
-  DZ.PAL = L.filter(function (e) { return e && e.tier === 'part' }).map(function (e) {
+  /* 容器：目录条目有「设计器」栏（designer）就是积木，节点类型、给人看的名字（不懂技术的人看，不用「水平／垂直排列」）都取它；目录登一个带 designer 的容器，这里就多一块积木 */
+  /* 12-10（产品负责人：搭积木）：组装件里素材库有画法、有接口的（卡片、工单列、列表行、聊天气泡、输入条、选项条、大标题、边栏、工单详情、看板筛选行、PM 聊天窗口……）也进面板，单列一组；
+     不能当节点的（目录 notNode：由容器或外壳画）和设计器自己的件（选中描边、检查圈、设备外框、结构树、检查器、对照栅格）不列 */
+  var TOOL = { 'ui.selection-frame': 1, 'ui.check-ring': 1, 'ui.device-frame': 1, 'ui.structure-tree': 1, 'ui.inspector-rail': 1, 'ui.tier-compare-grid': 1 };
+  DZ.PAL = L.filter(function (e) { return e && !e.notNode && !TOOL[e.id] && (e.tier === 'part' || (e.kind === 'ui' && e.tier === 'assembly' && DZ.LEAF[e.id])) }).map(function (e) {
     var t = e.id, m, nm = e.name || {};
-    if (e.kind === 'layout') { try { t = JSON.parse(String(e.usage).split('  网页：')[0]).t } catch (_) { return null } }   /* 素材库 kit-v0.200 起，布局条目的用法在 JSON 片段后面接「  网页：<标记示例>」，只取前面的 JSON */
+    if (e.kind === 'layout') { if (!e.designer || !e.designer.node) return null; t = e.designer.node }
     else if ((m = /data-t="(\w+)"/.exec(e.usage || ''))) t = m[1];
     if (e.kind === 'ui' && t === e.id && !DZ.LEAF[t]) DZ.LEAF[t] = generic(e);
-    return { id: e.id, t: t, kind: e.kind, n: PALN[e.id] || nm.zh || e.id, en: '', icon: e.icon, q: [e.id, t, nm.zh, nm.en, nm.ja].concat(e.aliases || []).join(' ').toLowerCase() };
+    return { id: e.id, t: t, kind: e.kind, asm: e.tier === 'assembly', n: (e.designer && e.designer.name) || nm.zh || e.id, en: '', icon: e.icon || ASMI[e.id] || 'layout-grid', q: [e.id, t, nm.zh, nm.en, nm.ja, e.purpose].concat(e.aliases || []).join(' ').toLowerCase() };
   }).filter(function (x) { return x && (DZ.CONT[x.t] || DZ.LEAF[x.t] || x.t === 'Placeholder') });
   if (DZ.base) DZ.render();
 }
+/* 组装件在目录里没有 icon（只给零件填），面板里按用途配一个 Kit 图标 */
+var ASMI = { 'ui.card': 'square', 'ui.ticket-list': 'square-kanban', 'ui.list-row': 'list', 'ui.chat-bubble': 'message-circle', 'ui.input-bar': 'send', 'ui.scope-chips': 'list-filter', 'ui.title-large': 'type',
+  'ui.sidebar': 'panel-left', 'ui.ticket-detail': 'file-text', 'ui.board-filter-row': 'sliders-horizontal', 'ui.chat-view': 'messages-square', 'ui.board-status': 'activity', 'ui.empty-state': 'inbox', 'ui.banner': 'info',
+  'ui.menu': 'menu', 'ui.alert': 'circle-alert', 'ui.picker': 'chevrons-up-down', 'ui.photo-grid': 'layout-grid', 'ui.dynamic-button': 'circle-plus', 'ui.attachment-tray': 'paperclip', 'ui.avatar-stack': 'users', 'ui.before-after': 'columns-2', 'ui.day-timeline': 'calendar-clock', 'ui.plan-tray': 'calendar-plus' };
 function generic(e) {
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c] }) }, n = (e.name && e.name.zh) || e.id;
   var s0 = window.KITS && KITS[e.id], sample = s0 && s0.txt ? t(s0.txt) : '';   // 素材库样例文字：拖进来就带着，不是空
-  return { n: n, d: sample ? { text: sample } : {}, f: sample ? ['text'] : [], h: function (p) {
+  /* 没有接口的通用件：可改的只有样例文字（api 只写这一项，属性栏、存盘都按它走；12-10 修「一选中就报错、之后不再自动存」） */
+  return { n: n, d: sample ? { text: sample } : {}, f: sample ? ['text'] : [], api: { props: sample ? { text: { type: 'text' } } : {}, events: [] }, h: function (p) {
     var s = window.KITS && KITS[e.id];
     if (s && s.h) { try { return '<div class="kit-part dz-kit">' + s.h({ txt: (p && p.text) || (s.txt ? t(s.txt) : n), dis: false }) + '</div>' } catch (_) {} }
     return '<span class="glass cap dz-kitchip">' + (DZ.KIC[e.icon] || '') + esc(n) + '</span>';

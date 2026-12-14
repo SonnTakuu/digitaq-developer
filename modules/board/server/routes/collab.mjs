@@ -1,7 +1,7 @@
 import { appUrl } from '../../../../server/app-url.mjs';
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { apiError, AppError } from '../../../../server/errors.mjs';
 import { requireLogin, requireAdmin, requireSession } from '../../../../server/auth.mjs';
 import { MAX_VOICE_BYTES, sniffVoice } from '../../../../server/chat/voice.mjs';
@@ -97,11 +97,24 @@ export function collabRoutes(deps) {
   r.use('*', ownerAccess(access));
   r.get('/brand/:ticket', c => c.json({ doc: collab.brand.get(c.req.param('ticket')) }));
   r.patch('/brand/:ticket', async c => c.json(collab.brand.patch(c.req.param('ticket'), await json(c), { by: 'owner' })));
+  // A caller may retry with its last successful tag after a source failure.
+  // Rotate on transitions, without retaining a map or changing board.version.
+  let ownerStatus, ownerEpoch;
   const etag = (c, fn) => {
     const value = fn();
-    const tag = `"${store.version()}"`;
+    // The clerk can reassign a version without a board mutation.
+    const owners = value.releaseOwners;
+    const state = value.releaseOwnersStatus;
+    if (state && state !== ownerStatus) {
+      ownerStatus = state;
+      ownerEpoch = randomUUID();
+    }
+    const identity = state ? [ownerEpoch, state, value.releaseOwnersReason, owners] : owners;
+    const extra = state || (owners && Object.keys(owners).length)
+      ? `-${createHash('sha256').update(JSON.stringify(identity)).digest('hex')}` : '';
+    const tag = `"${state || owners ? value.version : store.version()}${extra}"`;
     c.header('etag', tag);
-    if (c.req.header('if-none-match') === tag) return c.body(null, 304);
+    if (state !== 'unavailable' && c.req.header('if-none-match') === tag) return c.body(null, 304);
     return c.json(value);
   };
   r.get('/', c => c.json(collab.bootstrap()));
@@ -132,15 +145,16 @@ export function collabRoutes(deps) {
   r.get('/board-notice', c => c.json(readBoardNotice(deps.config.collab, store.db)));
   r.get('/todo-list', c => c.json(readTodoList(deps.config.collab, store.db)));   // T-395: the Owner's open items + development order 1-10, read only; times come from the scheduler's file
   // ?since=<version>: only what changed after that version (T-097); without it, or when it cannot be told, the whole board.
-  r.get('/board', c => etag(c, () => {
+  r.get('/board', async c => {
+    if (deps.config.collab.directOwners) c.header('cache-control', 'no-store');
     const q = c.req.query();
-    const b = q.since != null && /^\d{1,15}$/.test(q.since) ? service.boardSince(q, Number(q.since)) : service.board(q);
-    return { ...b, pulse: collab.pulse.view() };   // board pulse v2: rides along with every board read (null until the Mac has pushed one)
-  }));
+    const b = q.since != null && /^\d{1,15}$/.test(q.since) ? await service.boardSince(q, Number(q.since)) : await service.board(q);
+    return etag(c, () => ({ ...b, pulse: collab.pulse.view() }));
+  });
   // T-081: what the Rokid glasses show, and nothing else. Over the phone's Bluetooth relay the whole board (~530 KB, not
   // gzipped for the glasses' client) timed out; this is a few KB: pending cards, the tickets they belong to, the newest progress line.
   r.get('/glasses-board', c => etag(c, () => {
-    const b = service.board({ project: 'all' });
+    const b = service.boardContent({ project: 'all' });
     const cards = (b.cards ?? []).filter(x => x.state === 'pending')
       .map(({ id, ticket, state, rev, notify, issuedAt, todo, reply }) => ({ id, ticket, state, rev, notify, issuedAt, todo, reply }));
     const want = new Set(cards.map(x => x.ticket));
@@ -395,7 +409,7 @@ export function collabRoutes(deps) {
   });
   r.get('/watch/projects/:id', c => {
     c.header('cache-control', 'no-store');
-    const id = c.req.param('id'), p = service.project(id), b = service.board({ project: id });
+    const id = c.req.param('id'), p = service.project(id), b = service.boardContent({ project: id });
     return c.json({ id, name: p.name, note: p.note, tickets: b.tickets.filter(x => x.project === id).map(({id,title}) => ({id,title})),
       ideas: [...b.ideas, ...(b.droppedIdeas ?? [])].filter(x => x.project === id).map(({id,title}) => ({id,title})),
       messages: b.messages.filter(x => x.project === id) });
@@ -415,14 +429,14 @@ export function collabRoutes(deps) {
   });
   r.get('/watch', c => {
     c.header('cache-control', 'no-store');
-    const view = watchView({ state: collab.live.state(), board: service.board(), conv: collab.home() });
+    const view = watchView({ state: collab.live.state(), board: service.boardContent(), conv: collab.home() });
     for (const card of view.cards) card.sources = collab.watchSources(card);
     return c.json(view);
   });
   // T-491: the watch-face complications (pending, quota, next release, closed per hour, machines) in one small view.
   r.get('/glance', c => {
     c.header('cache-control', 'no-store');
-    const b = service.board({ project: 'all' });
+    const b = service.boardContent({ project: 'all' });
     return c.json(glanceView({ state: collab.live.state(), pulse: collab.pulse.view(), tickets: b.tickets, projects: service.projects(), now: store.now() }));
   });
   return r;

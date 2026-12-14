@@ -15,7 +15,11 @@ export function createTransfer({ store, service, writer: w, hub, ownerId }) {
     });
     // The reply source and pickup label are derived on read, not restored from backups.
     const plain = v => { if (v.answer) delete v.answer.from; delete v.claim; return v; };
-    const cards = db.prepare('SELECT * FROM nweb_collab_card ORDER BY num LIMIT 10001').all().map(r => ({ ...plain(service.cardView(r)), after: JSON.parse(r.body).after ?? null }));
+    const cards = db.prepare('SELECT * FROM nweb_collab_card ORDER BY num LIMIT 10001').all().map(r => {
+      const { waitsForOwner, noReply, ...card } = plain(service.cardView(r)); // derived display fields, not backup data
+      // The stored hold travels intact, including the original action and selections.
+      return { ...card, after: JSON.parse(r.body).after ?? null };
+    });
     const messages = db.prepare('SELECT * FROM nweb_collab_message WHERE retracted_ms IS NULL ORDER BY num LIMIT 10001').all().map(service.messageView);
     for (const [key, values] of Object.entries({ projects, ideas, tickets, cards, messages })) if (values.length > 10000) throw new AppError(413, 'too_large', `${key} 超过单次导出上限`);
     return { projects, ideas, tickets, cards, messages };
@@ -159,8 +163,9 @@ export function createTransfer({ store, service, writer: w, hub, ownerId }) {
               // Backups made before pushedAt existed keep the silent-import default (handled now).
               ...('pushedAt' in b ? { push_handled_ms: b.pushedAt == null ? null : date(b.pushedAt, 'pushedAt') } : {}) });
             if (b.state === 'held') {
-              object(b.hold, 'hold');
-              store.setState(`hold:${id}`, b.hold);
+              const hold = object(b.hold, 'hold');
+              if (Object.hasOwn(hold, 'decision')) oneOf(hold.decision, ['pass', 'fix'], 'hold.decision');
+              store.setState(`hold:${id}`, hold);
               w.update('card', id, { state: 'held' });
             }
             if (b.answer) {

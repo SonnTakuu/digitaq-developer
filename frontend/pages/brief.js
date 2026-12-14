@@ -41,7 +41,9 @@ function dgSeen(id){if(DG.sent[id])return;DG.sent[id]=1;cfReq("POST","/api/diges
 function dgShown(){var el=$("dgc");return!!(el&&!el.hidden&&(!el.checkVisibility||el.checkVisibility())&&dgOpen()&&DG.d&&!DG.view&&!DG.nav&&!document.hidden&&!CB.det&&!CB.chat)}
 var DGIO;/* 简报卡底部渐隐：末尾哨兵 .dgend 还看不见＝下面还有（IntersectionObserver，不量坐标） */
 function dgFade(b){if(DGIO)DGIO.disconnect();var e=b.querySelector(".dgend");if(!e||!window.IntersectionObserver){b.classList.remove("more");return}DGIO=new IntersectionObserver(function(es){b.classList.toggle("more",!es[es.length-1].isIntersecting)},{root:b});DGIO.observe(e)}
-function dgAfter(){var b=$("dgb");if(b){b.scrollTop=DG.sy;dgFade(b)}
+/* An ellipsis stays painted at the original line end during a pan in some engines. */
+function dgTitleScroll(e){var x=e.target;if(x.matches(".dgi>span.dgx"))x.classList.toggle("dgx-panned",x.scrollLeft!==0)}
+function dgAfter(){var b=$("dgb");if(b){b.addEventListener("scroll",dgTitleScroll,true);b.scrollTop=DG.sy;dgFade(b)}
  if(!dgShown()||DG.sent[DG.d.id]){clearTimeout(DG.tm);DG.tmId="";return}
  if(DG.tmId===DG.d.id)return;clearTimeout(DG.tm);var id=DG.tmId=DG.d.id;DG.tm=setTimeout(function(){DG.tmId="";if(DG.d&&DG.d.id===id&&dgShown())dgSeen(id)},3000)}
 function dgLoad(){if(!cfOn())return;var r=DG.rng,n=++DG.req;

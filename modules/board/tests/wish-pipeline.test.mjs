@@ -127,3 +127,46 @@ test('「不满意」on the release card sends the wish back to 定案 with its 
   assert.deepEqual(hold.hold.wishBack.map(x => x.ticket).sort(), [a.id, b.id, team.id].sort());
   assert.equal((await pm('GET', '/wishes?state=all')).wishes.length, before);
 });
+
+test('T-511: explicit 要改 with text holds a released card and still sends its wishes back', async t => {
+  const { f, pm, issue, a, b, team, log } = await releaseFixture();
+  t.after(() => f.close());
+  const card = await issue(a.id, log);
+  const text = '圆框还是偏，请调整。';
+  const result = await f.owner.req('POST', `/api/collab/cards/${card.id}/reply`, { json: {
+    clientId: f.op(), rev: card.rev, ok: false, text,
+  } });
+  assert.equal(result.status, 200, JSON.stringify(result.body));
+  const detail = (await f.owner.req('GET', `/api/collab/tickets/${a.id}`)).body;
+  const saved = detail.cards.find(c => c.id === card.id);
+  assert.equal(detail.ticket.waitingOn.who, 'pm');
+  assert.deepEqual([saved.state, saved.answer, saved.hold.decision, saved.hold.label, saved.hold.text], ['held', null, 'fix', 'fix', text]);
+  const { items } = await pm('GET', '/inbox?take=1');
+  const receipt = items.find(x => x.kind === 'card_hold').hold;
+  assert.deepEqual([receipt.decision, receipt.label, receipt.text], ['fix', 'fix', text]);
+  assert.deepEqual(receipt.wishBack.map(x => x.ticket).sort(), [a.id, b.id, team.id].sort());
+  for (const id of [a.id, b.id, team.id]) {
+    const w = (await pm('GET', `/wishes/${id}`)).wish;
+    assert.equal(w.station.key, 'decide');
+    assert.equal(w.back.card, card.id);
+  }
+});
+
+test('T-511: explicit 通过 with text leaves the release card with the liaison without wishBack', async t => {
+  const { f, pm, issue, a, log } = await releaseFixture();
+  t.after(() => f.close());
+  const card = await issue(a.id, log);
+  const before = (await pm('GET', `/wishes/${a.id}`)).wish;
+  const text = '可以，补一句使用说明。';
+  const result = await f.owner.req('POST', `/api/collab/cards/${card.id}/reply`, { json: {
+    clientId: f.op(), rev: card.rev, ok: true, text,
+  } });
+  assert.equal(result.status, 200, JSON.stringify(result.body));
+  const detail = (await f.owner.req('GET', `/api/collab/tickets/${a.id}`)).body;
+  const saved = detail.cards.find(c => c.id === card.id);
+  assert.deepEqual([saved.state, saved.answer, saved.hold.decision, detail.ticket.waitingOn.who], ['held', null, 'pass', 'pm']);
+  const { items } = await pm('GET', '/inbox?take=1');
+  const receipt = items.find(x => x.kind === 'card_hold').hold;
+  assert.deepEqual([receipt.decision, receipt.text, receipt.wishBack], ['pass', text, undefined]);
+  assert.equal((await pm('GET', `/wishes/${a.id}`)).wish.station.key, before.station.key);
+});

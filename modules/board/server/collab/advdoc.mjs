@@ -33,7 +33,11 @@ export function createAdvDoc({ store, chat, hub, advisor, ownerId, config, check
     try { st = statSync(path); } catch { return new Map(); }
     if (cache?.path === path && cache.mtime === st.mtimeMs) return cache.map;
     let map = new Map();
-    try { map = kitMap(JSON.parse(readFileSync(path, 'utf8')).entries); } catch { /* unreadable catalog = no Kit ids */ }
+    try {
+      const entries = JSON.parse(readFileSync(path, 'utf8')).entries;
+      map = kitMap(entries);
+      if (entries.some(e => e.designer)) AdvDoc.setCatalog(entries);   // 容器表（名字、档位、能放哪）跟着目录走，目录换了版本这里不用改（T-474 第 6 路）
+    } catch { /* unreadable catalog = no Kit ids */ }
     cache = { path, mtime: st.mtimeMs, map };
     return map;
   }
@@ -71,14 +75,18 @@ export function createAdvDoc({ store, chat, hub, advisor, ownerId, config, check
     }
     return { doc: next, failed, problems, reasons };
   }
+  // 12-10 多页：第一页以外的各页（pages）和第一页的页名（homeTitle），没有就不写这两个字段（老文档原样）
+  const pagesPart = d => ({ ...(Array.isArray(d?.pages) && d.pages.length ? { pages: d.pages } : {}), ...(typeof d?.homeTitle === 'string' && d.homeTitle ? { homeTitle: d.homeTitle } : {}) });
+  // 整棵写（doc put、提交）：body 带了 pages／homeTitle 就用它的，没带就留着原来的（和 live 一样），免得只换第一页时把别的页弄丢
+  const wholeOf = (body, cur) => ({ root: body.root, pages: body.pages !== undefined ? body.pages : cur?.pages, homeTitle: body.homeTitle !== undefined ? body.homeTitle : cur?.homeTitle, notes: body.notes ?? [], live: body.live ?? cur?.live ?? [] });
   // who = { by: 'owner' | 'agent', agent?: 写入的 agent 名 }
   function save(a, cur, next, who, title, committed = false) {
     const by = who.by;
     const doc = { v: 1, ticket: a.ticket ?? null, title: title ?? cur?.title ?? a.title ?? null, rev: (cur?.rev ?? 0) + 1, by, ...(by === 'agent' && who.agent ? { agent: who.agent } : {}),
-      root: next.root, notes: next.notes ?? [], live: next.live ?? cur?.live ?? [] };
+      root: next.root, ...pagesPart(next), notes: next.notes ?? [], live: next.live ?? cur?.live ?? [] };
     // 上次提交的版本号：提交时记下这一版；第一版（还没提交过）就以它为起点
     const subRev = committed || !cur ? doc.rev : cur.subRev ?? (store.getState(skey(a.id)) ? undefined : doc.rev);
-    if (subRev != null) { doc.subRev = subRev; if (subRev === doc.rev) store.setState(skey(a.id), { rev: doc.rev, root: doc.root, notes: doc.notes, live: doc.live }); }
+    if (subRev != null) { doc.subRev = subRev; if (subRev === doc.rev) store.setState(skey(a.id), { rev: doc.rev, root: doc.root, ...pagesPart(doc), notes: doc.notes, live: doc.live }); }
     // T-156 第二期：要／不要的定案记录跟着文档走（写树、写 ops、提交都不丢）；只有 decide() 往里加
     const decisions = next.decisions ?? cur?.decisions;
     if (Array.isArray(decisions) && decisions.length) doc.decisions = decisions;
@@ -193,7 +201,7 @@ export function createAdvDoc({ store, chat, hub, advisor, ownerId, config, check
     const k = ctx();
     let next;
     if (body.ops != null) {
-      if (body.root != null || body.notes != null || body.live != null) throw badField('ops', '给 ops 时不带 root、notes、live');
+      if (body.root != null || body.notes != null || body.live != null || body.pages != null) throw badField('ops', '给 ops 时不带 root、pages、notes、live');
       if (!cur) throw new AppError(404, 'no_doc', '这条对话还没有原型文档，先用整棵树写一版');
       const ops = opsOf(body.ops);
       // 字段缺了、写错了先说清（第 N 条改动缺字段 X）；不再等套不上才报成「节点不在」，更不能把缺了 to 的 set 悄悄当成删属性
@@ -208,7 +216,7 @@ export function createAdvDoc({ store, chat, hub, advisor, ownerId, config, check
       }
       next = r.doc;
     } else {
-      next = { root: body.root, notes: body.notes ?? [], live: body.live ?? cur?.live ?? [] };
+      next = wholeOf(body, cur);
       const problems = errorsOf(next, k, cur);
       if (problems.length) throw unfit(problems);
     }
@@ -236,7 +244,7 @@ export function createAdvDoc({ store, chat, hub, advisor, ownerId, config, check
     const k = ctx();
     let next, failed;
     if (base === cur.rev) {
-      next = { root: body.root, notes: body.notes ?? [], live: body.live ?? cur.live ?? [] };
+      next = wholeOf(body, cur);
       const problems = errorsOf(next, k, cur);
       if (problems.length) throw unfit(problems);
       failed = carried;

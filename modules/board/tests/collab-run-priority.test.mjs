@@ -12,7 +12,11 @@ test('ticket priority: sent back > 加急 > plan or prototype passed and not bui
       core.writer.card(null, { ticket, kind, todo: '确认', ifNot: '暂停', try: { none: '无需试' }, reply: { mode } }, true);
       return core.service.list('cards', { ticket }, true).cards.find(c => c.state === 'pending' && c.kind === kind);
     };
-    const answer = (c, ok, n) => { core.tick(10); return core.service.replyCard(c.id, { clientId: `reply-t271-${n}`, rev: c.rev, ok, ...(ok ? {} : { text: '要改' }) }); };
+    const answer = (c, ok, n) => {
+      core.tick(10);
+      const first = core.service.replyCard(c.id, { clientId: `reply-t271-${n}`, rev: c.rev, ok, ...(ok ? {} : { text: '要改' }) });
+      return ok ? first : core.service.settleCard(c.id, { opId: `settle-t271-${n}`, ok: false });
+    };
     const prio = id => core.service.ticketView(id).priority;
 
     const a = make('甲');

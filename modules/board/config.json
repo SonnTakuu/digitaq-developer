@@ -84,6 +84,12 @@
     "en": "Estimated-completion file written by the scheduler every 10 minutes (read-only in the container, never edited here); mount its directory read-only and set the mounted path. The release page to-do list and the home 'Development progress' card read it per ticket; unset, missing or older than 30 minutes shows 'estimate unavailable', no error."
   },
   {
+    "name": "NWEB_CLERK_ROOT",
+    "default": "",
+    "zh": "事务员资料的只读根目录。保留 tools/clerk/工单归属表.json 与 handover/版本单/ 的相对路径，用于卡头显示版本负责人；未设置或无对应负责人时显示对接人。",
+    "en": "Read-only clerk data root containing tools/clerk/工单归属表.json and handover/版本单/. Used for the version lead in card headers; unset or unassigned falls back to the liaison."
+  },
+  {
     "name": "NWEB_OPS_URL",
     "default": "",
     "zh": "运行管理的命令接口（本机 ops-ctl serve，菜单栏小工具用的同一个）；原生运行（CS）时填 http://127.0.0.1:18790；在容器里则填 http://host.docker.internal:18790。设置后 App「设置 › 运行管理」才有数据，只给 Owner 看；不设置则这页显示「未接入」。",

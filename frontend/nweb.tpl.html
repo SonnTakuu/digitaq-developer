@@ -5334,7 +5334,7 @@ var CBD=(function(){var S={},TQ=[],N=33,
  function cd(s,id){return s.cards.filter(function(x){return x.id===id})[0]||null}
  function pend(s,tid){return s.cards.filter(function(c){return!c.ans&&!c.held&&(!tid||c.ticket===tid)})}
  /* pj: count one project only (undefined / "all" = every project) */
- function count(s,pj){var one=pj&&pj!=="all",T=s.tickets.filter(function(t){return!one||t.p===pj}),I={};T.forEach(function(t){I[t.id]=1});var c={wait:0,run:0,queue:0,done:0,look:0,unread:0,unreadRun:0,cards:pend(s).filter(function(x){return I[x.ticket]}).length},R={};T.forEach(function(t){if(t.g==="run"||t.g==="queue")R[t.id]=1});T.forEach(function(t){c[t.g==="queue"?"run":t.g]++;if(t.g!=="done"&&t.ch&&(t.ch.proto===1||t.ch.canary===1||t.ch.dev===1||t.ch.prod===1))c.look++});s.msgs.forEach(function(m){if(m.unread){c.unread++;if(!m.ticket||R[m.ticket])c.unreadRun++}});return c}
+ function count(s,pj){var one=pj&&pj!=="all",T=s.tickets.filter(function(t){return!one||t.p===pj}),I={};T.forEach(function(t){I[t.id]=1});var c={wait:0,run:0,queue:0,done:0,look:0,unread:0,unreadRun:0,cards:pend(s).filter(function(x){return I[x.ticket]&&cbOwnerWait(x)}).length},R={};T.forEach(function(t){if(t.g==="run"||t.g==="queue")R[t.id]=1});T.forEach(function(t){c[t.g==="queue"?"run":t.g]++;if(t.g!=="done"&&t.ch&&(t.ch.proto===1||t.ch.canary===1||t.ch.dev===1||t.ch.prod===1))c.look++});s.msgs.forEach(function(m){if(m.unread){c.unread++;if(!m.ticket||R[m.ticket])c.unreadRun++}});return c}
  function bump(cid){var s=S[cid];if(!s)return;s.v++;try{cbChanged(cid)}catch(_){}}
  function later(fn){if(SIM>0)setTimeout(fn,SIM);else TQ.push(fn)}
  function flush(){var L=TQ;TQ=[];L.forEach(function(f){f()});return L.length}
@@ -6644,7 +6644,7 @@ fgReg({id:"top",more:$("topmore"),watch:function(){return[document.querySelector
    - c：容器自己有底色（面板、菜单）且是普通块级的竖向滚动 → 用粘性定位的 ::before / ::after 画一段从透明到容器底色（--sfbg）的渐变。
    遮罩不接点击（pointer-events:none），在圆角容器里随容器裁切。页面主内容区（main、设置页、聊天列表整页）已有顶部 / 底部的模糊边，不在这里重复加。
    触发：容器滚动（document 上捕获 scroll）、窗口 resize、DOM 变化（节流 250ms；网格窗口化引起的变化直接忽略，不在滚动时增加开销）。 */
-var SFSEL="#tree,.side nav,.vmenu,#chm:not([data-k=rules]),.rlmenu-scroll,.sheet,#wdet,.lplist,.qbox .qlist,.srm,.pg,.pmbar .pmbm,.pmed .tableWrapper,.md .mdtbl,.md pre,.mdmath.mdmb,.mdmmd .mdmmdv,.pmed .pmcode .mdpre,.pmed .pmprev,.cht,.hmw,.hrow,.ibp .ibl,.imsc,.pipq,#dqdiag,.imfxlist";
+var SFSEL="#tree,.side nav,.vmenu,#chm:not([data-k=rules]),.rlmenu-scroll,.sheet,#wdet,.lplist,.qbox .qlist,.srm,.pg,.pmbar .pmbm,.pmed .tableWrapper,.md .mdtbl,.md pre,.mdmath.mdmb,.mdmmd .mdmmdv,.pmed .pmcode .mdpre,.pmed .pmprev,.cht,.hmw,.hrow,.ibp .ibl,.imsc,.pipq,#dqdiag,.imfxlist,.dq-bfr";
 function sfMode(e){var c=getComputedStyle(e),bg=(c.backgroundColor||"").match(/[\d.]+/g),a=bg?(bg.length>3?+bg[3]:1):0;
  var vOnly=c.overflowX!=="auto"&&c.overflowX!=="scroll"||e.scrollWidth<=e.clientWidth+1,blk=c.display==="block"||c.display==="flow-root";
  var pse=getComputedStyle(e,"::before").content==="none"&&getComputedStyle(e,"::after").content==="none";
@@ -18813,7 +18813,7 @@ document.addEventListener("input",function(e){if(e.target.id==="imta")slBind(e.t
 var SC={};
 function scDot(p){return p.color||"var(--ink2)"}
 function scOn(){var H=document.documentElement.classList,c=$("chat");return!!c&&typeof DQScopeChips==="function"&&cbProj()&&!(H.contains("dqcb")&&H.contains("prodnl"))&&
- !(H.contains("natchrome")&&/(^|\s)(project|page)(\s|$)/.test(document.documentElement.dataset.nc||""))&&!c.classList.contains("cbchat")&&!c.classList.contains("advpv")&&!svIs(CH.cur)&&!advIs(CH.cur)}
+ !(H.contains("natchrome")&&/(^|\s)(project|page)(\s|$)/.test(document.documentElement.dataset.nc||""))&&!c.classList.contains("cbchat")&&!c.classList.contains("advpv")&&(H.contains("g293")||!svIs(CH.cur)&&!advIs(CH.cur))}
 function scPjOpts(withGlob){var s=cbS();if(!s)return[];var o=cbProjectOptions(s).map(function(p){var n=CBD.count(s,p.id);return p.id==="all"?{id:"all",label:p.name,icon:IC.grid,count:n.cards||null}:{id:p.id,label:p.name,dot:scDot(p),count:n.cards||null}});
  if(withGlob)cbGlobs().forEach(function(g){o.push({id:"g:"+g.k,label:g.name(),icon:g.ic})});return o}
 function scPages(){return cbPages().map(function(x){return{id:x.k,label:x.name,icon:x.ic}})}
@@ -19263,6 +19263,7 @@ html.g293.g-bot #cbW{width:auto!important;max-width:none!important}
 .g-search{position:fixed;z-index:30;width:min(360px,calc(100vw - 16px));box-sizing:border-box;padding:8px;border-radius:var(--r-menu,24px)}
 .g-search .g-sin{width:100%;box-sizing:border-box;height:var(--ctl,44px);border:0;border-radius:999px;padding:0 16px;font:inherit;font-size:16px;color:var(--ink);background:var(--sel);outline:0}
 .g-search .g-sres{margin-top:6px;max-height:min(50vh,360px);overflow-y:auto}
+.g-search .g-sres.menu{position:static;inset:auto;z-index:auto;min-width:0;padding:0;background:none;box-shadow:none;border:0;opacity:1}
 /* ① 灵感列里的「记一条灵感」拿掉：新建只在页首「＋」一处（点的仍是它，见 shell 里的 newIdea） */
 html.g293 .cbkcs>[data-cbtix="idea:+"]{display:none!important}
 /* ③ 竖轴（Duo 外屏、内屏横；控件列是页面自己画的 dqcb，或由原生壳画）：卡片窗口开着时竖轴里只留它的关闭键（8.8 第 5 条）——关闭钮进控件列第一格，对话钮收起 */
@@ -19412,8 +19413,10 @@ html.g293:root[data-thc] .imrow.me .imb:not(.rc){--tbx:#fff}
   function tier() {
     var rail = railW() > 0, o = dqTierOf(innerWidth, innerHeight, window.NWEB_NATIVE);
     R.classList.toggle('g293', !rail);
-    if (rail) { ['g-bot', 'g-top', 'g-side'].forEach(function (c) { R.classList.remove(c) }); return null }
     dqTierApply(R, o);
+    /* 有竖轴（Duo 外屏竖着）时外壳让位：把没竖轴那会儿（外屏横着）留下的标记一并撤掉——档位按现在的尺寸重算（设计器读 dqTier()），
+       对话检查器的打开标记和 #imt 的玻璃底撤掉，不然转回竖屏后从设计器回看板，空的玻璃对话框整片糊在看板上（T-156 t_28b88cff） */
+    if (rail) { ['g-bot', 'g-top', 'g-side', 'g-chat-open'].forEach(function (c) { R.classList.remove(c) }); var it = $('#imt'); if (it) it.classList.remove('glass', 'thick'); return null }
     var narrowNav = o.t === 'n' || o.short || (o.t === 'm' && o.idiom === 'phone');
     R.classList.toggle('g-bot', narrowNav);
     R.classList.toggle('g-top', o.t === 'm' && !narrowNav);
@@ -19523,7 +19526,7 @@ html.g293:root[data-thc] .imrow.me .imb:not(.rc){--tbx:#fff}
     var S = $('#gSearch');
     if (S) { searchClose(); return }
     S = document.createElement('div'); S.id = 'gSearch'; S.className = 'glass thick g-search'; S.setAttribute('role', 'dialog');
-    S.innerHTML = '<input type="search" class="g-sin" aria-label="' + esc(t('g293.search')) + '" placeholder="' + esc(t('g293.search')) + '" autocomplete="off"><div class="g-sres" role="menu"></div>';
+    S.innerHTML = '<input type="search" class="g-sin" aria-label="' + esc(t('g293.search')) + '" placeholder="' + esc(t('g293.search')) + '" autocomplete="off"><div class="g-sres menu" role="menu"></div>';
     document.body.appendChild(S);
     var b = $('[data-dqh="s"]'); if (b) b.setAttribute('aria-expanded', 'true');
     var r = (b || $('#gDqh')).getBoundingClientRect();
@@ -19614,7 +19617,7 @@ html.g293:root[data-thc] .imrow.me .imb:not(.rc){--tbx:#fff}
     var bs = $$('button', box); if (!bs.length) return '';
     return bs.map(function (b, i) {
       var tx = b.textContent.trim(), s = spec(b, tx, i) || {};
-      return dqBtn({ icon: s.icon || svgOf(b), label: s.label || tx, primary: b.classList.contains('pri'), danger: !!s.danger, confirm: s.confirm, priority: s.p != null ? s.p : (b.classList.contains('pri') ? 3 : 1), attrs: attrsOf(b), expanded: s.exp || 'auto' }).replace('class="dqbf glass"', 'class="dqbf g-fill"');   /* 面板里的动态按钮用填充底，不再套玻璃 */
+      return dqBtn({ icon: s.icon || svgOf(b), label: s.label || tx, primary: b.classList.contains('pri'), danger: !!s.danger, confirm: s.confirm, priority: s.p != null ? s.p : (b.classList.contains('pri') ? 3 : 1), attrs: attrsOf(b) + (b.disabled ? ' disabled aria-disabled="true"' : ''), expanded: s.exp || 'auto' }).replace('class="dqbf glass"', 'class="dqbf g-fill"');   /* 面板里的动态按钮用填充底，不再套玻璃 */
     }).join('');
   }
   function win() {
@@ -19682,7 +19685,8 @@ html.g293:root[data-thc] .imrow.me .imb:not(.rc){--tbx:#fff}
   }
   function convMenu(btn) {
     var rows = svRows(), now = convNow(rows);
-    var html = rows.map(function (r) { return svMenuRow(r).replace('role="menuitem"', 'role="menuitemradio" aria-checked="' + (r === now) + '"') }).join('');
+    var html = rows.map(function (r) { return svMenuRow(r).replace('role="menuitem"', 'role="menuitemradio" aria-checked="' + (r === now) + '"') }).join('') +
+      '<hr>' + mrow('role="menuitem" class="svr" data-advproto="1"', '<i class="imav ai ses lt advplus">' + IC.pencil + '</i>', t('adv.protoRow'), t('adv.protoSub'));
     chmenu(html, btn, { k: 'g2conv', gap: 6 });
     var M = $('#chm'); if (M) M.classList.add('svmenu');
   }
@@ -19742,6 +19746,7 @@ html.g293:root[data-thc] .imrow.me .imb:not(.rc){--tbx:#fff}
 <style id="g326-css">/*{{KIT:edge-fade.css}}*/
 /* 素材库 edge-fade.css 的 .edge 是通用类名；产品里原来的几处 .edge 是「只占位、不画」（见文件开头 .edge 注释），这里保持原样，只让顶部这一条（.g-topedge）画 */
 .edge:not(.g-topedge){background:none}
+.g-topedge{display:none}   /* 顶部渐隐只属于 g293 外壳：外壳没起（Duo 竖轴、设计器全屏刷新后外壳还没就绪）时素材库的通用 .edge 会以不透明整条糊在控件上（T-516） */
 .edge:not(.g-topedge) i{-webkit-backdrop-filter:none;backdrop-filter:none;-webkit-mask:none;mask:none}
 html.g293{--g-edge-more:0px;--edge-hard-mix:90%}   /* T-326：小标题留在原位后，标题那一条下面滚过的卡字要糊到读不出（under-bar-legible），较实一档的底色占比 60%→90%（矮档仍 94%） */
 html.g293.tier-short{--g-edge-more:52px;--edge-hard-mix:94%}
@@ -19751,7 +19756,7 @@ html.g293.g-on-feed [data-gtab=feed] .g-n{display:none}
 /* ① 页内「待处理／已处理」不再钉在半空（钉住就压在滚过的字上），跟着内容走；卡片窗口里的那一条不动 */
 /*{{FD:feed-digest.css#d12}}*/
 /* ① 下滚后大标题收成行内（和页首按钮同一行），顶上一条 ui.edge-fade 较实一档 */
-html.g293 .g-topedge{position:fixed;z-index:6;left:0;right:0;top:0;height:calc(var(--g-edge-h,120px) + var(--g-edge-more));opacity:0;transition:opacity .2s}
+html.g293 .g-topedge{display:block;position:fixed;z-index:6;left:0;right:0;top:0;height:calc(var(--g-edge-h,120px) + var(--g-edge-more));opacity:0;transition:opacity .2s}
 html.g293.g-side .g-topedge{left:calc(var(--g-side-w) + var(--g-in) * 2)}
 html.g293.g-scrolled .g-topedge{opacity:1}
 html.g293.g-scrolled #gHead .g-title b{font-size:17px;line-height:22px}

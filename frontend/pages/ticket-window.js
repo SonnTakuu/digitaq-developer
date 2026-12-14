@@ -28,12 +28,12 @@ function taGrow(ta){var isSay=ta?.id==="cbsy",isItem=ta?.dataset?.cbin!=null;if(
  // Measuring starts at one line, which resets WebKit's scroll offset even when the typing caret is still at the end.
  if(over&&isSay&&ta===document.activeElement&&ta.selectionStart===ta.value.length&&ta.selectionEnd===ta.value.length)ta.scrollTop=ta.scrollHeight}
 /*@@seg:w13*/
-/* 标签行（B9.2.2）：三个候选交给 ViewThatFits——全排、前两个＋「+n」、只留第一个＋「+n」；放得下哪个由容器按宽度台阶选，页面不量。
+/* 标签行（B9.2.2）：三个候选交给 ViewThatFits——全排、前两个＋「+n」、只留第一个＋「+n」；放得下哪个由容器按实际内容宽选（项目名和字号会改变所需宽度），页面不量。
    「等了多久」(.cbw) 不进标签行，另起一小行放在标题下面（原先放不下时也是掉到自己一行）。 */
 function cbDkVtf(dkHtml){var d=document.createElement("div");d.innerHTML=dkHtml;var row=d.firstChild,w=row.querySelector(".cbw"),wait="";if(w){wait=w.outerHTML;w.remove()}
  var c=[].map.call(row.children,function(e){return e.outerHTML}),n=c.length,
   more=function(k){return n>k?'<button type="button" class="cbchip kit-tag kit-tag-badge cbdkn press" aria-haspopup="menu" aria-expanded="false" data-cbkeep="'+k+'">+'+(n-k)+"</button>":""};
- return{wait:wait,html:'<div data-c="ViewThatFits" class="cbdkv"><div class="cbdk" data-fit-min="380">'+c.join("")+"</div>"+(n>2?'<div class="cbdk" data-fit-min="220">'+c.slice(0,2).join("")+more(2)+"</div>":"")+
+ return{wait:wait,html:'<div data-c="ViewThatFits" class="cbdkv" data-fit="content"><div class="cbdk">'+c.join("")+"</div>"+(n>2?'<div class="cbdk">'+c.slice(0,2).join("")+more(2)+"</div>":"")+
   '<div class="cbdk">'+c.slice(0,1).join("")+more(1)+"</div></div>"}}
 /* 「+N」点开：藏起来的那几个（第一个候选里排在前 k 个之后的） */
 function cbDkHid(b){var all=document.querySelector("#cbW .cbdkv>.cbdk:first-child"),k=+(b&&b.dataset.cbkeep)||1;return all?[].slice.call(all.children).slice(k):[]}
@@ -61,7 +61,7 @@ function cbPaintWin(){var W=$("cbW");if(!W)return;var id=CB.det;if(!id){W.innerH
   wh='<div class="cbwh" data-c="Toolbar"><i class="cbwg" aria-hidden="true"></i>'+(id!=="proj"&&id!=="feed"?'<span class="cbid">'+imesc(isI?id.slice(5):id)+"</span>":"")+vt.html+inl+talk+'<button class="glass round press" id="cbwx" aria-label="'+t("cb.close")+'">'+IC.x+"</button></div>",
   head=tt||rsh?'<div class="cbwtr" data-scroll-id="ttl">'+rsh+(tt?'<h2 data-c="NavTitle" class="cbdt" id="cbwt">'+tt[1]+"</h2>":"")+"</div>":"",
   wait=vt.wait?'<div class="cbdk cbwwait" data-scroll-id="wait">'+vt.wait+"</div>":"",
-  say=nw||idea&&idea.st!=="dropped"||!isI&&id!=="proj"&&cbTix(id)&&cbTix(id).g!=="dropped"?'<div class="cbsay">'+(card?(card.held?'<small class="glass cap">'+t("cb.pwSub")+'</small>':cbDraft(card.id).fix?'<small class="glass cap cbtag"><button type="button" class="press" data-cbfixx="'+imesc(card.id)+'" aria-label="'+imesc(t("cb.fixCancel"))+'"><span>'+imesc(t("cb.tagAs",{x:t("cb.lb."+cbRevisionLabel(card))}))+'</span><i aria-hidden="true">&times;</i></button></small>':'<small class="glass cap">'+t("cb.informal")+'</small>'):"")+kitInputBox('<textarea id="cbsy" rows="1" maxlength="'+(nw?2000:600)+'" enterkeyhint="send" placeholder="'+imesc(nw?t(CFL.transcribing?"cb.transcribing":"cf.idea.addPh"):t(isI?"cb.idea.sayPh":card?(cbDraft(card.id).fix&&!card.held?"cb.fixPh":"cb.sayPh"):"cb.ticketSayPh"))+'" aria-label="'+imesc(t(nw?"cf.idea.addT":isI?"cb.idea.sayPh":card?"cb.sayPh":"cb.ticketSayPh"))+'">'+imesc(sv)+'</textarea>'+cbSyBtnH(id,sv),true)+"</div>":"";
+  say=nw||idea&&idea.st!=="dropped"||!isI&&id!=="proj"&&cbTix(id)&&cbTix(id).g!=="dropped"?'<div class="cbsay">'+(card?(card.held?'<small class="glass cap">'+t(card.hold&&card.hold.intent==="comment"?"cb.commentHeld":"cb.pwSub")+'</small>':cbDraft(card.id).fix?'<small class="glass cap cbtag"><button type="button" class="press" data-cbfixx="'+imesc(card.id)+'" aria-label="'+imesc(t("cb.fixCancel"))+'"><span>'+imesc(t("cb.tagAs",{x:t("cb.lb."+cbRevisionLabel(card))}))+'</span><i aria-hidden="true">&times;</i></button></small>':'<small class="glass cap">'+t("cb.informal")+'</small>'):"")+kitInputBox('<textarea id="cbsy" rows="1" maxlength="'+(nw?2000:600)+'" enterkeyhint="send" placeholder="'+imesc(nw?t(CFL.transcribing?"cb.transcribing":"cf.idea.addPh"):t(isI?"cb.idea.sayPh":card?(cbDraft(card.id).fix&&!card.held?"cb.fixPh":"cb.sayPh"):"cb.ticketSayPh"))+'" aria-label="'+imesc(t(nw?"cf.idea.addT":isI?"cb.idea.sayPh":card?"cb.sayPh":"cb.ticketSayPh"))+'">'+imesc(sv)+'</textarea>'+cbSyBtnH(id,sv),true)+"</div>":"";
  /* B9.4 留言条＝SafeAreaInset(bottom)，写成滚动区的下一个兄弟：自己占一条、滚动区自动变矮让出、键盘出来整条上移；录音条、附件条、输入条都在它里面 */
  var h='<div class="cbwns" data-c="NavigationStack" data-title-mode="large" data-title-lines="3" data-title-follow="self">'+wh+
   '<div class="cbwv" id="cbwv" data-c="ScrollView" data-anchor="keep" tabindex="-1">'+head+wait+rest+'<div class="cbwend" aria-hidden="true"></div></div>'+

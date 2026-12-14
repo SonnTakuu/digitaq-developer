@@ -12,7 +12,7 @@ function setup() {
 const card = { kind: 'plan', todo: '确认方案', ifNot: '暂停', try: { none: '无需试' }, reply: { mode: 'pass' } };
 const lane = { kind: 'hermes', ref: 't_1', title: '开发', assignee: '开发', state: 'todo', note: null };
 
-test('feed lists card issue / answer with full card text and his answer, newest first', () => {
+test('feed lists card issue and words awaiting the liaison with full card text, newest first', () => {
   const core = setup();
   try {
     const { writer, service, feed } = core;
@@ -22,21 +22,21 @@ test('feed lists card issue / answer with full card text and his answer, newest 
     core.tick(1000);
     service.replyCard(c.id, { clientId: 'reply-12345678', rev: c.rev, ok: false, text: '不行，重写' });
     const { items } = feed.list({ ticket: t.id });
-    const answered = items.find(i => i.action === 'answered');
-    assert.equal(answered.who, 'owner');
-    assert.match(answered.text, /^退回了方案 卡/);
-    assert.equal(answered.cardFull.todo, '确认方案');
-    assert.equal(answered.cardFull.answer.text, '不行，重写');
-    assert.equal(answered.cardFull.answer.ok, false);
+    const held = items.find(i => i.action === 'held');
+    assert.equal(held.who, 'owner');
+    assert.match(held.text, /待对接人处理/);
+    assert.equal(held.cardFull.todo, '确认方案');
+    assert.equal(held.cardFull.answer, null);
+    assert.equal(held.cardFull.hold.text, '不行，重写');
     const issued = items.find(i => i.action === 'card_issued');
     assert.equal(issued.who, 'pm');
     assert.equal(issued.card, 'C-001');
     assert.equal(issued.ticket, t.id);
     assert.equal(issued.cardFull.todo, '确认方案');
-    assert.ok(items.indexOf(answered) < items.indexOf(issued), 'newest first');
+    assert.ok(items.indexOf(held) < items.indexOf(issued), 'newest first');
     const moved = items.find(i => i.action === 'ticket_moved');
     assert.match(moved.text, /（发了方案 卡）/, 'issuing the card moved the step: logged');
-    assert.match(answered.text, /工单进到「/, 'answer shows where the ticket went');
+    assert.equal(items.some(i => i.action === 'answered'), false);
     for (let i = 1; i < items.length; i++) assert.ok(items[i - 1].id > items[i].id);
   } finally { core.close(); }
 });

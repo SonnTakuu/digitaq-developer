@@ -35,7 +35,8 @@ const tree = () => ({ id: 'n1', t: 'NavigationStack', p: { title: '相册' }, c:
 
 function canvas(globals = {}) {
   const el = { addEventListener() {}, querySelectorAll: () => [], querySelector: () => null, classList: { toggle() {} } };
-  const ctx = { addEventListener() {}, document: { addEventListener() {}, createElement: () => el, getElementById: () => null }, ...globals };
+  const catalog = JSON.parse(readFileSync(new URL('../../../frontend/.kit/catalog.json', import.meta.url), 'utf8')).entries;   // 浏览器里构建会内联同一份目录
+  const ctx = { __AdvDocCatalog: catalog, addEventListener() {}, document: { addEventListener() {}, createElement: () => el, getElementById: () => null }, ...globals };
   ctx.window = ctx;
   for (const file of ['modules/board/shared/advdoc.cjs', 'frontend/lib/designer/designer.js', 'frontend/lib/designer/wire.js']) {
     runInNewContext(readFileSync(new URL(`../../../${file}`, import.meta.url), 'utf8'), ctx, { filename: file });

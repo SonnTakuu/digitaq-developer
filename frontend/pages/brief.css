@@ -27,6 +27,10 @@
 .dgn{flex:none;padding:3px 7px;border-radius:99px;background:rgba(120,120,128,.16);font:600 11px/1 ui-monospace,SFMono-Regular,Menlo,monospace}
 .dgn.c{background:rgba(120,120,128,.1);color:var(--ink2)}
 .dgx{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* The notification card also uses .dgx (flex). Keep the brief title in a line box,
+   above the row's extended hit area, so it can ellipsize and pan independently. */
+.dgi>span.dgx{position:relative;display:block;overflow-x:auto;scrollbar-width:none}
+.dgi>span.dgx.dgx-panned{text-overflow:clip}
 .dgz{margin:0;padding:2px 0 6px;color:var(--ink2)}
 .dgf{margin:0;padding-top:8px;color:var(--ink2);border-top:.5px solid var(--imsep)}
 .dgd{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:44px;padding:0;text-align:left;font:inherit;color:inherit}

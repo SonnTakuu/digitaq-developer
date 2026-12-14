@@ -81,13 +81,19 @@ function cbNow(tk){var g=tk.g,receipt=tk.verification,
 function cbChanName(c){return c.k==="canary"?t("cb.ch.canary"):c.k==="proto"?t("cb.ch.proto"):c.name}
 function cbChans(tk,big){var ch=tk.ch||{};return'<span class="cbch'+(big?" big":"")+'" role="img" aria-label="'+imesc(t("cb.ch.aria",{x:CBX.chan.filter(function(c){return ch[c.k]===1}).map(cbChanName).join(t("common.listSep"))||t("cb.ch.none")}))+'">'+
   CBX.chan.filter(function(c){return big||ch[c.k]}).map(function(c){return'<i class="kit-tag '+(ch[c.k]===1?"on":ch[c.k]===2?"half":"")+'">'+imesc(c.k==="prod"?t("cb.ch.prodShort"):cbChanName(c))+"</i>"}).join("")+"</span>"}
-function cbWaited(at){return at&&Date.now()-at<60000?t("cb.justIssued"):t("cb.waited",{d:pjSince(at)})}
+function cbOwnerWait(c){return !!(c&&!c.ans&&!c.held&&!c.ro&&c.waitsForOwner!==false)}
+function cbWaited(c){if(!cbOwnerWait(c)||!c.at)return"";return Date.now()-c.at<60000?t("cb.justIssued"):t("cb.waited",{d:pjSince(c.at)})}
+function cbWaitBadge(c){var label=c.ans?pjAgo(c.ans.at):cbWaited(c);return label?'<span class="cbw">'+imesc(label)+"</span>":""}
+function cbIfNot(c,cls){var n=c.noReply||{text:c.ifnot},copy=c.waitsForOwner===false?(n.action?t("cb.ifnot.default",{x:n.action}):n.text||t("cb.ifnot.continue")):n.text&&t("cb.ifnot",{x:n.text});
+ return copy?'<p class="'+cls+'">'+(c.waitsForOwner===false?imesc(copy):cbRich(copy))+"</p>":""}
+function cbPickup(tk){if(cbS().releaseOwnersStatus==="unavailable")return t("cb.claim.unavailable");var lead=(cbS().releaseOwners||{})[tk.id],seat=/^vl-([1-3])$/.exec(lead||"");
+ return t("cb.claim.contact",{name:seat?t("cb.claim.releaseLead",{n:seat[1]}):t("cb.claim.liaison")})}
 function cbActionTitle(c){if(!c||c.ans||c.held||c.ro)return "";
  /* Keep literal input intact. Only unwrap inline code and Markdown escapes. */
  return String(c.todo||"").replace(MDI,function(raw,escaped,ticks,code){return ticks?code:escaped||raw})}
 function cbCardRow(c){var tk=cbTix(c.ticket)||{},g=cbGrpOf(c.kind),on=false,
  action=cbActionTitle(c),deps=!c.ans&&c.kind==="unblock"?cbS().tickets.filter(function(x){return x.g!=="done"&&x.g!=="dropped"&&(x.deps||[x.dep]).indexOf(c.ticket)>=0}).length:0;
- return'<div class="cbc1 g-'+g+(on?" on":"")+(c.ans?" ans":"")+(CB.hi===c.ticket&&!c.ans?" hi":"")+'" role="button" tabindex="0" aria-haspopup="dialog" data-cbtix="'+imesc(c.ticket)+'"><div class="cbc1h">'+cbKindChip("k-"+g,c.kind)+(tk.id&&c.kind==="release"&&!c.ans&&!c.ro?cbRsHtml(tk):"")+'<span class="cbw">'+imesc(c.ans?pjAgo(c.ans.at):cbWaited(c.at))+"</span></div>"+
+ return'<div class="cbc1 g-'+g+(on?" on":"")+(c.ans?" ans":"")+(CB.hi===c.ticket&&!c.ans?" hi":"")+'" role="button" tabindex="0" aria-haspopup="dialog" data-cbtix="'+imesc(c.ticket)+'"><div class="cbc1h">'+cbKindChip("k-"+g,c.kind)+(tk.id&&c.kind==="release"&&!c.ans&&!c.ro?cbRsHtml(tk):"")+cbWaitBadge(c)+"</div>"+
   '<b class="cbc1t">'+imesc(action||tk.title||"")+"</b>"+(action?'<small class="cbticket-sub">'+imesc(tk.title||"")+"</small>":"")+(tk.p?cbPTag(tk):"")+(c.ans?'<div class="cbc1a">'+imesc(cbAnsSaid(c))+(c.ans.say?'<span>'+imesc(t("cb.ans.next",{x:c.ans.say}))+"</span>":"")+(c.ans.rc?'<em class="cbrc">'+imesc(c.ans.rc)+"</em>":"")+"</div>":(deps?'<span class="cbimpact">'+imesc(t("cb.dependentCount",{n:deps}))+"</span>":""))+CBI.right+"</div>"}
 function cbSegs(tk){var f=CBD.flow(tk),ci=f.indexOf(tk.step);return CBSEG.map(function(S){var ix=S[1].map(function(k){return f.indexOf(k)}).filter(function(i){return i>=0});
   if(!ix.length)return[S[0],"skip"];if(tk.g==="queue"||tk.g==="dropped")return[S[0],"todo"];
@@ -121,7 +127,7 @@ function cbDraft(id){dqdLoad();return CB.draft[id]||(CB.draft[id]={fix:false,tex
 var DQD={u:null,m:{},tm:0,src:null};
 function dqdLoad(){var me=window.API&&API.me?API.me():null,u=me?String(me.id):"";if(DQD.u===u)return DQD.m;var was=DQD.u;DQD.u=u;DQD.m={};
  try{var o=JSON.parse(localStorage.getItem("dq-drafts."+u)||"{}");if(o&&typeof o==="object"&&!Array.isArray(o))DQD.m=o}catch(_){}
- if(was!==null)CB.draft={};Object.keys(DQD.m).forEach(function(k){var x=DQD.m[k];if(k.indexOf("cb:")===0&&x)CB.draft[k.slice(3)]={fix:!!x.fix,text:x.v||"",pick:null,multi:null,conf:false}});return DQD.m}
+ if(was!==null)CB.draft={};Object.keys(DQD.m).forEach(function(k){var x=DQD.m[k];if(k.indexOf("cb:")===0&&x)CB.draft[k.slice(3)]={fix:!!x.fix,text:x.v||"",pick:x.ip==null?null:x.ip,multi:Array.isArray(x.im)?x.im:null,choiceRev:x.ir,conf:false,key:x.ik,q:x.iq,voice:x.iv||null}});return DQD.m}
 function dqdGet(k){return dqdLoad()[k]||null}
 function dqdPut(k,v,s,e){var m=dqdLoad(),o=m[k];if(!v){if(!o)return;delete m[k]}else{o=m[k]=o||{};o.v=v;if(s!=null){o.s=s;o.e=e}o.t=Date.now()}dqdSoon()}
 function dqdSoon(){if(!DQD.tm)DQD.tm=setTimeout(dqdSave,300)}
@@ -129,7 +135,7 @@ function dqdSave(){clearTimeout(DQD.tm);DQD.tm=0;dqdLoad();var m=DQD.m,now=Date.
  /* the card part lives in CB.draft (要改 tag, item notes): mirrored here, cursor and time kept */
  Object.keys(m).forEach(function(k){if(k.indexOf("cb:")===0&&!CB.draft[k.slice(3)])delete m[k]});
  Object.keys(CB.draft).forEach(function(id){var d=CB.draft[id],k="cb:"+id,o=m[k],x=id.indexOf("#")>0?d.text||"":"",f=id.indexOf("#")<0&&!!d.fix;
-  if(!x&&!f){delete m[k];return}if(!o||o.v!==x||!!o.fix!==f){o=m[k]=Object.assign(o||{},{v:x,t:now});if(f)o.fix=1;else delete o.fix}});
+  var kv=id.indexOf("#~")>0&&d.voice&&d.voice.id;var hp=id.indexOf("#")<0&&(d.pick!=null||Array.isArray(d.multi)&&d.multi.some(function(v){return v!=null}));if(!x&&!f&&!kv&&!hp){delete m[k];return}if(!o||o.v!==x||!!o.fix!==f){o=m[k]=Object.assign(o||{},{v:x,t:now});if(f)o.fix=1;else delete o.fix}if(o&&d.key!=null)o.ik=d.key;if(o&&d.q)o.iq=d.q;if(o){if(kv)o.iv=d.voice;else delete o.iv;var pv=JSON.stringify([o.ip,o.im]);if(hp&&d.pick!=null)o.ip=d.pick;else delete o.ip;if(hp&&Array.isArray(d.multi))o.im=d.multi;else delete o.im;if(hp&&d.choiceRev!=null)o.ir=d.choiceRev;else delete o.ir;if(pv!==JSON.stringify([o.ip,o.im]))o.t=now}});
  var K=Object.keys(m).filter(function(k){return now-(m[k].t||0)<2592e6}).sort(function(a,b){return m[b].t-m[a].t}).slice(0,80),n={};K.forEach(function(k){n[k]=m[k]});DQD.m=m=n;
  try{if(K.length)localStorage.setItem("dq-drafts."+DQD.u,JSON.stringify(m));else localStorage.removeItem("dq-drafts."+DQD.u)}catch(_){}}
 function dqdWKey(det){return det==="idea:+"?"nw":"w:"+(CB.k||CH.cur)+":"+det}
@@ -158,24 +164,29 @@ function cbMessageRef(box,det){
  if(box!=="cbsy"||!det)return null;
  if(det.indexOf("idea:")===0)return {kind:"idea",id:det.slice(5)};
  var card=cbCardOf(det,null,true);
- return card?{kind:"card",id:card.id,label:cbDraft(card.id).fix?cbRevisionLabel(card):"fix"}:{kind:"ticket",id:det};
+ if(card&&!card.held&&cbDraft(card.id).fix&&!["multi","choice","upload"].includes(card.reply.mode))return {kind:"card",id:card.id,label:"fix"};
+ return card?{kind:"card",id:card.id,comment:Object.assign({rev:card.rev},card.held?{}:cbSelections(card))}:{kind:"ticket",id:det};
 }
 function cbRevisionLabel(c){
  var mode=c.reply&&c.reply.mode;
  return mode==="done"?"stuck":mode==="close"?"lack":mode==="choice"?"neither":c.kind==="dev"?"hold":"fix";
 }
 /* T-103: a reply the PM recorded from his words says so, everywhere a reply is shown */
-function cbAnsSaid(c){var m=c.reply&&c.reply.mode||"pass",a=c.ans;if(!a.q)return t("cb.ans.you",{x:a.text});
- return t("cb.ans.pmAs",{x:!a.ok?t("cb.lb."+(a.lb||"fix")):m==="choice"||m==="multi"?a.text:t(m==="done"?"cb.r.done":m==="close"?"cb.r.close":"cb.lb.pass")})}
+function cbAnsSaid(c){var m=c.reply&&c.reply.mode||"pass",a=c.ans;
+ if(a.decision==="rework")return t("cb.ans.rework");
+ if(a.decision!=="pass"&&!a.q)return t("cb.ans.you",{x:a.text});
+ return t("cb.ans.pmAs",{x:!a.ok?t("cb.lb."+(a.originalLabel&&a.originalLabel!=="pass"?a.originalLabel:"fix")):m==="choice"||m==="multi"?a.text:t(m==="done"?"cb.r.done":m==="close"?"cb.r.close":"cb.lb.pass")})}
 function cbNegativeToast(c){return c.reply.mode==="close"?"cb.fl.lack":"cb.fl.returned"}
-/* T-326 ④ decision card: independent matters (reply.mode "multi", no pictures) one row each — bold title, PM's recommendation, a switch at the end (on = 要 = yes, off = 不要 = no;
-   preset from the PM's recommendation, unrecommended ones read as yes like before); the answer still goes back item by item through data-cbaw / cbAnswer. */
-function cbDecRows(c,D,id){return'<p class="cbp1 g-dech">'+imesc(t("cb.dec.head",{n:c.reply.items.length}))+'</p><p class="g-decnote">'+imesc(t("cb.dec.note")).replace(/\u300c[^\u300d]*\u300d/g,'<span class="g-nw">$&</span>')+'</p><div class="grp g-dec">'+c.reply.items.map(function(x,i){var on=D.multi[i]!==0,sid="g326d"+i+"-"+id;
-  return'<div class="li g-decr"><span class="sxt" id="'+sid+'"><b>'+imesc(x.q)+"</b>"+(x.rec==null?"":"<small>"+imesc(t("cb.dec.rec"+(x.rec?1:0)))+"</small>")+'</span><button type="button" class="sw" role="switch" aria-checked="'+on+'" aria-labelledby="'+sid+'" data-cbaw="'+i+":"+(on?0:1)+'" data-cbof="'+id+'"></button></div>'}).join("")+"</div>"}
-function cbReply(c){var m=c.reply&&c.reply.mode||"pass",D=cbDraft(c.id),id=imesc(c.id),h="",ok=m==="done"?"cb.r.done":m==="close"?"cb.r.close":c.kind==="dev"?"cb.r.approve":"cb.r.pass",action=cbRevisionLabel(c);
- if(c.ans)return'<div class="cbdone '+(c.ans.ok?"ok":"fix")+'">'+(c.ans.ok?CBI.ok:(IC.undo||CBI.right))+"<div><b>"+imesc(cbIHas(c)&&m==="multi"&&!c.ans.q?t("cb.ans.you",{x:t(c.ans.ok?"cb.r.pass":"cb.i.fix")}):c.ans.q||c.ans.ok?cbAnsSaid(c):t(m==="close"?"cb.ans.lack":"cb.ans.returned",{x:c.ans.text}))+"</b><span>"+imesc(pjAgo(c.ans.at)+(c.ans.say?" \u00b7 "+t("cb.ans.next",{x:c.ans.say}):""))+"</span>"+(c.ans.q?'<em class="cbrc cbq">'+imesc(t("cb.pwSaid",{x:c.ans.q}))+"</em>":"")+(c.ans.rc?'<em class="cbrc">'+imesc(c.ans.rc)+"</em>":"")+cbIAns(c)+"</div></div>"+cbFiles(c);
- if(c.held)return'<div class="cbdone ok" role="status">'+CBI.ok+"<div><b>"+imesc(t("cb.pw"))+"</b><span>"+imesc((c.hold?t("cb.tagAs",{x:t("cb.lb."+c.hold.lb)})+" \u00b7 ":"")+t("cb.pwSub"))+"</span>"+(c.hold&&c.hold.text?'<em class="cbrc cbq">'+imesc(t("cb.pwSaid",{x:c.hold.text}))+"</em>":"")+"</div></div>";
- if(m==="choice"){if(D.pick==null){var r0=c.reply.opts.filter(function(o){return o.rec})[0];D.pick=r0?r0.k:""}
+/* A recommendation is a label, never an answer. The same two capsules serve rows with and without a picture. */
+function cbDecRows(c,D,id){return'<p class="cbp1 g-dech">'+imesc(t("cb.dec.head",{n:c.reply.items.length}))+'</p><p class="g-decnote">'+imesc(t("cb.dec.note"))+'</p><div class="grp g-dec">'+c.reply.items.map(function(x,i){
+ return'<div class="li g-decr"><span class="sxt"><b>'+imesc(x.q)+'</b>'+(x.rec==null?"":"<small>"+imesc(t(x.rec?"cb.dec.rec1":"cb.dec.rec0"))+"</small>")+'</span>'+cbIYn(c,i,D,true)+'</div>'}).join("")+"</div>"}
+function cbReply(c){var m=c.reply&&c.reply.mode||"pass",D=cbChoiceDraft(c),id=imesc(c.id),h=cbIHas(c)?"":cbIOrph(c),ok=m==="done"?"cb.r.done":m==="close"?"cb.r.close":c.kind==="dev"?"cb.r.approve":"cb.r.pass",action=cbRevisionLabel(c);
+ if(c.ans){var a=c.ans,final=a.decision==="rework"||a.decision==="pass",original=a.decision==="rework"&&a.originalLabel==="pass";
+  return'<div class="cbdone '+(a.ok?"ok":"fix")+'">'+(a.ok?CBI.ok:(IC.undo||CBI.right))+"<div><b>"+imesc(final?cbAnsSaid(c):cbIHas(c)&&m==="multi"&&!a.q?t("cb.ans.you",{x:t(a.ok?"cb.r.pass":"cb.i.fix")}):a.q||a.ok?cbAnsSaid(c):t(m==="close"?"cb.ans.lack":"cb.ans.returned",{x:a.text}))+"</b><span>"+imesc(pjAgo(a.at)+(a.say?" \u00b7 "+t("cb.ans.next",{x:a.say}):""))+"</span>"+(original?'<em class="cbrc cbq">'+imesc(t("cb.ans.originalPass"))+"</em>":"")+(a.q?'<em class="cbrc cbq">'+imesc(t("cb.pwSaid",{x:a.q}))+"</em>":"")+(a.rc?'<em class="cbrc">'+imesc(a.rc)+"</em>":"")+(cbIHas(c)?cbIAns(c):"")+"</div></div>"+cbFiles(c)}
+ if(c.held){var hold=c.hold||{},said=hold.intent==="comment"||hold.decision,option=hold.choice&&m==="choice"&&c.reply.opts.find(function(o){return o.k===hold.choice});
+  var sub=hold.decision?t("cb.heldAction",{x:t("cb.lb."+hold.decision)}):said?"":(c.hold?t("cb.tagAs",{x:t("cb.lb."+hold.lb)})+" \u00b7 ":"")+t("cb.pwSub");
+  return cbIOrph(c)+'<div class="cbdone ok" role="status">'+(said?CBI.chat:CBI.ok)+"<div><b>"+imesc(t(said?"cb.commentHeld":"cb.pw"))+"</b>"+(sub?"<span>"+imesc(sub)+"</span>":"")+(hold.text?'<em class="cbrc cbq">'+imesc(t("cb.pwSaid",{x:hold.text}))+"</em>":"")+(option?'<em class="cbrc">'+imesc(option.t)+"</em>":"")+cbIAns(c,hold)+"</div></div>"}
+ if(m==="choice"){
   if(cbIHas(c))h+=cbIOpts(c,D,id);else h+='<div class="cbopts" role="radiogroup" aria-label="'+t("cb.h.reply")+'">'+c.reply.opts.map(function(o){
    var letter=/^[a-z]$/i.test(o.k)?o.k.toUpperCase():"",images=c.see&&c.see.imgs||[],
     index=letter?images.findIndex(function(img){return new RegExp("^"+letter+"(?:\\s|版|案|[：:.)、-]|$)","i").test(img.c||"")}):-1;
@@ -183,47 +194,61 @@ function cbReply(c){var m=c.reply&&c.reply.mode||"pass",D=cbDraft(c.id),id=imesc
     imesc((letter?letter+" · ":"")+o.t)+"</b>"+(o.sub?"<small>"+imesc(o.sub)+"</small>":"")+"</span>"+(o.rec?cbChip("rec",t("cb.r.rec")):"")+'<i class="cboptck" aria-hidden="true">'+CBI.ok+"</i></button>";
    return index<0?option:'<div class="cbopt-line">'+option+'<button class="cbopt-thumb press" data-cboptimg="'+index+'" aria-label="'+imesc(t("cb.optionImage",{x:letter}))+'"><img alt="" src="'+imesc(images[index].u)+'"></button></div>'
   }).join("")+"</div>"}
- if(m==="multi"){if(!D.multi)D.multi=c.reply.items.map(function(x){return x.rec==null?-1:x.rec?1:0});   /* rec null (live: the PM has no recommendation) = nothing preselected */
+ if(m==="multi"){if(!D.multi)D.multi=[];
   if(cbIHas(c)){h+=cbIItems(c,D,id);if(!(D.conf&&cbHeavy(c)))return h+cbIFoot(c)}
   else h+=cbDecRows(c,D,id)}
  if(m==="upload"&&!D.fix)return h+cbUpload(c,D);
  if(D.conf&&cbHeavy(c))return h+'<div class="cbconf" role="alert"><p id="cbcf-'+id+'">'+imesc(t("cb.conf."+cbHeavy(c)))+'</p><div class="cbbtns"><button class="cbb press" data-cbconfx="'+id+'">'+t("common.cancel")+'</button><button class="cbb pri press" id="cbsure" data-cbok="'+id+'" data-cbsure="1" aria-describedby="cbcf-'+id+'">'+CBI.ok+"<span>"+t("cb.conf.ok")+"</span></button></div></div>";
-  return h+'<div class="cbbtns"><button class="cbb press'+(D.fix?" on":"")+'" data-cbfix="'+id+'" aria-pressed="'+!!D.fix+'">'+(m==="multi"?t("cb.r.say"):t("cb.r."+action))+'</button>'+(c.kind==="plan"&&cfOn()?'<button class="cbb press rt" data-cbrethink="'+id+'">'+t("cb.r.rethink")+"</button>":"")+'<button class="cbb pri press" data-cbok="'+id+'"'+(m==="choice"&&!D.pick?" disabled":"")+">"+CBI.ok+"<span>"+t(m==="choice"||m==="multi"?"cb.r.pick":ok)+"</span></button></div>"}
-/* T-136: items / options carrying their own picture (reply.items[].image, reply.options[].image). Each shows it on the left, tall at its own
-   proportions; the answer and, for a yes / no item, the item's own input bar (the card's input bar: same box, same hold-to-talk recorder,
-   lift -> listen -> send; the recording stays on that item) sit to its right. Tapping a picture opens the viewer on it with that item's answer
-   under it; paging moves the card behind to the same item (D.cur, ringed), so closing the viewer leaves him on what he last looked at.
-   One submit button whose words follow the answers: all yes and nothing said = pass; any no / note = sent back with the notes (ok false, picks
-   and notes kept); not all answered = jumps to the first one left. Cards without pictures are drawn and answered exactly as before. */
+  return h+'<div class="cbbtns"><button class="cbb press'+(D.fix?" on":"")+'" data-cbfix="'+id+'" aria-pressed="'+!!D.fix+'">'+(m==="multi"?t("cb.r.say"):t("cb.r."+action))+'</button>'+(c.kind==="plan"&&cfOn()?'<button class="cbb press rt" data-cbrethink="'+id+'">'+t("cb.r.rethink")+"</button>":"")+'<button class="cbb pri press" data-cbok="'+id+'"'+((m==="choice"&&!D.pick||m==="multi"&&!cbIState(c).canSend)?" disabled":"")+">"+CBI.ok+"<span>"+t(m==="choice"||m==="multi"?"cb.r.pick":ok)+"</span></button></div>"}
+/* T-136: cards with pictures share the same row controls in the detail and in the picture viewer. */
 function cbIHas(c){var r=c&&c.reply;return!!r&&(r.mode==="multi"?r.items.some(function(x){return x.img}):r.mode==="choice"?r.opts.some(function(o){return o.img}):false)}
-function cbINote(cid,k){return cbDraft(cid+"#"+k)}   /* {text, voice: {id, s}, up: saving the recording} */
-function cbIYn(c,i,D){var id=imesc(c.id),x=c.reply.items[i];return'<div class="cbmr">'+(x.rec==null?"":"<small>"+imesc(t("cb.r.recIs",{x:t(x.rec?"cb.r.yes":"cb.r.no")}))+"</small>")+
- '<div class="cbaw" role="radiogroup" aria-label="'+imesc(x.q)+'">'+[1,0].map(function(v){return'<button type="button" role="radio" class="glass cap txt press" aria-checked="'+(D.multi[i]===v)+'" data-cbaw="'+i+":"+v+'" data-cbof="'+id+'">'+t(v?"cb.r.yes":"cb.r.no")+"</button>"}).join("")+"</div></div>"}
+function cbINote(cid,k){var n=cbDraft(cid+"#"+k);if(n.key==null){var c=CBD.cd(cbS(),cid),x=c&&c.reply&&c.reply.mode==="multi"&&c.reply.items[+k];if(x){n.key=x.key;n.q=x.q}}return n}
+/* T-511: answers and per-item notes belong to the item's key, not to its place in the list (an item can vanish while the rev stays) */
+function cbAwSet(d){var c=CBD.cd(cbS(),d.cbof),D=c?cbChoiceDraft(c):cbDraft(d.cbof),yn=d.cbaw.split(":"),i=+yn[0];
+ if(c&&c.reply&&c.reply.items&&d.cbak!=null){i=c.reply.items.findIndex(function(x){return x.key===d.cbak});if(i<0){toast(t("cf.e.selection_stale"));return}}
+ if(D.multi)D.multi[i]=+yn[1]}
+function cbKeySync(c,D){var ks=c.reply&&c.reply.mode==="multi"?c.reply.items.map(function(x){return x.key}):c.reply&&c.reply.mode==="choice"?c.reply.opts.map(function(o){return o.k}):null;if(!ks)return;
+ if(c.reply.mode==="multi"){
+  if(D.mkeys&&D.mkeys.join("\u0001")!==ks.join("\u0001")){var old=D.mkeys,M=D.multi,nm=null;
+   if(M){nm=ks.map(function(k){var j=old.indexOf(k);return j<0?null:M[j]==null?null:M[j]})}
+   D.multi=nm}
+  D.mkeys=ks;
+  var pre=c.id+"#",moved={};
+  Object.keys(CB.draft).forEach(function(k){if(k.indexOf(pre)!==0)return;var n=CB.draft[k];
+   if(k.charAt(pre.length)==="~")return;   /* kept note of an item that left the card */
+   if(n.key==null){var x=c.reply.items[+k.slice(pre.length)];if(x){n.key=x.key;n.q=x.q}return}
+   var j=ks.indexOf(n.key);if(String(j)!==k.slice(pre.length)){delete CB.draft[k];if(j>=0){n.q=c.reply.items[j].q;moved[pre+j]=n}else if((n.text||"").trim()||n.voice&&n.voice.id)moved[pre+"~"+n.key]=n}});
+  Object.keys(moved).forEach(function(k){CB.draft[k]=moved[k]})}
+ else if(D.pick!=null&&ks.indexOf(D.pick)<0)D.pick=null}   /* {text, voice: {id, s}, up: saving the recording} */
+function cbIYn(c,i,D,hideRec){var id=imesc(c.id),x=c.reply.items[i];return'<div class="cbmr">'+(hideRec||x.rec==null?"":"<small>"+imesc(t("cb.r.recIs",{x:t(x.rec?"cb.r.yes":"cb.r.no")}))+"</small>")+
+ '<div class="cbaw" role="radiogroup" aria-label="'+imesc(x.q)+'">'+[1,0].map(function(v){return'<button type="button" role="radio" class="glass cap txt press" aria-checked="'+(D.multi[i]===v)+'" data-cbaw="'+i+":"+v+'" data-cbak="'+imesc(x.key)+'" data-cbof="'+id+'">'+t(v?"cb.r.yes":"cb.r.no")+"</button>"}).join("")+"</div></div>"}
 function cbITh(u,k,id,label){return'<button type="button" class="cbith press" data-cbiimg="'+imesc(k)+'" data-cbof="'+id+'" aria-label="'+imesc(t("cb.img.open",{x:label}))+'"><img alt="" src="'+imesc(u)+'"></button>'}
 function cbIBar(c,k){var id=imesc(c.id),n=cbINote(c.id,k),v=n.voice;
  return'<div class="cbiio"><div class="cbrec cbirec" data-cbirec="'+k+'" data-cbof="'+id+'"></div><div class="cbisay">'+kitInputBox('<textarea rows="1" maxlength="600" enterkeyhint="done" placeholder="'+imesc(t("cb.i.ph"))+'" aria-label="'+imesc(t("cb.i.ph"))+'" data-cbin="'+k+'" data-cbof="'+id+'">'+imesc(n.text||"")+"</textarea>"+
   '<button type="button" class="imsend press mic" data-cbimic="'+k+'" data-cbof="'+id+'" aria-label="'+imesc(t("chat.rec.holdToTalk"))+'"'+(n.up?" disabled":"")+">"+kitInputGlyph(false)+"</button>",true)+"</div>"+
   (n.up?'<span class="cbivc">'+IC.wave+"<span>"+imesc(t("cb.i.saving"))+"</span></span>":v?'<span class="cbivc">'+IC.wave+"<span>"+imesc(t("cb.i.voice",{d:fmt(v.s)}))+'</span><button type="button" class="press" data-cbivx="'+k+'" data-cbof="'+id+'" aria-label="'+imesc(t("cb.i.voiceX"))+'">&times;</button></span>':"")+"</div>"}
-function cbIItems(c,D,id){return'<ol class="cbmul">'+c.reply.items.map(function(x,i){var k=String(i);
+function cbIOrph(c){var pre=c.id+"#~",h="";Object.keys(CB.draft).forEach(function(k){if(k.indexOf(pre)!==0)return;var n=CB.draft[k],tx=(n.text||"").trim(),v=n.voice&&n.voice.id;if(!tx&&!v)return;
+ h+='<div class="cbiorph"><b>'+imesc(t("cb.i.orph",{q:n.q||""}))+"</b>"+(tx?"<p>"+imesc(n.text)+"</p>":"")+(v?'<audio controls preload="none" src="'+imesc(cfFileUrl(n.voice.id))+'"></audio>':"")+'<button type="button" class="glass cap txt press" data-cbiox="'+imesc(k.slice(pre.length))+'" data-cbof="'+imesc(c.id)+'">'+imesc(t("cb.i.orphX"))+"</button></div>"});return h}
+function cbIItems(c,D,id){return cbIOrph(c)+'<ol class="cbmul">'+c.reply.items.map(function(x,i){var k=String(i);
  return'<li class="'+(x.img?"cbirow":"cbinoimg")+(D.cur===k?" cbicur":"")+'" data-cbrow="'+k+'">'+(x.img?cbITh(x.img,k,id,x.q):"")+'<div class="cbib"><span>'+imesc(x.q)+"</span>"+cbIYn(c,i,D)+cbIBar(c,k)+"</div></li>"}).join("")+"</ol>"}
 function cbIOpt(o,D,id){var l=/^[a-z]$/i.test(o.k)?o.k.toUpperCase()+" \u00b7 ":"";return'<button class="cbopt press" role="radio" aria-checked="'+(D.pick===o.k)+'" data-cbpick="'+imesc(o.k)+'" data-cbof="'+id+'"><span><b>'+
  imesc(l+o.t)+"</b>"+(o.sub?"<small>"+imesc(o.sub)+"</small>":"")+"</span>"+(o.rec?cbChip("rec",t("cb.r.rec")):"")+'<i class="cboptck" aria-hidden="true">'+CBI.ok+"</i></button>"}
 function cbIOpts(c,D,id){return'<div class="cbopts" role="radiogroup" aria-label="'+t("cb.h.reply")+'">'+c.reply.opts.map(function(o){var b=cbIOpt(o,D,id);
  return o.img?'<div class="cbiopt'+(D.cur===o.k?" cbicur":"")+'" data-cbrow="'+imesc(o.k)+'">'+cbITh(o.img,o.k,id,o.t)+b+"</div>":b}).join("")+"</div>"}
-function cbIState(c){var M=cbDraft(c.id).multi||[],s={yes:0,no:0,miss:0,said:0};M.forEach(function(v){if(v===1)s.yes++;else if(v===0)s.no++;else s.miss++});
- c.reply.items.forEach(function(x,i){var n=CB.draft[c.id+"#"+i];if(n&&((n.text||"").trim()||n.voice))s.said++});s.pass=!s.miss&&!s.no&&!s.said;return s}
+function cbIState(c){var M=cbChoiceDraft(c).multi||[],s={yes:0,no:0,miss:0,said:0,uploading:false};
+ c.reply.items.forEach(function(x,i){var v=M[i],n=CB.draft[c.id+"#"+i];if(v===1)s.yes++;else if(v===0)s.no++;else s.miss++;
+  if(n){if((n.text||"").trim()||n.voice)s.said++;if(n.up)s.uploading=true}});
+ s.canSend=!!(s.yes||s.no||s.said)&&!s.uploading;return s}
 function cbIFootH(c){var s=cbIState(c),sum=[s.yes?t("cb.i.nYes",{n:s.yes}):"",s.no?t("cb.i.nNo",{n:s.no}):"",s.said?t("cb.i.nSaid",{n:s.said}):"",s.miss?t("cb.i.nMiss",{n:s.miss}):""].filter(Boolean).join(" \u00b7 ");
- return'<p class="cbisum">'+imesc(sum)+'</p><div class="cbbtns"><button class="cbb press'+(s.miss?" cbiwait":" pri")+'" data-cbigo="'+imesc(c.id)+'">'+(s.miss?"":s.pass?CBI.ok:IC.up)+"<span>"+imesc(s.miss?t("cb.i.nMiss",{n:s.miss}):t(s.pass?"cb.r.pass":"cb.i.fix"))+"</span></button></div>"}
+ return'<p class="cbisum">'+imesc(sum)+'</p><div class="cbbtns"><button class="cbb pri press" data-cbigo="'+imesc(c.id)+'"'+(s.canSend?"":" disabled")+'>'+CBI.ok+"<span>"+imesc(t(s.said?"cb.sendComment":"cb.r.pick"))+"</span></button></div>"}
 function cbIFoot(c){return'<div class="cbift">'+cbIFootH(c)+"</div>"}
-function cbIAns(c){var a=c.ans;if(!cbIHas(c)||c.reply.mode!=="multi"||!a.picks)return"";var N=a.notes||{};
- return'<span class="cbians">'+c.reply.items.map(function(x,i){var n=N[x.key]||{};return"<em><b>"+(i+1)+". "+imesc(t(a.picks[x.key]?"cb.r.yes":"cb.r.no"))+"</b>"+(n.text?"\u3000"+imesc(n.text):"")+(n.voice?"\u3000\u00b7 "+imesc(t("cb.i.voiceShort")):"")+"</em>"}).join("")+"</span>"}
+function cbIAns(c,a){a=a||c.ans;if(c.reply.mode!=="multi"||!a||!a.picks&&!a.notes)return"";var N=a.notes||{},P=a.picks||{};
+ return'<span class="cbians">'+c.reply.items.map(function(x,i){var n=Object.hasOwn(N,x.key)?N[x.key]:{},v=Object.hasOwn(P,x.key)?P[x.key]:null;
+  if(v===null&&!n.text&&!n.voice)return"";
+  return"<em><b>"+(i+1)+". "+(v===null?"":imesc(t(v?"cb.r.yes":"cb.r.no")))+"</b>"+(n.text?"\u3000"+imesc(n.text):"")+(n.voice?"\u3000"+imesc(t("cb.i.voiceShort")):"")+"</em>"}).join("")+"</span>"}
 function cbIInView(r){try{r.scrollIntoView({block:"center"})}catch(_){}}
-function cbIGo(id){var c=CBD.cd(cbS(),id),D=cbDraft(id);if(!c||c.ans||!D.multi)return;var s=cbIState(c);
- if(s.miss){var i=D.multi.findIndex(function(v){return v!==0&&v!==1});D.cur=String(i);toast(t("cb.i.missAt",{n:i+1}));cbPaintWin();var r=document.querySelector("#cbW .cbicur");if(r)cbIInView(r);return}
- if(c.reply.items.some(function(x,i){var n=CB.draft[id+"#"+i];return n&&n.up})){toast(t("cb.i.wait"));return}
- if(cbRecOwn()&&CB.vw.it!=null){toast(t("cb.i.recOn"));return}
- if(s.pass&&cbHeavy(c)){D.conf=true;cbPaintWin();var su=$("cbsure");su&&su.focus({preventScroll:true});return}
- cbAnswer(id,s.pass)}
+function cbIGo(id){var c=CBD.cd(cbS(),id);if(!c||c.ans||c.held||!cbIState(c).canSend)return;
+ cbSubmitChoice(c,false)}
 /* the recording made on an item's bar: kept on the card (demo: in memory only), shown on the item as "voice 0:03 ×" */
 function cbIVoice(cid,k,blob,sec){var n=cbINote(cid,k),done=function(v){n.up=0;n.voice=v;cbIRepaint();if(v)toast(t("cb.i.saved",{n:+k+1}))};
  if(!cfOn()||!blob){done({id:"",s:sec});return}n.up=1;cbIRepaint();
@@ -244,14 +269,37 @@ function cbIPanel(scroll){var l=$("cblb"),w=CBL.it;if(!l||!w)return;var c=CBD.cd
  var W=$("cbW");if(W)[].forEach.call(W.querySelectorAll("[data-cbrow]"),function(r){var on=r.dataset.cbrow===k;r.classList.toggle("cbicur",on);if(on&&scroll)cbIInView(r)})}
 /* clicks inside the viewer's answer panel (the viewer lives outside the window, so the window's click handler does not see them) */
 function cbIClick(tg,b,d,e){if(tg.closest("[data-cbirec]")){cbRecKeys(b,d);return}
- if(d.cbaw){var yn=d.cbaw.split(":"),D=cbDraft(d.cbof);if(D.multi)D.multi[+yn[0]]=+yn[1]}
+ if(d.cbaw){cbAwSet(d)}
  else if(d.cbpick!=null)cbDraft(d.cbof).pick=d.cbpick;
  else if(d.cbivx!=null)cbINote(d.cbof,d.cbivx).voice=null;
+ else if(d.cbiox!=null)delete CB.draft[d.cbof+"#~"+d.cbiox];
  else if(d.cbimic!=null){if(!e.detail)vlTap("cb",true,void 0,b);return}
  else return;
  cbIRepaint()}
 /*{{LEGACY:s01}}*/
 /*{{LEGACY:s02}}*/
+/* One submit row, even when editing the first of many questions. Let the
+   existing bottom inset follow the keyboard; return the row to its list on blur. */
+addEventListener("focusin",function(e){var a=e.target;
+ if(!a.matches?.("#cbreply .cbmul textarea[data-cbin]"))return;
+ var v=a.closest(".cbwv"),list=a.closest(".cbmul"),foot=list.nextElementSibling,slot=v?.parentElement.querySelector(".cbsayw");
+ if(!foot?.matches(".cbift")||!slot)return;
+ /* WebKit would blur and move the row back between mouse down and click. */
+ function hold(e){if(foot.parentNode===slot&&e.target.closest("[data-cbigo]"))e.preventDefault()}
+ function restore(){if(foot.parentNode===slot)list.after(foot)}
+ function done(){ro.disconnect();cancelAnimationFrame(frame);restore();foot.removeEventListener("mousedown",hold);a.removeEventListener("input",schedule)}
+ function reveal(){
+  if(!a.isConnected||!foot.isConnected||document.activeElement!==a){done();return}
+  if(document.documentElement.matches(".imkb,.tier-short")){if(foot.parentNode!==slot)slot.appendChild(foot)}else restore();
+  DQLayout.reveal(v,a,{block:"nearest"});
+  /* Rebase keep after revealing: resize would otherwise restore the pre-keyboard anchor. */
+  DQLayout.keep(v,noop)}
+ /* The viewport and the list can resize independently (late thumbnails). */
+ var frame,ro=new ResizeObserver(schedule);
+ function schedule(){cancelAnimationFrame(frame);frame=requestAnimationFrame(reveal)}
+ [v,list,a].forEach(function(x){ro.observe(x)});
+ foot.addEventListener("mousedown",hold);
+ a.addEventListener("input",schedule);a.addEventListener("blur",done,{once:true})},true);
 addEventListener("input",function(e){var q=e.target.dataset;if(!q||q.cbin==null||!q.cbof)return;cbINote(q.cbof,q.cbin).text=e.target.value;
  [].forEach.call(document.querySelectorAll('textarea[data-cbin="'+q.cbin+'"]'),function(x){if(x!==e.target&&x.dataset.cbof===q.cbof){x.value=e.target.value;taGrow(x)}});
  var c=CBD.cd(cbS(),q.cbof),f=document.querySelector("#cbW .cbift");if(c&&f&&!c.ans)f.innerHTML=cbIFootH(c)},true);
@@ -389,7 +437,7 @@ function cbClock(ms){var d=new Date(ms+324e5),p=function(n){return(n<10?"0":"")+
 function cbRs(tk,lanesOnly){if(tk.g==="done"||tk.g==="dropped")return null;var L=cbLn(tk).filter(function(l){return l.state!=="done"}),F=L.filter(cbFresh),S=L.filter(function(l){return l.state==="doing"&&!cbFresh(l)});
  if(F.length)return{k:"doing",at:Math.max.apply(null,F.map(cbBeat)),L:F};
  if(S.length)return{k:"stale",at:Math.max.apply(null,S.map(cbBeat)),L:S};
- if((tk.g==="wait"||tk.who==="owner"&&cbCardOf(tk.id,null,true))&&!lanesOnly)return{k:"you"};
+ if(tk.g==="wait"&&!lanesOnly)return{k:"you"};
  var P=L.filter(function(l){return l.pause});
  if(L.length&&P.length===L.length){var R=P.map(function(l){return cfMs(l.resumeAt)}).filter(function(n){return n>Date.now()}).sort(function(a,b){return a-b}),N=P.filter(function(l){return l.note})[0];return{k:"pause",at:R[0]||0,why:N?N.note:""}}
  var Q=L.map(function(l){return l.queueAhead}).filter(function(n){return typeof n==="number"});
@@ -680,20 +728,12 @@ function cbPage(id){var s=cbS(),tk=CBD.tk(s,id);if(!tk)return'<div class="cbempt
  var c=cbCardOf(id,null,true),action=cbActionTitle(c),la=s.cards.filter(function(x){return x.ticket===id&&x.ans}).sort(function(a,b){return b.ans.at-a.ans.at})[0],dep=tk.dep&&cbTix(tk.dep),n=0,h="",
   sec=function(k,body){n++;return'<section class="cbs"'+(k==="cb.h.reply"?' id="cbreply" tabindex="-1"':"")+'><h4><i>'+n+"</i>"+t(k)+"</h4>"+body+"</section>"};
  /* The pending action is content, not floating chrome: long actions must scroll past the reply bar. */
- h+='<div class="cbdk">'+(c?cbKindChip("k-"+cbGrpOf(c.kind),c.kind):"")+cbPTag(tk)+cbTypeChip(tk.type)+(tk.from?cbChip("idea",t("cb.idea.from")):"")+(c?'<span class="cbw">'+imesc(cbWaited(c.at))+"</span>":cbChip("s-"+tk.g,t("cb.tg."+(tk.g==="queue"?"run":tk.g))))+'</div><h2 class="cbdt'+(action?' cb-action-title':'')+'" id="cbwt">'+imesc(action||tk.title)+"</h2>";
+ h+='<div class="cbdk">'+(c?cbKindChip("k-"+cbGrpOf(c.kind),c.kind):"")+cbPTag(tk)+cbTypeChip(tk.type)+(tk.from?cbChip("idea",t("cb.idea.from")):"")+(c?cbWaitBadge(c):cbChip("s-"+tk.g,t("cb.tg."+(tk.g==="queue"?"run":tk.g))))+'</div><h2 class="cbdt'+(action?' cb-action-title':'')+'" id="cbwt">'+imesc(action||tk.title)+"</h2>";
  if(action)h+='<p class="cbticket-sub">'+imesc(tk.title)+"</p>";
  if(cbPlace(tk))h+='<p class="cbticket-sub cb-place">'+imesc(cbPlace(tk))+"</p>";
- if(la&&la.claim&&tk.g!=="done"&&tk.g!=="dropped"){
-  var claim=la.claim,start=cfMs(claim.startedAt);
-  /* A running card still belongs to this ticket after the return leaves Recent Instructions. */
-  if(start&&la.ans.receipt==="handled"){
-   var work=(s.pulse&&s.pulse.tickets||[]).find(function(x){return x&&x.ticket===id});
-   if(work&&Array.isArray(work.cards))work.cards.forEach(function(x){var at=x&&cfMs(x.startedAt);if(at&&at>=start&&x.status==="running"&&cbPuRole(x.role)!=="oth"){claim=x;start=at}});
-  }
-  h+='<div class="cbdk">'+cbChip("cbclaim",claim.role?t("cb.claim.started",{role:t("cb.pu.r."+claim.role),time:cbClock(cfMs(claim.startedAt))}):t("cb.claim.waiting"))+"</div>";
- }
+ if(c||la)h+='<div class="cbdk">'+cbChip("cbclaim",cbPickup(tk))+"</div>";
  if(c){var ub=c.kind==="unblock",see=c.see||{};
-  h+=sec("cb.h.todo",'<p class="cbtodo">'+cbRichC(c,"todo",c.todo||"")+"</p>"+(c.ifnot?'<p class="cbifn">'+cbRich(t("cb.ifnot",{x:c.ifnot}))+"</p>":""));
+  h+=sec("cb.h.todo",'<p class="cbtodo">'+cbRichC(c,"todo",c.todo||"")+"</p>"+cbIfNot(c,"cbifn"));
   h+=sec(ub?"cb.h.where":"cb.h.see",cbReleaseLog(c,false)+'<p class="cbp1">'+cbRichC(c,"see",see.text||"")+"</p>"+cbImgs(see.imgs,c.kind==="release"&&!!c.notVerified)+cbPath(see.path)+cbGoBtn(c,"","big")+(see.link&&!see.link.url?'<p class="cbaddr">'+imesc(t("cb.addrProto"))+"</p>":"")+(see.report?'<div class="cbrep">'+(see.sample?cbChip("smp",t("cb.sample")):"")+cbMdS(see.report)+"</div>":""));
   h+=sec(ub?"cb.h.do":"cb.h.try",cbReleaseLog(c,true)+(c.releaseLog&&c.steps.length?"<h5>"+imesc(t("cb.release.currentTrial"))+"</h5>":"")+(cbSteps(c)||'<p class="cbp1">'+t("cb.try.none")+"</p>"));
   if(c.kind==="release"&&c.notVerified&&c.notVerified!=="无")h+='<section class="cbs">'+cbReleaseNotVerified(c)+"</section>";
@@ -1056,7 +1096,7 @@ function cbClose(pop){if(!CB.det)return;if(cbRecOwn()&&CB.vw.draft)cbCancelDraft
 addEventListener("popstate",function(e){if(CB.det&&CB.hist&&!(e.state&&e.state.cb)){CB.hist=0;cbClose(true)}});
 function cbAnswer(id,ok){var s=cbS(),c=CBD.cd(s,id),D=cbDraft(id);if(!c||c.ans)return;var m=c.reply&&c.reply.mode||"pass",tx;
  if(m==="choice"){var o=c.reply.opts.filter(function(x){return x.k===D.pick})[0];if(!o)return;tx=o.t}
- else if(m==="multi")tx=c.reply.items.map(function(x,i){return(i+1)+" "+t(D.multi[i]?"cb.r.yes":"cb.r.no")}).join(t("cb.sep"));
+ else if(m==="multi")tx=cbPickSummary(c,cbSelections(c).picks||{});
  else tx=t(m==="done"?"cb.r.done":m==="close"?"cb.r.close":c.kind==="dev"?"cb.r.approve":"cb.r.pass");
  if(!tx)return;CB.last=id;delete CB.draft[id];dqdSoon();if(ok){CB.det=null;var hadHist=CB.hist;CB.hist=0;if(hadHist)try{history.back()}catch(_){}}
  CBD.reply(CH.cur,id,{ok:!!ok,text:tx});
@@ -1101,6 +1141,7 @@ addEventListener("click",function(e){var tg=e.target;if(!tg.closest||!cbOn())ret
  if(d.cbiimg!=null){eat();cbIView(d.cbof,d.cbiimg);return}
  if(d.cbimic!=null){eat();if(!e.detail)vlTap("cb",true,void 0,b);return}   /* keyboard / switch / screen reader (no pointer: detail 0) = hands-free; a press is handled on pointerdown */
  if(d.cbivx!=null){eat();cbINote(d.cbof,d.cbivx).voice=null;cbPaintWin();return}
+ if(d.cbiox!=null){eat();delete CB.draft[d.cbof+"#~"+d.cbiox];dqdSoon();cbPaintWin();return}
  if(d.cbigo){eat();cbIGo(d.cbigo);return}
  if(b.id==="cbsyb"&&b.classList.contains("mic")){eat();vlTap("cb");return}
  if(d.cbcard&&b.tagName==="A"&&cbPlanNative(b,e))return;
@@ -1133,14 +1174,14 @@ addEventListener("click",function(e){var tg=e.target;if(!tg.closest||!cbOn())ret
  if(d.cboptimg!=null){var preview=cbCardOf(CB.det,null,true);if(preview&&preview.see)cbLb(preview.see.imgs,+d.cboptimg);return}
  if(d.cbck!=null){cfCheck(d.cbof,d.cbck);return}
  if(d.cbpick!=null){cbDraft(d.cbof).pick=d.cbpick;cbPaintWin();return}
- if(d.cbaw){var yn=d.cbaw.split(":"),D=cbDraft(d.cbof);if(D.multi)D.multi[+yn[0]]=+yn[1];cbPaintWin();return}
+ if(d.cbaw){cbAwSet(d);cbPaintWin();return}
  if(d.cbfix){var fd=cbDraft(d.cbfix);fd.fix=!fd.fix;dqdSoon();cbPaintWin();var fs=$("cbsy");if(fd.fix&&fs){fs.focus({preventScroll:true});cbJump("reply")}return}
  if(d.cbfixx){cbDraft(d.cbfixx).fix=false;dqdSoon();cbPaintWin();var fs2=$("cbsy");if(fs2)fs2.focus({preventScroll:true});return}
  if(d.cbupx!=null){var UD=cbDraft(d.cbof);UD.files&&UD.files.splice(+d.cbupx,1);cbPaintWin();return}
  if(d.cbupgo){cfUpload(d.cbupgo);return}
  if(d.cbjump){cbJump(d.cbjump,true);return}
  if(d.cbrethink){cfRethink(d.cbrethink);return}
- if(d.cbok){var hc=CBD.cd(cbS(),d.cbok);if(hc&&!hc.ans&&cbHeavy(hc)&&!d.cbsure){cbDraft(d.cbok).conf=true;cbPaintWin();var su=$("cbsure");su&&su.focus({preventScroll:true});return}cbAnswer(d.cbok,true);return}
+ if(d.cbok){var hc=CBD.cd(cbS(),d.cbok);if(hc)cbSubmitChoice(hc,!!d.cbsure);return}
  if(d.cbconfx){cbDraft(d.cbconfx).conf=false;cbPaintWin();return}
  if(d.cbsay){cbSay(d.cbsay);return}
  if(d.cbflx){cbFlash(null);return}
@@ -1178,7 +1219,7 @@ function cbRecDown(e,b){if(!b||e.button>0||!CB.det)return;e.preventDefault();try
 document.addEventListener("pointerdown",function(e){var b=e.target.closest&&e.target.closest("#cbsyb.mic,[data-cbimic]:not(:disabled)");if(!b||S.g!==3||!cbOn())return;e.stopPropagation();cbRecDown(e,b)},true);
 /* the chat draws the recorder into #imir; while the window owns the recording it is drawn into #cbrec (ids swapped for that one call) */
 function cbRecClear(keep){[].forEach.call(document.querySelectorAll("#cbrec,[data-cbirec]"),function(g){if(g!==keep&&(g.firstChild||g.classList.contains("on"))){g.innerHTML="";g.classList.remove("on")}})}
-var cb0pin=imPaintIn;imPaintIn=function(){var Rc=CH.rec;if(!cbRecOwn()){if(CB.vw&&!Rc)CB.vw=null;cbRecClear();return cb0pin.apply(this,arguments)}
+var cb0pin=imPaintIn;imPaintIn=function(){var Rc=CH.rec;if(!cbRecOwn()){if(CB.vw&&!Rc)CB.vw=null;cbRecClear();var r0=cb0pin.apply(this,arguments);if(!Rc&&CB.det)cfVoiceOpen(CB.det);return r0}   /* recorder emptied (sent / deleted): bring back the next held recording */
  var bar=$("imir"),box=cbRecEl(),oid=box&&box.id;cbRecClear(box);if(box&&bar){bar.id="imir-cbhold";box.id="imir";try{cb0pin.apply(this,arguments)}finally{if(oid)box.id=oid;else box.removeAttribute("id");bar.id="imir"}box.classList.add("on")}
  CH.rec=null;try{return cb0pin.apply(this,arguments)}finally{CH.rec=Rc}};
 /* the keys of the recorder strip drawn over a card's input bar (the card's own, or an item's) */
@@ -1288,22 +1329,24 @@ function cfTk(x,old){var ch={},R=x.reach||{};Object.keys(R).forEach(function(k){
  if(old){if(old.notes)t.notes=old.notes;if(old.talk)t.talk=old.talk;if(old.annotations)t.annotations=old.annotations;if(old._talkd)t._talkd=old._talkd;if(old.lanes)t.lanes=old.lanes;if(old.from&&t.from)t.from.title=old.from.title}return t}
 function cfRcText(r){return r==="queued"?t(CFL.pm.listening?"cb.rc.queued":"cb.rc.left"):r==="seen"?t("cb.rc.seen"):r==="joined"?t("cb.rc.joined"):r==="handled"?t("cb.rc.handled"):r==="imported"?t("cb.rc.imported"):""}
 function cfStepName(k){return CFSTEPS.indexOf(k)>=0?t("cb.s."+k):CFL.sn[k]||k}
-function cfAns(c,a){var m=c.mode0,tx;if(!a.ok)tx=a.text||"";
- else if(m==="yesno")tx=c.reply.items.map(function(x,i){return(i+1)+" "+t(a.picks&&a.picks[x.key]?"cb.r.yes":"cb.r.no")}).join(t("cb.sep"));
+function cfAns(c,a){var m=c.mode0,ok=a.decision==="pass"?true:a.decision==="rework"?false:!!a.ok,tx;if(!ok)tx=a.text||(m==="yesno"?cbPickSummary(c,a.picks||{}):"");
+ else if(m==="yesno")tx=cbPickSummary(c,a.picks||{});
  else if(m==="choice"){var o=c.reply.opts.filter(function(y){return y.k===a.choice})[0];tx=o?o.t:String(a.choice||"")}
  else if(m==="upload")tx=(a.files||[]).map(function(f){return f.name}).join(", ");
  else tx=t(m==="done"?"cb.r.done":m==="close"?"cb.r.close":c.kind==="release"?"cb.r.pass":m==="approve"||c.kind==="dev"?"cb.r.approve":"cb.r.pass");
  var ap=a.applied||{},to=ap.to||{},fr=ap.from||{},say=to.column==="done"?t("cf.say.closed"):to.step&&to.step!==fr.step?t("cf.say.to",{x:cfStepName(to.step)}):"";
  /* an imported reply (answer.imported, public collaboration contract 变更 09:31 item 2 / 10:26) is marked as such and has no "handed to the PM" receipt */
- var rcp=a.imported?"imported":a.receipt;return{ok:!!a.ok,at:cfMs(a.at),text:tx,say:say,receipt:rcp,rc:cfRcText(rcp),imp:!!a.imported,files:a.files||[],picks:a.picks||null,notes:a.notes||null,annotations:a.annotations||[],q:a.source==="pm_final"&&a.heldText||"",lb:a.label||"fix",from:a.from||null}}
+ var rcp=a.imported?"imported":a.receipt;return{ok:ok,decision:a.decision,at:cfMs(a.at),text:tx,say:say,receipt:rcp,rc:cfRcText(rcp),imp:!!a.imported,files:a.files||[],picks:a.picks||null,notes:a.notes||null,annotations:a.annotations||[],q:a.source==="pm_final"&&a.heldText||"",originalLabel:a.label,from:a.from||null}}
 function cfFileUrl(id){return id?"/api/collab/files/"+encodeURIComponent(id):""}   /* T-136: an item's / option's picture */
 function cfCard(x){var rp=x.reply||{},m=rp.mode||"pass",see=x.see||{},tr=x.try||{};
  var c={id:x.id,ticket:x.ticket,kind:x.kind,at:cfMs(x.issuedAt),rev:x.rev,todo:x.todo||"",ifnot:x.ifNot||"",mode0:m,held:x.state==="held",hold:x.state==="held"&&x.hold?{text:x.hold.text||"",at:cfMs(x.hold.at),lb:x.hold.label||"fix"}:null,wd:x.state==="withdrawn",wr:x.withdrawReason||"",wa:cfMs(x.withdrawnAt),p:x.project||null,
+  waitsForOwner:x.waitsForOwner,noReply:x.noReply,
   see:{text:see.text||"",path:see.path||[],link:cfLink(see.link),label:see.label||null,report:see.report||null,imgs:(see.images||[]).map(function(i){return{u:"/api/collab/files/"+encodeURIComponent(i.fileId),c:i.caption||""}})},
   steps:(tr.steps||[]).map(function(s){return{d:s["do"],e:s.expect,img:s.image&&s.image.fileId?{u:cfFileUrl(s.image.fileId),c:s.image.caption||""}:null,no:s.noShot||""}}),tryNone:tr.none||"",more:x.more||[],releaseLog:x.releaseLog||null,notVerified:x.notVerified||"",ro:x.state!=="pending",ck:(x.checklist||[]).map(function(i){return{id:i.id,n:i.n,tx:i.text,on:!!i.checked}}),
   reply:m==="yesno"?{mode:"multi",items:(rp.items||[]).map(function(i){return{key:i.key,q:i.q,rec:i.rec===true?1:i.rec===false?0:null,img:cfFileUrl(i.image)}})}
    :m==="choice"?{mode:"choice",opts:(rp.options||[]).map(function(o){return{k:o.key,t:o.title,sub:o.sub||"",rec:!!o.rec,img:cfFileUrl(o.image)}})}
    :m==="upload"?{mode:"upload",accept:rp.accept||[],max:rp.max||1,secret:!!rp.secret,label:rp.label||""}:{mode:m}};
+ if(c.hold)Object.assign(c.hold,{intent:x.hold.intent,decision:x.hold.decision,picks:x.hold.picks,choice:x.hold.choice,notes:x.hold.notes});
  if(x.state==="answered"&&x.answer){c.ans=cfAns(c,x.answer);c.claim=x.claim}return c}
 function cfMsg(x){return{id:x.id,kind:x.kind,ticket:x.ticket||null,p:x.project||null,at:cfMs(x.at),unread:x.unread?1:0,ra:cfMs(x.readAt),text:x.text||""}}
 function cfIdeaM(x,old){return{id:x.id,p:x.project||null,title:x.title||"",said:(x.said&&x.said.length?x.said.join("\n"):x.text)||"",got:x.text||"",at:cfMs(x.createdAt),st:x.state,
@@ -1313,6 +1356,9 @@ function cfChans(L){if(!L||!L.length)return;CBX.chan=L.map(function(c){return{k:
 function cfWf(w){if(!w)return;(w.steps||[]).forEach(function(s){cfStepReg(s.key,s.name,s.owners)})}
 /* the board response (O2) -> the store. Detail-only things (older answered cards, lines, lanes) are kept from the last O3 of that ticket */
 function cfApply(b){var S=CFS,old={},oi={},oc=cbmCards(S.cards),ol=S.loaded;S.tickets.forEach(function(x){old[x.id]=x});S.ideas.forEach(function(x){oi[x.id]=x});
+ /* T-511: releaseOwnersStatus "unavailable" = the owner source failed: drop the old map and show no assignee; absent = old server, old rule; a missing key under "available" = genuinely unassigned */
+ S.releaseOwnersStatus=b.releaseOwnersStatus==="available"||b.releaseOwnersStatus==="unavailable"?b.releaseOwnersStatus:null;
+ S.releaseOwners=S.releaseOwnersStatus==="unavailable"?{}:b.releaseOwners||{};
  S.droppedTickets=(b.droppedTickets||[]).map(function(x){return cfTk(x,old[x.id])});
  S.tickets=(b.tickets||[]).map(function(x){var tk=old[x.id];return tk&&tk.rev>x.rev?tk:cfTk(x,tk)}).concat(S.droppedTickets);
  var C={},W={},M={};Object.keys(CFL.dc).forEach(function(tid){(CFL.dc[tid].cards||[]).forEach(function(x){if(x.state==="withdrawn")W[x.id]=x;else if(x.state==="answered")C[x.id]=x});   /* pending ones only from the board: gone from it = no longer pending */(CFL.dc[tid].messages||[]).forEach(function(x){M[x.id]=x})});
@@ -1498,27 +1544,48 @@ CBD.read=function(cid,id,tid){if(!cfOn())return CFD0.read(cid,id,tid);var s=CFS,
 CBD.ideaSet=function(cid,id,st){if(!cfOn())return CFD0.ideaSet(cid,id,st);cfIdeaAct(id,st==="drop"?"drop":"park")};
 CBD.ideaMake=function(cid,id){if(!cfOn())return CFD0.ideaMake(cid,id);cfIdeaAct(id,"make_ticket");return null};
 /* ---- writes ---- */
-function cfAnswer(id,ok){var s=CFS,c=CBD.cd(s,id),D=cbDraft(id);if(!c||c.ans||D.busy||D.transcribing)return;var m=c.mode0,tx,b={clientId:cfCid("r"),rev:c.rev,ok:!!ok};
- if(m==="choice"){var o=c.reply.opts.filter(function(x){return x.k===D.pick})[0];if(!o)return;tx=o.t;b.choice=o.k}
- else if(m==="yesno"){if(!D.multi||D.multi.some(function(v){return v!==0&&v!==1})){toast(t("cf.r.pickAll"));return}b.picks={};c.reply.items.forEach(function(x,i){b.picks[x.key]=!!D.multi[i]});
-  tx=c.reply.items.map(function(x,i){return(i+1)+" "+t(D.multi[i]?"cb.r.yes":"cb.r.no")}).join(t("cb.sep"));
-  /* T-136: each item's note (text, the recording's file id) goes back with that item; sent back for changes, the text lists every item */
-  var nts={};c.reply.items.forEach(function(x,i){var n=CB.draft[id+"#"+i],q=n&&(n.text||"").trim();if(q||n&&n.voice&&n.voice.id){nts[x.key]={};if(q)nts[x.key].text=q;if(n.voice&&n.voice.id)nts[x.key].voice=n.voice.id}});
+function cbChoiceDraft(c){var D=cbDraft(c.id);cbKeySync(c,D);if(c.rev!=null&&D.choiceRev!==c.rev){D.choiceRev=c.rev;D.multi=null;D.pick=null;D.conf=false}return D}
+function cbSelections(c){var D=cbChoiceDraft(c),out={};
+ if(c.reply.mode==="multi"){
+  var P=Object.create(null);c.reply.items.forEach(function(x,i){var v=(D.multi||[])[i];if(v===0||v===1)P[x.key]=v===1});
+  if(Object.keys(P).length)out.picks=P;
+ }else if(c.reply.mode==="choice"&&c.reply.opts.some(function(o){return o.k===D.pick}))out.choice=D.pick;
+ return out}
+function cbPickSummary(c,picks){return c.reply.items.map(function(x,i){return Object.hasOwn(picks,x.key)?(i+1)+" "+t(picks[x.key]?"cb.r.yes":"cb.r.no"):""}).filter(Boolean).join(t("cb.sep"))}
+function cbWordDraft(c){var ta=CB.det===c.ticket&&$("cbsy");return ta&&ta.value.trim()?ta.value:""}
+function cbSubmitChoice(c,confirmed){var m=c.reply.mode,D=cbDraft(c.id);if(c.ans||c.held)return;
+ if(cbRecOwn()){toast(t("cb.i.recOn"));return}
+ var said=cbWordDraft(c)||(m==="multi"&&cbIState(c).said),yes=m!=="multi"||!cbIState(c).no;
+ if(!said&&yes&&cbHeavy(c)&&!confirmed){D.conf=true;cbPaintWin();var su=$("cbsure");su&&su.focus({preventScroll:true});return}
+ cbAnswer(c.id,yes||!cbIHas(c))}
+function cfAnswer(id,ok){var s=CFS,c=CBD.cd(s,id),D=cbDraft(id);if(!c||c.ans||c.held||D.busy||D.transcribing)return;
+ var m=c.mode0,tx,original=cbWordDraft(c),wk=dqdWKey(c.ticket),b=Object.assign({clientId:cfCid("r"),rev:c.rev,ok:!!ok},cbSelections(c));
+ if(original)b.text=original;
+ if(m==="choice"){var o=c.reply.opts.find(function(x){return x.k===b.choice});if(!o&&!b.text)return;tx=o&&o.t}
+ else if(m==="yesno"){
+  if(cbIState(c).uploading){toast(t("cb.i.wait"));return}
+  var nts=Object.create(null);c.reply.items.forEach(function(x,i){var n=CB.draft[id+"#"+i],q=n&&(n.text||"").trim();if(q||n&&n.voice&&n.voice.id){nts[x.key]={};if(q)nts[x.key].text=n.text;if(n.voice&&n.voice.id)nts[x.key].voice=n.voice.id}});
   if(Object.keys(nts).length)b.notes=nts;
-  if(!ok&&cbIHas(c)){b.text=Array.from(c.reply.items.map(function(x,i){var n=nts[x.key]||{};return(i+1)+" "+t(D.multi[i]?"cb.r.yes":"cb.r.no")+(n.text?"\uff1a"+n.text:"")+(n.voice?" ("+t("cb.i.voiceShort")+")":"")}).join("\n")).slice(0,600).join("");tx=t("cb.i.fix")}}
- else tx=t(m==="done"?"cb.r.done":m==="close"?"cb.r.close":c.kind==="release"?"cb.r.pass":m==="approve"||c.kind==="dev"?"cb.r.approve":"cb.r.pass");
+  if(!b.picks&&!b.notes&&!b.text)return;
+  tx=cbPickSummary(c,b.picks||{});
+ }else tx=t(m==="done"?"cb.r.done":m==="close"?"cb.r.close":c.kind==="release"?"cb.r.pass":m==="approve"||c.kind==="dev"?"cb.r.approve":"cb.r.pass");
+ var comment=!!(b.text||b.notes);
+ if(comment&&(m==="yesno"||m==="choice"))delete b.ok;
  CB.last=id;var tid=c.ticket;D.busy=true;
- CB.det=null;var hadHist=CB.hist;CB.hist=0;if(hadHist)try{history.back()}catch(_){}
+ if(!comment){CB.det=null;var hadHist=CB.hist;CB.hist=0;if(hadHist)try{history.back()}catch(_){}}
  cbPaint();
- svcRetry(function(){return cfReq("POST","/api/collab/cards/"+encodeURIComponent(id)+"/reply",b)}).then(function(r){var j=r.j||{};delete CB.draft[id];Object.keys(CB.draft).forEach(function(k){if(k.indexOf(id+"#")===0)delete CB.draft[k]});dqdSoon();cfMerge(j);
-   var tk=cbTix(tid);cbHi(tid);cbFlash({text:t(tk&&tk.g==="wait"?"cb.fl.stay":"cb.fl.replied",{x:tx,title:tk?tk.title:"",col:t("cb.tg."+(tk&&tk.g!=="queue"?tk.g:"run"))}),next:j.next?j.next.ticket:null,left:j.next?j.next.left:0});
-   cfPaint();window.dqTone&&dqTone()},
-  function(e){D.busy=false;cfConflict(e,tid)})}
+ svcRetry(function(){return cfReq("POST","/api/collab/cards/"+encodeURIComponent(id)+"/reply",b)}).then(function(r){var j=r.j||{};if(original)cfCardDraftSent(tid,{id:id},wk,original);delete CB.draft[id];Object.keys(CB.draft).forEach(function(k){if(k.indexOf(id+"#")===0&&k.indexOf(id+"#~")!==0)delete CB.draft[k]});dqdSoon();cfMerge(j);
+   var tk=cbTix(tid);cbHi(tid);cbFlash({text:j.card&&j.card.state==="held"?t("cb.commentHeld"):t(tk&&tk.g==="wait"?"cb.fl.stay":"cb.fl.replied",{x:tx,title:tk?tk.title:"",col:t("cb.tg."+(tk&&tk.g!=="queue"?tk.g:"run"))}),next:j.next?j.next.ticket:null,left:j.next?j.next.left:0});
+   cfPaint();if(comment&&CB.det===tid){if(CB.comp)cbWinBg(true);else cbPaintWin()}window.dqTone&&dqTone()},
+  function(e){D.busy=false;cfConflict(e,tid,{id:id,picks:b.picks,choice:b.choice,body:b})})}
 /* T-144: one tick; shown at once, stored on the server (so another device and the PM see it), put back if the server refuses */
 function cfCheck(id,k){var c=CBD.cd(CFS,id),i=cbCk(c,k);if(!c||!i||c.ro||c.ans||c.held)return;var on=!i.on;i.on=on;cbPaintWin();
  cfReq("POST","/api/collab/cards/"+encodeURIComponent(id)+"/check",{item:k,checked:on}).then(null,function(e){i.on=!on;cfConflict(e,c.ticket)})}
 /* 409: the card changed under him (PM revised / withdrew it, or it was answered on another device) -> fetch, show it again, say why */
-function cfConflict(e,tid){var k=e&&e.code;if(e&&e.body&&e.body.card)cfMerge({card:e.body.card});
+function cfConflict(e,tid,sent){var k=e&&e.code,said=sent&&(sent.picks&&Object.keys(sent.picks).length||sent.choice!=null);
+ /* T-511: the direct-reply route carries the picks too; a refused pick says so, clears the picks, keeps the words, never shows the generic line */
+ if(said&&(k==="selection_stale"||k==="bad_field")){cfSendFail(e,tid,{kind:"card",id:sent.id,comment:sent.body},true);return}
+ if(e&&e.body&&e.body.card)cfMerge({card:e.body.card});
  if(CB.det===tid&&k!=="card_changed"&&k!=="already_replied"&&k!=="card_not_pending"&&k!=="card_held"){cbPaintWin();toast(errText(e));return}
  var msg=k==="card_changed"||k==="already_replied"||k==="card_not_pending"||k==="card_held"?t("cf.e."+k):errText(e);
  cfLoad(true).then(function(){if(cbTix(tid))cbOpen(tid);cfDetail(tid);toast(msg)})}
@@ -1527,17 +1594,32 @@ function cfRethink(id){if(CFL.rethink)return;CFL.rethink=id;
  svcRetry(function(){return cfReq("POST","/api/collab/cards/"+encodeURIComponent(id)+"/rethink",{clientId:cfCid("r")})}).then(function(r){CFL.rethink=null;if(r.j&&r.j.idea)cfIdea(r.j.idea);CB.det=null;cbClose();cbFlash({text:t("cb.fl.rethink")});cfLoad(true);cfIdeasLoad(true)},function(e){CFL.rethink=null;toast(errText(e))})}
 /*{{POP:popups.js#idea}}*/
 /* the window's "say something": a chat message with collabRef (card while one is waiting, else the ticket; or the idea) */
+/* T-511: a card line that carried picks was refused because the card moved on (409 selection_stale) or an option is gone (400 bad_field):
+   nothing was saved, so show the card as it is now (the old picks are cleared with its revision), keep the words and attachments, say so plainly. */
+/* T-511: a recording whose card line was refused goes back into its card's recorder (preview, playable, not re-sent by itself);
+   if the card is not open or another recording is in the recorder, it waits for that card and comes back when it is opened with a free recorder */
+var CFV={};
+function cfVoiceBack(det,rv){(CFV[det]=CFV[det]||[]).push(rv);cfVoiceOpen(det)}   /* queue per card: a refused recording is appended, never overwrites an earlier one */
+function cfVoiceOpen(id){var q=CFV&&CFV[id];if(q&&q.length&&!CH.rec&&CB.det===id){var rv=q.shift();if(!q.length)delete CFV[id];CH.rec=rv.rec;CB.vw=rv.window;imPaintIn()}}
+function cfSendFail(e,det,ref,reopen){var k=e&&e.code,c=ref&&ref.kind==="card"&&ref.comment,picked=!!c&&(c.choice!=null||!!c.picks&&Object.keys(c.picks).length>0),said=t("cf.e.selection_stale");
+ if(k!=="selection_stale"&&!(k==="bad_field"&&picked)){toast(t("chat.cardSendFailed"));return}
+ /* say it at once; the refresh below may be slow or fail, and the old picks must not look saved meanwhile */
+ toast(said);var cid=ref.id,dd=cid&&CB.draft[cid];if(dd){dd.multi=null;dd.pick=null;dd.conf=false}if(e.body&&e.body.card)cfMerge({card:e.body.card});if(CB.det===det)cbPaintWin();else if(reopen&&cbTix(det))cbOpen(det);
+ cfLoad(true).then(function(){if(CB.det===det)cbPaintWin();else if(reopen&&cbTix(det))cbOpen(det)},function(e2){toast(errText(e2))})}
 function cfCardSending(det){return CH.out.some(function(m){return m._ct===det&&m._cardDone})}
 function cfCardDraftSent(det,ref,wk,original){var saved=dqdGet(wk),input=CB.det===det&&dqdWKey(det)===wk&&$("cbsy");
  if((input?input.value:saved&&saved.v||"")!==original)return;
  cbDraft(ref.id).fix=false;dqdPut(wk,"");if(input)baSetText("cbsy","")}
 var cf0say=cbSay;cbSay=function(id){if(!cfOn())return cf0say(id);var ta=$("cbsy"),tx=ta?ta.value.trim():"",ref,tk;if(!tx||!id)return;
  if(id.indexOf("idea:")===0)ref={kind:"idea",id:id.slice(5)};else{tk=cbTix(id);if(!tk)return;ref=cbMessageRef("cbsy",id)||{kind:"ticket",id:tk.id}}
+ var card=ref.kind==="card"&&CBD.cd(CFS,ref.id);
+ if(card&&!card.held&&["yesno","choice"].includes(card.mode0)){cfAnswer(card.id,true);return}
+ if(card&&!card.held&&ref.label==="fix"){cfAnswer(card.id,false);return}
  var k=baConv("cbsy",id),original=ta.value,wk=dqdWKey(id);if(!k)return;
  imensure(k).then(function(){var input=$("cbsy");if(CB.det!==id||!input||input.value.trim()!==tx)return;
   if(ref.kind==="card"){
    if(cfCardSending(id))return;
-   imsend(k,{kind:"text",text:tx,_cr:ref,_ct:id,_cardDone:function(e){if(e)toast(t("chat.cardSendFailed"));else cfCardDraftSent(id,ref,wk,original)}});return
+   imsend(k,{kind:"text",text:tx,_cr:ref,_ct:id,_cardDone:function(e){if(e)cfSendFail(e,id,ref);else cfCardDraftSent(id,ref,wk,original)}});return
   }
   input.value="";cbSyBtn();cfSaidLocal(id,tx);dqdPut(wk,"");DQD.src={b:wk,v:tx};imsend(k,{kind:"text",text:tx,_cr:ref,_ct:id});DQD.src=null;toast(t(ref.kind==="idea"?"cf.said.idea":"cb.said"))},function(e){toast(errText(e))})};
 function cfAfterSay(cr){var d=CB.det;if(!d||!cr)return;if(cr.kind==="idea"?d==="idea:"+cr.id:cr.kind==="ticket"?d===cr.id:cr.kind==="card"?(CBD.cd(CFS,cr.id)||{}).ticket===d:false)cfDetail(d)}
@@ -2084,7 +2166,7 @@ function baDo(box,key,tx,det,ref,recording,cardDraft){var L=BA.T[key],k=L.length
   if(baCur(box)===key){if(tx&&baText(box)===tx)baSetText(box,"");if(ref&&ref.kind==="card")cbDraft(ref.id).fix=false;baPaint(box)}
  }
  function cardDone(e){delete L.sending;delete L.voice;
-  if(e){if(recording&&!CH.rec&&CB.det===det){CH.rec=recording.rec;CB.vw=recording.window;imPaintIn()}toast(t("chat.cardSendFailed"));return}
+  if(e){if(recording)cfVoiceBack(det,recording);cfSendFail(e,det,ref);return}
   BA.T[key]=[];cfCardDraftSent(det,ref,cardDraft.key,cardDraft.text);if(baCur(box)===key)baPaint(box)
  }
  if(cardDraft){if(L.sending||cfCardSending(det))return;L.sending=true}
@@ -2254,6 +2336,7 @@ var bt0paint=cbPaint;cbPaint=function(){var r=bt0paint.apply(this,arguments);try
 var bt0read=CBD.read;CBD.read=function(cid,id,tid){var n=bt0read.apply(this,arguments);if(!btSrv()||!tid||tid==="-"||id)return n;var tk=cbTix(tid),hit=0;
  if(tk&&tk.newLines){tk.newLines=0;hit=1}if(BT.pm[tid]){delete BT.pm[tid];hit=1}cbS().cards.forEach(function(c){if(c.ticket===tid&&btCardNew(c)){c.seen=Date.now();hit=1}});if(hit)cfPaint();return n+hit};
 /* the window stays open while the PM writes on it: he is looking at it, so it is read (post again, keep the dots off) */
+var cfV0det=cfDetail;cfDetail=function(id){var r=cfV0det.apply(this,arguments);cfVoiceOpen(id);return r};
 if(typeof cfDetail==="function"){var bt0det=cfDetail;cfDetail=function(id){var r=bt0det.apply(this,arguments);try{var tk=!fdResultHold&&btSrv()&&CB.det===id&&cbTix(id);
   if(tk&&(tk.newLines>0||cbS().cards.some(function(c){return c.ticket===id&&btCardNew(c)}))){tk.newLines=0;cbS().cards.forEach(function(c){if(c.ticket===id&&btCardNew(c))c.seen=Date.now()});svcRetry(function(){return cfReq("POST","/api/collab/read",{ticket:id})},true).then(null,noop)}}catch(_){}return r}}
 /* b91's "PM replied" marks: from the server (newLines) while live; the in-page marks only bridge the second until the board is fetched again */

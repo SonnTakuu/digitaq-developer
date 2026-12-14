@@ -3427,6 +3427,9 @@ def cmd_adv_doc_put(ctx, a):
     body = {"baseRev": base, "root": doc["root"], "notes": doc.get("notes") or []}
     if doc.get("live") is not None:
         body["live"] = doc["live"]
+    for k in ("pages", "homeTitle"):   # 12-10 多页：一份设计的其余各页和第一页的页名（不带就留着原来的）
+        if k in doc:
+            body[k] = doc[k]
     if doc.get("title") is not None:
         body["title"] = doc["title"]
     if a.agent:
@@ -3462,6 +3465,15 @@ or what the field should be. The JSON error is printed to stdout as well as stde
   live.add   item:{id,op,target:{selector,text?},value?,kit?}   {"op":"live.add","item":{"id":"l1","op":"text","target":{"selector":"#title","text":"Albums"},"value":"My albums"}}
   live.remove id                                         {"op":"live.remove","id":"l1"}
 
+Pages (one design can have several pages; the first page is doc.root with page id "home", the others are doc.pages [{id,title,root}];
+node ids are unique across all pages, so set / move / add / remove work on any page by id):
+  page.add   page:{id,title,root}, index?            {"op":"page.add","page":{"id":"p2","title":"工单详情","root":{"id":"p2r","t":"NavigationStack","p":{},"c":[]}}}
+  page.set   id, key:"title", to                     {"op":"page.set","id":"home","key":"title","to":"看板首页"}
+  page.remove id                                     {"op":"page.remove","id":"p2"}   ("home" cannot be removed)
+  root       page, node (swap the page skeleton)     {"op":"root","page":"home","node":{"id":"s1","t":"NavigationSplitView","c":[{"id":"s1s","t":"Sidebar","c":[]},{"id":"s1d","t":"Detail","c":[<the old NavigationStack>]}]}}
+Where a tap goes (the designer's 点了去哪一页; works in 操作 / full-screen try):
+  set in:b   id, in:"b", key:"on", to:{tap:{go:PAGE}} {"op":"set","id":"o5","in":"b","key":"on","to":{"tap":{"go":"p2"}}}   (rows with data keys — sidebar, segment, filter row — emit "select": give both tap and select)
+
 Example:  nweb-pm adv doc patch CONVERSATION --ops - <<< '[{"op":"set","id":"n13","key":"text","to":"New text"}]'"""
 
 
@@ -3488,7 +3500,7 @@ def cmd_adv_doc_patch(ctx, a):
     if isinstance(ops, dict):
         ops = ops.get("ops")
     if not isinstance(ops, list) or not ops:
-        raise usage("--ops must be a JSON list of ops (move / add / remove / set / note / replace / live.add / live.remove)")
+        raise usage("--ops must be a JSON list of ops (move / add / remove / set / note / replace / live.add / live.remove / page.add / page.set / page.remove / root)")
     adv = adv_of(a)
     base = a.base_rev
     if base is None:

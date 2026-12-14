@@ -26,7 +26,7 @@ test('a settled legacy card for the same ticket cannot satisfy a later release',
   t.after(() => f.close());
   const old = await oldRelease(ctx, '0.69.0');
   assert.equal((await f.owner.req('POST', replyPath(old),
-    {json:{clientId:f.op(),rev:old.rev,ok:true,text:'上一版已确认'}})).status, 200);
+    {json:{clientId:f.op(),rev:old.rev,ok:true}})).status, 200);
   const prior = await read(old.id);
   const sends = [];
   f.app.push.background = fn => fn();
@@ -68,7 +68,7 @@ test('normal T-243 dispatch receipt identifies the original version, not a later
   assert.equal((await f.owner.req('POST',`/api/collab/cards/${old.id}/check`,
     {json:{item:'step:0',checked:true}})).status,200);
   assert.equal((await f.owner.req('POST',replyPath(old),
-    {json:{clientId:f.op(),rev:old.rev,ok:true,text:'上一版认可留言'}})).status,200);
+    {json:{clientId:f.op(),rev:old.rev,ok:true}})).status,200);
   const prior = await read(old.id);
   await reach(a.id, '0.69.0');
   const deduped = await dispatch('0.69.0');
@@ -169,7 +169,7 @@ test('withdrawn or answered legacy card without version evidence does not block 
     t.after(() => f.close());
     const old = await oldRelease(ctx);
     if (how === 'withdrawn') f.app.collab.store.db.prepare("UPDATE nweb_collab_card SET state='withdrawn',withdrawn_ms=?,withdraw_reason='并入 T-163' WHERE id=?").run(Date.now(), old.id);
-    else assert.equal((await f.owner.req('POST', replyPath(old), {json:{clientId:f.op(),rev:old.rev,ok:true,text:'好'}})).status, 200);
+    else assert.equal((await f.owner.req('POST', replyPath(old), {json:{clientId:f.op(),rev:old.rev,ok:true}})).status, 200);
     const settled = await read(old.id);
     assert.equal(settled.state, how);
     const req = {...copy,ticket:a.id,notify:'default',releaseLog:log,opId:f.op()};
@@ -222,7 +222,10 @@ test('same complete version on each card; Owner actions affect only their own ti
   const beforeFirst = await read(first.id);
   const rejected = await f.owner.req('POST', replyPath(second), { json: {clientId:f.op(),rev:second.rev,ok:false,text:'更新入口还是找不到'} });
   assert.equal(rejected.status, 200);
-  assert.equal((await read(second.id)).answer.ok, false);
+  const pendingLiaison = await read(second.id);
+  assert.equal(pendingLiaison.state, 'held');
+  assert.equal(pendingLiaison.answer, null);
+  assert.equal(pendingLiaison.hold.text, '更新入口还是找不到');
   assert.deepEqual(await read(first.id), beforeFirst);
   assert.deepEqual(await read(newer.id), newer);
   const versionAfter = '0.72.0';

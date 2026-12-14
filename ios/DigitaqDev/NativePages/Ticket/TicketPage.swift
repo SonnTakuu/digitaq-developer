@@ -69,6 +69,7 @@ private struct TicketBody: View {
     private var detail: TicketDetail { bundle.detail }
     private var t: TTicket { detail.ticket }
     private var pending: TCard? { TicketPage.pendingCard(detail) }
+    private var held: TCard? { detail.cards.first { $0.state == "held" } }
     private var lastAnswered: TCard? { detail.cards.filter { $0.state == "answered" }.max { ($0.answer?.at ?? "") < ($1.answer?.at ?? "") } }
     private var pmName: String { bundle.boot.pmName ?? TL.pmName }
 
@@ -77,6 +78,18 @@ private struct TicketBody: View {
             Section { header }.listRowBackground(Color.clear).listRowInsets(.init(top: 0, leading: 16, bottom: 4, trailing: 16))
             if let c = pending {
                 CardSections(card: c, ticket: t, model: model, ctx: ctx)
+            } else if let c = held {
+                Section {
+                    Label("留言已送达，待对接人处理", systemImage: "bubble.left")
+                    if let action = c.hold?.decision, action == "pass" || action == "fix" {
+                        Text("所选操作：\(action == "pass" ? TL.pass : TL.needsChanges)").font(.subheadline).foregroundStyle(.secondary)
+                    }
+                    if let text = c.hold?.text, !text.isEmpty { Text(text).font(.subheadline) }
+                    ForEach(c.reply?.items ?? []) { item in
+                        if let pick = c.hold?.picks?[item.key] { Text(item.q + " · " + (pick ? TL.yes : TL.no)) }
+                    }
+                    if let option = c.reply?.options?.first(where: { $0.key == c.hold?.choice }) { Text(option.title) }
+                }
             } else if let c = lastAnswered {
                 Section { AnsweredRow(card: c) }
             }
@@ -275,6 +288,7 @@ private struct CardReply: View {
     @FocusState private var focus: Bool
 
     private var mode: String { card.reply?.mode ?? "pass" }
+    private var hasChoices: Bool { mode == "choice" || mode == "yesno" }
     private var okTitle: String {
         mode == "done" ? TL.done : mode == "close" ? TL.close : card.kind == "dev" ? TL.approve : TL.pass
     }
@@ -298,10 +312,6 @@ private struct CardReply: View {
             }
         }
         .padding(.vertical, 4)
-        .onAppear {
-            if pick == nil { pick = card.reply?.options?.first(where: { $0.rec == true })?.key }
-            if picks.isEmpty { for i in card.reply?.items ?? [] { if let r = i.rec { picks[i.key] = r } } }
-        }
     }
 
     private var options: some View {
@@ -353,19 +363,18 @@ private struct CardReply: View {
         }
     }
 
-    private var items_ok: Bool { (card.reply?.items ?? []).allSatisfy { picks[$0.key] != nil } }
-    private var allYes: Bool { (card.reply?.items ?? []).allSatisfy { picks[$0.key] == true } }
+    private var hasWords: Bool { fixing && !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 
     private var buttons: some View {
         HStack(spacing: 8) {
-            Button(mode == "choice" || mode == "yesno" ? TL.say : TL.fix) {
+            Button(hasChoices ? TL.say : TL.fix) {
                 fixing.toggle(); if fixing { focus = true }
             }
             .buttonStyle(.glass).tint(fixing ? Color(uiColor: DigitaqChatKit.KitColor.accentFill) : nil)
             .accessibilityIdentifier("ticket.reply.fix")
             Spacer(minLength: 0)
             Button { Task { await submit() } } label: {
-                Label(fixing ? TL.sendLabel : (mode == "choice" || mode == "yesno" ? TL.pick : okTitle), systemImage: "checkmark")
+                Label(hasWords ? TL.sendLabel : (mode == "choice" || mode == "yesno" ? TL.pick : okTitle), systemImage: "checkmark")
             }
             .buttonStyle(.glassProminent)
             .disabled(model.sending || !canSubmit)
@@ -374,23 +383,22 @@ private struct CardReply: View {
     }
 
     private var canSubmit: Bool {
-        let said = !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        if fixing { return said }
+        if fixing && !hasChoices { return hasWords }
+        if hasWords { return true }
         if mode == "choice" { return pick != nil }
-        if mode == "yesno" { return items_ok }
-        return true
+        if mode == "yesno" { return !picks.isEmpty }
+        return !fixing
     }
 
     private func submit() async {
-        let said = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        let ok: Bool
-        var payloadPicks: [String: Bool]?
-        if mode == "yesno" { payloadPicks = picks }
-        if fixing { ok = false } else if mode == "yesno" { ok = allYes && said.isEmpty } else { ok = true }
-        if mode == "yesno" && !ok && said.isEmpty { fixing = true; focus = true; return }
-        let done = await model.reply(card: card, ok: ok, text: said, choice: ok && mode == "choice" ? pick : nil, picks: payloadPicks)
-        if done && ok { ctx.close() }
+        guard canSubmit, !model.sending else { return }
+        let said = hasWords
+        let ok: Bool? = said ? (hasChoices ? nil : false) : (mode != "yesno" || !picks.values.contains(false))
+        let done = await model.reply(card: card, ok: ok, text: said ? text : nil,
+                                     choice: mode == "choice" ? pick : nil, picks: mode == "yesno" ? picks : nil)
+        if done && ok == true && !said { ctx.close() }
     }
+
 }
 
 private struct AnsweredRow: View {

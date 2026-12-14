@@ -111,8 +111,9 @@ export function createCollabFiles({ store, config, inbox, chatStore }) {
   };
   function attachment(seq, n) {
     const item = inbox.get(seq).item;
-    if (item.kind === 'card_reply') {
-      const f = /^\d{1,2}$/.test(String(n)) ? (item.reply?.files?.find(x => x.n === Number(n)) ?? Object.values(item.reply?.notes ?? {}).map(v => v.voice).find(v => v?.n === Number(n))) : null;
+    if (item.kind === 'card_reply' || item.kind === 'card_hold') {
+      const reply = item.reply ?? item.hold;
+      const f = /^\d{1,2}$/.test(String(n)) ? (reply?.files?.find(x => x.n === Number(n)) ?? Object.values(reply?.notes ?? {}).map(v => v.voice).find(v => v?.n === Number(n))) : null;
       const r = f && !f.deleted ? db.prepare('SELECT * FROM nweb_collab_file WHERE id=? AND card_id=?').get(f.id, item.ctx.id) : null;
       if (!r || !inside(r.path)) throw missing();
       return { opened: { size: r.size, read: (start, end) => createReadStream(r.path, { start, end }) }, type: r.type, name: r.name };

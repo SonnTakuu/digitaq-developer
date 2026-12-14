@@ -38,8 +38,10 @@ function cbPuShipped(tk){var R=rvRel(tk.p),v=rvV(tk.release),c=R&&rvV(R.cur);if(
  if(rvCarried(tk))return false;
  var x=rvProd(tk.p),vn=rvIsNew(tk.p,tk.release,[tk]);if(x&&x.legacyMax&&vn!==(x.era==="new"))return!vn;   /* the other numbering: old numbers are all out once the live one is new; new ones are not out while it is still old */
  return rvCmp(v,c)<=0}
-function cbPuClass(tk,why,x){if(cbPuShipped(tk))return{k:"shipped"};var k=x&&x.blockedClass;if(k&&typeof k==="object"&&["stuck","you","park","shipped"].indexOf(k.k)>=0)return k;
- if(tk.deps&&tk.deps.length)return{k:"park",to:"dep",dep:tk.deps[0]};if(tk.who==="owner")return{k:"you",act:"decide",obj:""};return cbPuKind(tk.id,why)}
+function cbPuClass(tk,why,x){if(cbPuShipped(tk))return{k:"shipped"};var k=x&&x.blockedClass,c=cbCardOf(tk.id,null,true),optional=tk.g!=="wait"&&c&&c.waitsForOwner===false;
+ if(k&&typeof k==="object"&&["stuck","you","park","shipped"].indexOf(k.k)>=0&&!(optional&&k.k==="you"))return k;
+ if(tk.deps&&tk.deps.length)return{k:"park",to:"dep",dep:tk.deps[0]};if(tk.who==="owner"&&!optional)return{k:"you",act:"decide",obj:""};
+ k=cbPuKind(tk.id,why);return optional&&k.k==="you"?{k:"stuck"}:k}
 function cbPuAsk(id,k){return t("cb.pu.ask."+(["finalize","reply","try","decide"].indexOf(k.act)>=0?k.act:"decide"),{id:id,o:k.obj&&["design","proto","plan"].indexOf(k.obj)>=0?t("cb.pu.obj."+k.obj):""})}
 function cbPuParkWhy(k){return k.to==="merged"&&k.dep?t("cb.pu.park.merged",{id:k.dep}):k.to==="dep"&&k.dep?t("cb.pu.park.dep",{id:k.dep}):["sup","dev","ops"].indexOf(k.who)>=0?t("cb.pu.park.handedTo",{who:t("cb.pu.r."+k.who)}):t("cb.pu.park.handed")}
 function cbPuData(){var run=[],q=0,blk=[],ask=[],park=[],you=0,rel=[],S=cbPuSnap(),X={};

@@ -28,7 +28,7 @@ function fdChips(x){var h="",c=function(label,to){return'<button type="button" c
  if(x.card)h+=c(x.card,x.ticket||x.card);else if(x.idea)h+=c(x.idea,"idea:"+x.idea);else if(!x.ticket&&x.message)h+=c(x.message,x.message);return h}
 /* the card as it is now (what it said, what he answered) - read only: only the answered view of cbReply is used, never the form */
 function fdCard(x){var c=cfCard(x.cardFull),ub=c.kind==="unblock",h="<h5>"+imesc(cbKind(c.kind)+" \u00b7 "+x.card+(c.rev>1?" \u00b7 "+t("jb.ver",{n:c.rev}):""))+"</h5>";
- h+='<p class="cbp1">'+cbRichC(c,"todo",c.todo||"")+"</p>"+(c.ifnot?'<p class="cbp1 cbifn">'+cbRich(t("cb.ifnot",{x:c.ifnot}))+"</p>":"");
+ h+='<p class="cbp1">'+cbRichC(c,"todo",c.todo||"")+"</p>"+cbIfNot(c,"cbp1 cbifn");
  if(c.releaseLog||c.see.text||c.see.imgs.length||c.see.report)h+="<h5>"+t(ub?"cb.h.where":"cb.h.see")+"</h5>"+cbReleaseLog(c,false)+'<p class="cbp1">'+cbRichC(c,"see",c.see.text||"")+"</p>"+cbImgs(c.see.imgs,c.kind==="release"&&!!c.notVerified)+(c.see.report?'<div class="cbrep">'+cbMdS(c.see.report)+"</div>":"");
  if(c.releaseLog||c.steps.length)h+="<h5>"+t(ub?"cb.h.do":"cb.h.try")+"</h5>"+cbReleaseLog(c,true)+cbSteps(c);
  if(c.kind==="release"){h+=cbReleaseNotVerified(c)+cbReleaseOpen(c);if(c.more.length)h+=cbReleaseDetails(c)}
@@ -40,14 +40,14 @@ function fdRow(x){var ms=cfMs(x.at),ex=!!(x.cardFull||x.body),key="fe:"+x.id,fv=
  return'<details class="'+cls+'" data-cbfe="'+x.id+'" data-cbdetails="'+key+'"'+(CB.exp[key]?" open":"")+'><summary class="cbfe-r">'+head+'</summary><div class="cbfe-b">'+(x.cardFull?fdCard(x):'<p class="cbp1 cbfe-p">'+imesc(x.body)+"</p>")+"</div></details>"}
 function fdPage(){var s=cbS(),G=fdnGroups(),h='<h2 class="cbdt" id="cbwt">'+t("fd.title")+"</h2>";
  /* T-186: the two jump keys and the project filter share one pinned row; 待处理 and 已处理 come first, the log follows with its own note */
- h+='<div class="cbfeed-f fdnbar'+(cbMulti(s)?" fdnpj":"")+'">'+fdnKeys(G.n)+"</div>"+G.h+'<div class="fdnlog"><p class="cbnote cbpn">'+t("fd.sub")+"</p>";   /* T-314: the project filter is the Kit scope chips (ui.scope-chips), mounted after paint by scSync() next to the two keys */
+ h+='<div class="cbfeed-f fdnbar'+(cbMulti(s)?" fdnpj":"")+'">'+fdnKeys(G.n)+'</div><div class="fdnbody">'+G.h+'<div class="fdnlog"><p class="cbnote cbpn">'+t("fd.sub")+"</p>";   /* T-314: the project filter is the Kit scope chips (ui.scope-chips), mounted after paint by scSync() next to the two keys */
  var days=[],last=null;FEED.items.forEach(function(x){var ms=cfMs(x.at),d=cbDay(ms);if(!last||last.d!==d){last={d:d,ms:ms,L:[]};days.push(last)}last.L.push(x)});
  h+=days.map(function(g){return'<section class="cbs cbfeed" data-cbfday="'+g.d+'"><h4>'+imesc(fdDayName(g.ms))+"</h4>"+g.L.map(fdRow).join("")+"</section>"}).join("");
  if(!FEED.loaded&&!FEED.err)h+='<p class="cbfeed-s" role="status">'+t("fd.loading")+"</p>";
  else if(FEED.err&&!FEED.items.length)h+='<p class="cbfeed-s" role="status">'+t("fd.err")+'</p><div class="cbfeed-more"><button type="button" class="cbb press" data-cbfretry="1"><span>'+t("fd.retry")+"</span></button></div>";
  else if(!FEED.items.length)h+='<p class="cbfeed-s" role="status">'+t("fd.none")+"</p>";
  else if(FEED.more)h+='<div class="cbfeed-more"><button type="button" class="cbb press" data-cbfmore="1"><span>'+t("fd.more")+"</span></button></div>";
- return h+"</div>"}
+ return h+"</div></div>"}
 function cbFeedOpen(){if(cfOn())cbPageGo("feed")}
 /* ================= T-186 (2026-11-26): the notification centre is part of the activity log page =================
    One page, no switching: 待处理 on top (cards waiting for his answer, unread result messages), 已处理 under it (answered / opened in the last 14 days,
@@ -90,7 +90,7 @@ function fdnFind(id){var G=fdnList();return G.todo.concat(G.done).filter(functio
 /* open one: the card's ticket (wide screens: the conversation column opens on the right, as production's own split); a result message counts as handled once opened */
 addEventListener("keydown",function(e){var r=e.target;if((e.key==="Enter"||e.key===" ")&&r&&r.matches&&r.matches("[data-fdno]")){e.preventDefault();fdnGo(r.dataset.fdno)}},true);
 /* ---- the jump keys: a tap scrolls to the group; while scrolling the group in view is lit ---- */
-/* the pinned 待处理／已处理 row: the log is cut at the row's lower edge, so scrolled entries leave there and never run behind the two keys */
+/* the pinned 待处理／已处理 row: both groups and the log are cut at the row's lower edge, so scrolled entries leave there and never run behind the two keys */
 document.addEventListener("scroll",function(e){if(e.target&&e.target.id==="cbB")fdnClip()},{capture:true,passive:true});
 /*@@seg:f04*/
 function fdnLit(k){if(FDN.at===k)return;FDN.at=k;[].forEach.call(document.querySelectorAll("[data-fdnjump]"),function(b){b.setAttribute("aria-selected",String(b.dataset.fdnjump===k))})}
@@ -104,17 +104,19 @@ function fdnKey(e){return e.dataset.fdno?"o:"+e.dataset.fdno:e.id?"i:"+e.id:e.da
 function fdnByKey(k){var v=k.slice(2);return k[0]==="o"?document.querySelector('#cbPageContent [data-fdno="'+v+'"]'):k[0]==="i"?$(v):document.querySelector('#cbPageContent [data-cbfe="'+v+'"]')}
 var fdn0paint=cbPaint;cbPaint=function(){var on=CB.page==="feed"&&!CB.det&&!!$("cbPageContent"),before=on?fdnRects():null,todo0={};
  if(on)[].forEach.call(document.querySelectorAll("#fdng-todo [data-fdno]"),function(e){todo0[e.dataset.fdno]=1});
- var place=on?fdnNote():null,r=fdn0paint.apply(this,arguments);if(CB.page!=="feed"||CB.det||!$("cbPageContent"))return r;
+ var place=on?fdnNote():null,r=fdn0paint.apply(this,arguments);fdnBind();if(CB.page!=="feed"||CB.det||!$("cbPageContent"))return r;
  if(!on){FDN.pend=FDN.pend||"todo";}
  var moved={};if(on)[].forEach.call(document.querySelectorAll("#fdng-done [data-fdno]"),function(e){var id=e.dataset.fdno;if(todo0[id])moved[id]=FDN.moved[id]||before[id]||1});FDN.moved={};
  if(FDN.pend){var k=FDN.pend;FDN.pend=null;fdnJump(k,false)}else fdnHold(place,Object.keys(moved).length>0);
- if(on){Object.keys(moved).forEach(function(id){if(moved[id]===1)delete moved[id]});fdnSlide(before,moved)}fdnSpy();return r};
+ if(on){Object.keys(moved).forEach(function(id){if(moved[id]===1)delete moved[id]});fdnSlide(before,moved)}fdnClip();fdnSpy();return r};
 /*@@seg:f05*/
 function fdnGo(id){var n=fdnFind(id);if(!n)return;var el=document.querySelector('[data-fdno="'+id+'"]');
  if(n.msg&&!n.done){if(el){var r=el.getBoundingClientRect();FDN.moved[id]={x:r.left,y:r.top}}CBD.read(CH.cur,n.msg)}
  if(!n.ticket){cbPaint();return}
  try{if(!cbTicketThread(n.ticket)&&cbSplitOk()&&!CB.chat)cbChat(true)}catch(_){}cbOpen(n.ticket)}
-function fdnClip(){var b=document.querySelector(".fdnbar"),l=document.querySelector(".fdnlog");if(!b||!l)return;var n=Math.ceil(b.getBoundingClientRect().bottom-l.getBoundingClientRect().top);l.style.clipPath=n>0?"inset("+n+"px 0 0 0)":""}
+function fdnClip(){var b=document.querySelector(".fdnbar"),l=b&&b.nextElementSibling;if(!l||!l.classList.contains("fdnbody"))return;
+ var n=Math.ceil(b.getBoundingClientRect().bottom-l.getBoundingClientRect().top),clip=n>0?"inset("+n+"px 0 0 0)":"";
+ if(l.style.clipPath!==clip)l.style.clipPath=clip}
 function fdnBarBottom(){var b=document.querySelector(".fdnbar"),B=$("cbB");if(!b||!B)return 0;return B.getBoundingClientRect().top+(parseFloat(getComputedStyle(b).top)||0)+b.getBoundingClientRect().height}
 function fdnSpy(){if(CB.page!=="feed"||FDN.jumping)return;var B=$("cbB"),h=$("fdnh-done");if(!B||!h)return;
  fdnLit(B.scrollTop>0&&B.scrollTop+B.clientHeight>=B.scrollHeight-2||h.getBoundingClientRect().top<=fdnBarBottom()+24?"done":"todo")}
@@ -140,4 +142,11 @@ function fdnSlide(before,moved){if(fdnReduce())return;var vh=innerHeight;
   e.animate([{transform:"translate("+dx+"px,"+dy+"px)"},{transform:"none"}],{duration:moved[id]?420:300,easing:"cubic-bezier(.2,.8,.2,1)"});
   if(moved[id])e.animate([{boxShadow:"0 0 0 2px var(--accent)"},{boxShadow:"0 0 0 2px transparent"}],{duration:1400,delay:300,easing:"ease-out"})})}
 /*@@seg:f06*/
-function fdnBind(){if(window.ResizeObserver)new ResizeObserver(function(){fdnClip()}).observe(document.documentElement);else addEventListener("orientationchange",fdnClip)}fdnBind();
+/* The scope chips mount after paint and may wrap without resizing the window. */
+var fdnObserver,fdnObserved;
+function fdnBind(){if(!window.ResizeObserver)return;
+ var b=document.querySelector(".fdnbar");if(b===fdnObserved)return;
+ if(fdnObserver)fdnObserver.disconnect();fdnObserved=b;if(!b)return;
+ if(!fdnObserver)fdnObserver=new ResizeObserver(fdnClip);
+ fdnObserver.observe(document.documentElement);fdnObserver.observe(b)}
+if(!window.ResizeObserver)addEventListener("orientationchange",fdnClip);

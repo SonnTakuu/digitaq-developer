@@ -1,4 +1,5 @@
 // 协作环境变量，启动时读取。运行时 Owner 是否有效仍须由 access 层核验。
+import { createHash, createPublicKey } from 'node:crypto';
 import { ConfigError } from '../config.mjs';
 import productVersions from '../../product-versions.json' with { type: 'json' };
 // T-272 pilot switch: projects whose advisor conversations get the "顾问继续做方案和原型" button; the first one receives the new tickets. Empty = off.
@@ -23,6 +24,39 @@ function parseOpsUrl(env) {
   return v;
 }
 
+// One fixed trust domain per process. The isolated tuple owns the original
+// SQLite key forever: upgrading or switching must not reset that high-water mark.
+const ownerProfiles = {
+  formal: { url: 'http://10.0.0.1:4481/owners.json', kid: 'bo-f1', source: 'dxp-bo-fwriter' },
+  isolated: { url: 'http://10.0.0.1:4480/owners.json', kid: 'bo-w1', source: 'dxp-bo-writer' },
+};
+// SHA-256 of the retired isolated raw public key. Never trust it as formal,
+// even on a fresh installation with no local history.
+const retiredTestPin = '0c320384ff0c42268c7234f3ba33fb49a67c3ff9f0719cbc82a9371252788e76';
+
+function ownerSource(env) {
+  const mode = raw(env, 'NWEB_BOARD_OWNERS') || 'off';
+  const fields = Object.keys(env).filter(k => k.startsWith('NWEB_BOARD_OWNERS_'));
+  if (mode === 'off' && !fields.length) return Object.freeze({ reason: '未配置' });
+  // Do not throw away the entire board, or select the legacy file reader.
+  const invalid = Object.freeze({ reason: '配置错误' });
+  if (!Object.hasOwn(ownerProfiles, mode) || fields.length !== 4) return invalid;
+  const profile = ownerProfiles[mode];
+  const prefix = `NWEB_BOARD_OWNERS_${mode.toUpperCase()}_`;
+  for (const [name, expected] of Object.entries(profile)) {
+    if (raw(env, prefix + name.toUpperCase()) !== expected) return invalid;
+  }
+  const pin = raw(env, prefix + 'PUBLIC');
+  const bytes = Buffer.from(pin, 'base64');
+  if (bytes.length !== 32 || bytes.toString('base64') !== pin) return invalid;
+  const fingerprint = createHash('sha256').update(bytes).digest('hex');
+  if (mode === 'formal' && fingerprint === retiredTestPin) return invalid;
+  const publicKey = createPublicKey({ format: 'jwk', key: { kty: 'OKP', crv: 'Ed25519', x: bytes.toString('base64url') } });
+  const watermark = mode === 'isolated' ? 'releaseOwnerWatermark'
+    : `releaseOwnerWatermark:${profile.url}:${profile.kid}:${profile.source}`;
+  return Object.freeze({ ...profile, publicKey, watermark, fingerprint, mode });
+}
+
 export function parseCollabConfig(env) {
   const mode = raw(env, 'NWEB_COLLAB') || 'off';
   if (!['on', 'off'].includes(mode)) throw new ConfigError('环境变量 NWEB_COLLAB 只能是 on 或 off');
@@ -36,6 +70,8 @@ export function parseCollabConfig(env) {
   const tokens = raw(env, 'NWEB_COLLAB_PM_TOKEN').split(',').map((s) => s.trim()).filter(Boolean);
   if (tokens.length > 10 || tokens.some((s) => !/^nwcp_[A-Za-z0-9_-]{16,507}$/.test(s))) throw new ConfigError('环境变量 NWEB_COLLAB_PM_TOKEN 格式不正确或超过十个');
   return Object.freeze({ enabled, ownerId, intake, tokens: Object.freeze(tokens), asc: parseAscConfig(env), aiUsageFile: raw(env, 'NWEB_AI_USAGE_FILE') || null, quotaGuardFile: raw(env, 'NWEB_QUOTA_GUARD_FILE') || null, schedEtaFile: raw(env, 'NWEB_SCHED_ETA_FILE') || null, rulesDir: raw(env, 'NWEB_RULES_DIR') || null, opsUrl: parseOpsUrl(env), aiUsageNames: aiUsageNames(env),
+    directOwners: ownerSource(env),
+    clerkRoot: raw(env, 'NWEB_CLERK_ROOT') || null,
     productVersions, advCont: Object.freeze({ projects: Object.freeze((advCont.projects ?? []).filter(p => typeof p === 'string' && /^[a-z0-9][a-z0-9-]{1,31}$/.test(p))) }), leaseSec: numberIn(env, 'NWEB_COLLAB_LEASE_SEC', 60, 3600, 600),
     pushMergeSec: numberIn(env, 'NWEB_COLLAB_PUSH_MERGE_SEC', 1, 300, 60) });
 }

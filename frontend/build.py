@@ -237,11 +237,16 @@ for src,dst in (("glass.tpl.html","out/glass.html"),("nweb.tpl.html","out/nweb.h
             assert html.count(marker) == 1, "缺少品牌卡占位 " + marker
             html = html.replace(marker, Path("lib/brand." + ext.lower()).read_text(encoding="utf-8"))
         # T-163／T-156 原型设计器：素材库七件的样式正本（kit/web/designer-kit.css）、编辑器 designer.js/.css、接线 wire.js，和服务端共用的放置规则 advdoc.cjs（浏览器里是 window.AdvDoc）
-        dz = {"CSS": [".kit/web/color-tokens.css", ".kit/web/designer-kit.css", ".kit/web/dynamic-button.css", ".kit/web/check-circle.css", "lib/designer/designer.css", "lib/designer/host.css"], "JS": ["../modules/board/shared/advdoc.cjs", ".kit/web/dynamic-button.js", "lib/designer/designer.js", "lib/designer/plan.js", "lib/designer/wire.js"]}
+        dz = {"CSS": [".kit/web/color-tokens.css", ".kit/web/designer-kit.css", ".kit/web/dynamic-button.css", ".kit/web/check-circle.css", "lib/designer/designer.css", "lib/designer/host.css"], "JS": ["../modules/board/shared/advdoc.cjs", ".kit/web/dynamic-button.js", "lib/designer/designer.js", "lib/designer/plan.js", "lib/designer/wire.js", "lib/designer/solo.js"]}
         for ext, files in dz.items():
             marker = "/*{{DESIGNER_" + ext + "}}*/"
             assert html.count(marker) == 1, "缺少设计器占位 " + marker
             body = "\n".join(Path(f).read_text(encoding="utf-8") for f in files)
+            if ext == "JS":   # 容器表由素材库目录生成（T-474 第 6 路）：把带「设计器」栏的条目内联在 advdoc.cjs 之前，浏览器里的 AdvDoc 据此建 CONT；不手写第二份
+                kcat = json.load(open(".kit/catalog.json", encoding="utf-8"))["entries"]
+                dz_cat = [{"id": e["id"], "name": e["name"], "designer": e["designer"], "swiftui": e.get("swiftui")} for e in kcat if e.get("designer")]
+                assert dz_cat, "素材库目录里没有带「设计器」栏的容器（升到 T-474 之后的 kit 版本）"
+                body = "window.__AdvDocCatalog=" + json.dumps(dz_cat, ensure_ascii=False, separators=(",", ":")) + ";\n" + body
             assert "</script" not in body.lower() and "</style" not in body.lower()
             html = html.replace(marker, body)
         html = re.sub(r"__TOKEN_([a-z0-9-]+)__", lambda m: tokens[m[1]], html)
@@ -265,6 +270,7 @@ for src,dst in (("glass.tpl.html","out/glass.html"),("nweb.tpl.html","out/nweb.h
             elif isinstance(n, list):
                 for v in n: walk_icons(v)
         walk_icons([design["pages"], design.get("app")])
+        walk_icons([s.get("default") for e in cat for s in (e.get("api") or {}).get("props", {}).values() if s.get("type") == "list"])   # 积木接口里列表默认值带的图标（如边栏各行的图标）
         kic = sorted(n for n in kic if os.path.exists(f"package/icons/{n}.svg"))
         assert html.count("/*{{KITICONS}}*/{}") == 1, "缺少 Kit 图标占位 /*{{KITICONS}}*/{}"
         html = html.replace("/*{{KITICONS}}*/{}", script_json({n: ic(n) for n in kic}))

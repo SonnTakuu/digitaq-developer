@@ -94,8 +94,7 @@ export function createFeed({ store, service }) {
       case 'card_issued': return { ...base, text: `发了${cardKind(k.row)}：${cut(k.row ? JSON.parse(k.row.body).todo : '', 80)}` };
       case 'card_revised': return { ...base, text: `改了${cardKind(k.row)}（第 ${d?.rev ?? '?'} 版）` };
       case 'card_withdrawn': return { ...base, text: `撤回了${cardKind(k.row)}${d?.reason ? `：${cut(d.reason, 80)}` : ''}` };
-      // 他在对话里回了一张待处理的卡但没有作答：卡退回 PM，待确认（界面词 cf.e.card_held）。
-      case 'held': return { ...base, who: 'owner', text: `回复了${cardKind(k.row)}，已退回 PM 待确认` };
+      case 'held': return { ...base, who: 'owner', text: d?.intent === 'comment' || d?.decision ? `在${cardKind(k.row)}留言，待对接人处理` : `回复了${cardKind(k.row)}，已退回 PM 待确认` };
       case 'card_finalized': return { ...base, who: 'pm', text: `${FINAL_ACT[d?.decision] ?? '处理了'}${cardKind(k.row)}` };
       case 'answered': {
         const a = k.row?.answer ? JSON.parse(k.row.answer) : null;
