@@ -46,13 +46,15 @@ html.rail #chat.cbc{--cbbb:calc(var(--dq-inset-bottom) + 4px)}
 html.th-d .cbchip.k-unblock,html.th-d .cbchip.s-wait{color:#ffb340}html.th-d .cbchip.k-release,html.th-d .cbchip.s-done{color:#4cd08a}html.th-d .cbchip.k-decide{color:#9d9bff}
 .cbw{font-size:12.5px;color:var(--ink2);white-space:nowrap}
 /* 「待处理」里的一张卡（一行） */
-.cbc1{position:relative;margin:0 12px 8px;padding:12px 34px 12px 14px;border-radius:18px;background:var(--cbcard);cursor:pointer;line-height:1.4;overflow-wrap:anywhere}
+.cbc1{position:relative;margin:0 12px 8px;padding:12px 34px 12px 14px;border-radius:var(--r-card);background:var(--cbcard);cursor:pointer;line-height:1.4;overflow-wrap:anywhere}
 .cbc1:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .cbc1.on{background:rgba(10,132,255,.14);box-shadow:inset 0 0 0 1.5px var(--accent)}
 .cbc1>.ic{position:absolute;right:11px;top:50%;width:16px;height:16px;margin-top:-8px;opacity:.35}
 .cbc1{box-shadow:inset 3px 0 0 var(--cbq)}
 .cbc1.g-decide{box-shadow:inset 3px 0 0 var(--cbi)}.cbc1.g-trial{box-shadow:inset 3px 0 0 var(--cbb)}.cbc1.g-unblock{box-shadow:inset 3px 0 0 var(--cbo)}.cbc1.g-release{box-shadow:inset 3px 0 0 var(--cbg)}
 .cbc1.ans{box-shadow:none;opacity:.85}
+/* T-378: the answered card is dimmed to .85, so its small grey text (waited time, his sentence, the T number) fell under 4.5:1; full ink keeps the dimmed look and the contrast */
+.cbc1.ans .cbw,.cbc1.ans .cbsaid,.cbc1.ans .cbsaid-id.kit-tag-badge{color:var(--ink)}
 .cbc1h{display:flex;align-items:center;gap:8px;margin-bottom:5px}
 .cbc1h .cbw{margin-left:auto}
 .cbc1t{display:block;font-size:16px;font-weight:600;text-wrap:pretty}
@@ -132,8 +134,9 @@ html.th-d .cbchip.k-unblock,html.th-d .cbchip.s-wait{color:#ffb340}html.th-d .cb
 .cbb{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:46px;padding:6px 16px;border-radius:23px;background:rgba(120,120,128,.16);font-size:16px;font-weight:600;color:var(--ink);flex:1 1 0;min-width:0;text-align:center;line-height:1.2}
 .cbb.pri{background:var(--accent);color:#fff;flex:1.4 1 0}
 .cbbtns>.cbb:not(.pri){flex:0 1 auto;min-width:41%;white-space:nowrap}   /* a long label widens its button instead of wrapping; short ones keep the old 1 : 1.4 split */
-.cbbtns:has(>.rt)>.cbb:not(.pri){min-width:0;padding-inline:16px}.cbbtns:has(>.rt)>.cbb.on{font-weight:700}   /* T-275: plan card has three buttons (要修改 / 再想想 / 通过): the two quiet ones size to their labels so 通过 keeps its label */
+.cbbtns:has(>.rt)>.cbb:not(.pri){min-width:0;padding-inline:16px}.cbbtns:has(>.rt)>.cbb.on{font-weight:700}   /* T-275: plan card has three buttons (要修改 / 放回灵感 / 通过): the two quiet ones size to their labels so 通过 keeps its label */
 .cbb:disabled,.dqb:disabled{opacity:.4}   /* T-511: the desktop dynamic-button conversion keeps the disabled state of the reply button (no pick = not sendable) */
+.cbbtns:has(>.rt){flex-wrap:wrap}.cbbtns:has(>.rt)>.cbb.pri{flex:1 0 auto;min-width:max-content}
 .cbb:focus-visible,.cbopt:focus-visible,.cbaw button:focus-visible,.cbfa:focus-visible,.cbcall:focus-visible,.cbgo:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .cbb .ic{width:17px;height:17px;flex:none}
 .cbb span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -305,7 +308,9 @@ button.cbact-h{min-height:44px}
 .cbkc h3{flex:none;display:flex;align-items:center;gap:7px;margin:0;padding:0 0 5px;font-size:14.5px;font-weight:700}
 .cbkc h3 .cbgn{margin-left:auto}
 .cbkc.s-queue{box-shadow:inset 0 3px 0 var(--cbq)}.cbkc.s-run{box-shadow:inset 0 3px 0 var(--cbb)}.cbkc.s-wait{box-shadow:inset 0 3px 0 var(--cbo)}.cbkc.s-done{box-shadow:inset 0 3px 0 var(--cbg)}
-.cbkcs{flex:1;min-height:0;overflow-y:auto;overscroll-behavior-y:contain;touch-action:pan-x pan-y;padding:0 8px var(--cbbb)}
+/* T-525: 卡片到列边的实际间距只在这里定一次；多列卡片圆角＝列圆角－这个间距（同心），圆角规则读同一个变量 */
+.cbk{--cbk-gap:8px}
+.cbkcs{flex:1;min-height:0;overflow-y:auto;overscroll-behavior-y:contain;touch-action:pan-x pan-y;padding:0 var(--cbk-gap) var(--cbbb)}
 .cbke{margin:6px 8px;font-size:13px;color:var(--ink)}
 .cbwait-list .cbempty span{color:var(--ink)}
 .cbk .cbkc.fold{flex:0 0 56px;background:var(--cbcard)}
@@ -531,7 +536,7 @@ html.dqcb.prodnl #chat.cbdet #cbW .cbwh{border-radius:22px 22px 22px 0}
 @media (prefers-reduced-motion:reduce){.toast.cbnt{animation:none!important}}
 .cbFb{display:flex;align-items:center;gap:6px;margin-left:auto}
 .cbFb button{display:inline-flex;align-items:center;gap:5px;height:34px;padding:0 12px;border-radius:999px;background:rgba(120,120,128,.18);font-size:14px;font-weight:600;white-space:nowrap}
-.cbFb button.pri{background:var(--accent);color:#fff}
+.cbFb button.pri{background:var(--accent-fill,var(--accent));color:#fff}   /* T-525 W-f47e8a47ed: 蓝底白字用素材库 --accent-fill（亮 6.78／暗 5.80），不用 --accent（暗 2.87、亮 Duo 3.65） */
 .cbFb button.x{width:30px;padding:0;justify-content:center;background:none;color:var(--ink2)}
 .cbFb .ic{width:15px;height:15px}
 #chat>.cbC{position:absolute;z-index:7;top:var(--cbr1);right:calc(var(--cbSr) + 16px)}
@@ -720,7 +725,7 @@ html.chth #chat.mn.cbc .iml{opacity:0}
 .cbimr{display:flex;gap:10px;align-items:flex-start;width:100%;max-width:calc(var(--cbcap) * var(--sar) + var(--gp));margin:0 auto}
 .cbfig{margin:0;flex:var(--ar) 1 0;min-width:0}
 .cbcompare .cbfig{flex-grow:1}
-.cbimb{display:block;width:100%;padding:0;border:0;background:var(--imsep);border-radius:max(12px,calc(var(--r-card) - var(--cbs-pad-inline)));overflow:hidden;cursor:zoom-in}
+.cbimb{position:relative;display:block;width:100%;padding:0;border:0;background:var(--imsep);border-radius:max(12px,calc(var(--r-card) - var(--cbs-pad-inline)));overflow:hidden;cursor:zoom-in}
 .cbimb img{display:block;width:100%;height:auto;aspect-ratio:auto var(--ar)}
 .cbfig figcaption{margin-top:6px;font-size:13px;line-height:1.35;color:var(--ink2);text-align:center;overflow-wrap:anywhere}
 /*{{LEGACY:c24}}*/
@@ -783,6 +788,9 @@ button.jbref{cursor:pointer;color:var(--accent);background:rgba(10,132,255,.1);m
 .cbcs{height:50px}
 .cbcs button{min-width:44px}
 .cbcs button[aria-selected=true]{background:var(--sel)}
+/* T-525: 手机深色下选中的「待处理」等页签：字用素材库 --accent-ink；选中底在深色下收淡一档（.42→.28），字对底 ≥4.5（原 #6cb6ff 写死、偏淡） */
+@media (prefers-color-scheme:dark){html:not(.th-l) .cbcs button[aria-selected=true]{background:rgba(120,120,128,.28);color:var(--accent-ink)}}
+html.th-d .cbcs button[aria-selected=true]{background:rgba(120,120,128,.28);color:var(--accent-ink)}
 .cbcs .cbtab-icon{display:inline-flex;flex:none}
 .cbcs .cbtab-icon>.ic{width:18px;height:18px}
 .cbcs button:not([aria-selected=true]) .cbtab-name{display:none}
@@ -802,9 +810,8 @@ html.imkb #cbW .cbsay:has(>small){--cb-reply-label:34px}
 html.imkb #cbW .cbsyx.imbox{--cbsy-inset:max(0px,calc((min(var(--cbsy-height,var(--ctl)),var(--cb-reply-cap)) - var(--ctl))/2))}
 html.imkb #cbW .cbsyx>textarea{max-height:var(--cb-reply-cap)}
 /* T-366（产品决定）：平时态不再垫 T-285 那层 .97 实色渐隐底——它盖住了玻璃身后的内容（糊不开），在工单分栏里又被截成右栏一块白、左缘一刀硬边。
-   平时态和录音态（.cbrec.on）一样只剩素材库玻璃胶囊，身后内容由玻璃自己糊开。浮动控件下不另垫模糊带（11-26 规则）。 */
-/* T-366 返工：留言条里带字的玻璃（小条、输入框；+ 键没有字，不动）身后有字时，读字用的填充提到和 .dqml 输入框一样的 .96（用玻璃自己的 --glass-text-fill 参数，不另垫渐隐层、不写死色）；身后没字（k=0）仍是清玻璃 */
-#cbW .cbsay>:is(small,.imbox).glass{--glass-text-fill:.96}
+   平时态和录音态（.cbrec.on）一样只剩素材库玻璃胶囊，身后内容由玻璃自己糊开。浮动控件下不另垫模糊带（11-26 规则）。
+   留言条里的玻璃（小条、输入框）不再改读字填充（曾写 --glass-text-fill:.96 / 竖轴 --glass-min-fill：平时态比录音态多一层读字底，深色外屏从深青黑跳到亮蓝）：两态都取素材库玻璃自己的参数。 */
 /*{{LEGACY:c33}}*/
 /* The ticket dialog owns both columns; the project conversation behind it is not the ticket's thread. */
 /* T-274 computer windows (mouse / trackpad; iPad, phones and Duo keep the rule above): the dialog keeps 12px from the right edge and 12px from the project sidebar,
@@ -895,15 +902,36 @@ html.dqcb:is(.imkb,.tier-short) #chat #cbW:has(.cbsayw>.cbift){top:calc(var(--cb
 .cbdone .cbians{display:block;margin-top:6px}
 .cbdone .cbians em{display:block;margin-top:3px;font-style:normal;font-size:calc(13.5px*var(--fz,1));line-height:1.4;color:var(--ink)}
 .cbdone[role=status] .cbians b{display:inline;font-size:inherit;line-height:inherit}
-.cbTicketAll,.cbarchive{margin:10px 12px;padding:0 0 4px}
+.cbTicketAll,.cbarchive,.cbdetail{margin:10px 12px;padding:0 0 4px}
 .cbTicketAll>summary,.cbarchive>summary,.cbmore-steps>summary{padding:12px 10px;min-height:44px;box-sizing:border-box;font-weight:600;color:var(--ink);cursor:pointer}
+.cbmore-steps>summary.cap.txt:not(:has(>*)){line-height:20px}   /* T-378: the kit .cap.txt line-height (44px) plus 12px padding pushed the label to the bottom edge of the 44px pill */
 .cbTicketAll>summary,.cbarchive>summary{background:var(--cbcard);border-radius:18px;margin-bottom:8px}
-.cbTicketAll>.cbs,.cbTicketAll>.cbnow{margin-left:0;margin-right:0}
+.cbTicketAll>.cbs,.cbTicketAll>.cbnow,.cbdetail>.cbs{margin-left:0;margin-right:0}
 .cbphases{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));list-style:none;text-align:center;margin:5px 0 8px;padding:0;gap:4px;font-size:12px;color:var(--ink2)}
 .cbphases .cur{color:var(--accent);font-weight:700}
 .cbphases .skip{opacity:.55}
-.cbmore-steps>summary{width:fit-content}
-.cbTicketAll:not([open])>:not(summary){display:none}
+.cbmore-steps>summary,.cbdetail>summary{width:fit-content}
+.cbTicketAll:not([open])>:not(summary),.cbdetail:not([open])>:not(summary){display:none}
+/* T-378: card top line, main picture, three-line brief, folded details */
+.cbsaid{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:0 0 6px;font-size:12.5px;line-height:1.4;color:var(--ink2);overflow-wrap:anywhere}
+.cbsaid-id,.cbsaid-id.kit-tag-badge{position:relative;color:var(--ink)}   /* T-378: ticket number in the quote line was ink2 on grey, 4.3:1 < 4.5 */
+button.cbsaid-id{cursor:copy}
+.cbsaid-rv{white-space:nowrap}
+.cbsaid-q{text-wrap:pretty}
+button.cbsaid-id::before{content:"";position:absolute;inset:-11px -6px}
+.cbwv>.cbsaid{margin:2px 20px 10px}
+.cbc1img{position:relative;display:block;height:120px;margin-top:8px;border-radius:max(12px,calc(var(--r-card) - 14px));overflow:hidden;background:var(--imsep)}
+.cbc1img img{display:block;width:100%;height:100%;object-fit:contain}
+.cbfig-tag.kit-tag-badge{position:absolute;top:8px;left:8px;z-index:1;pointer-events:none;color:#fff}
+.cbfig-tag.k-plan{background:#3a3a3c}.cbfig-tag.k-proto{background:var(--accent-fill)}.cbfig-tag.k-real{background:#1a6630}
+.cbmain{--cbs-pad-inline:0px;margin:0 12px 10px}
+.cbmain .cbimgs{margin-top:0}
+.cbwv>.cbgo.big{margin:0 12px 10px}
+.cbclamp{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.cbclamp>p{margin:0}
+.cbclamp>p+p{margin-top:2px}
+.cbs:has(~ .cbdetail[open]) .cbclamp{display:block;overflow:visible}
+.cbintid{margin:0 14px 4px;font-size:12px}
 .cbk:not(.one)>.s-done .cbkcs{padding-inline:10px}
 .cbk:not(.one)>.s-done .cbk1{border-radius:max(12px,calc(var(--r-card) - 10px))}
 /* 玻璃上次要字提向墨色，非压暗，保留（t_27b10df5 PM 裁定） */
@@ -968,6 +996,7 @@ html.prodnl #chat.cbc:not(.cbchat,.cbsplit,.cbdet):has(>.cfnb):not(:has(>.cbF>.c
 @media (prefers-color-scheme:light){html:not(.th-d) .cbwait-list.dense .cbc1>.cbpt{color:rgba(60,60,67,.90)}}
 html.th-l .cbwait-list.dense .cbc1>.cbpt{color:rgba(60,60,67,.90)}
 .cbk.one .cbwait-list.dense .cbc1:not(.ans) .cbc1t{grid-column:1/-1}
+.cbk.one .cbwait-list.dense .cbc1:not(.ans) .cbsaid,.cbk.one .cbwait-list.dense .cbc1:not(.ans) .cbc1img{grid-column:1/-1}
 .cbk.one .cbwait-list.dense .cbc1:not(.ans) .cbimpact{grid-column:1/-1;margin-top:1px}
 html.dqcb #cbT .cbcs{position:fixed;z-index:7;right:calc(var(--cbx) - 25px);bottom:calc(var(--dq-inset-bottom) - 12px);width:50px;height:auto;max-height:calc(100dvh - var(--dq-nav-end) - var(--dq-inset-bottom) + 12px);display:flex;flex-direction:column;gap:1px;overflow-y:auto}
 html.dqcb #cbT .cbcs button{flex:0 0 44px;width:44px;padding:0;gap:0;flex-direction:column;align-items:center}

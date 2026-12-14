@@ -25,3 +25,15 @@ html.g293.g-top:not(.g-bot) #cbW{top:calc(var(--cbT0) + var(--ctl,44px) + 8px)!i
 #cbW .cbsayw{flex-direction:column;align-items:stretch;justify-content:flex-end}
 #cbW .cbsayw .cbsay{padding-bottom:max(0px,calc(var(--cb-composer-bottom) - 8px))}
 #cbW .cbsayw .cbrec{align-self:stretch}
+/* T-366：窗口里录音时，留言条的玻璃胶囊（原输入框）原地不动、只剩它一层玻璃（录音浮层里的 .imbox 在 imPaintIn 里摘掉 .glass，只画计时、波形、停止键等前景）；
+   两态是同一块玻璃，不会再因为两块玻璃各取各的样而变色。+ 键让位，胶囊铺到浮层同样的宽；浮层底边与平时态的输入框对齐（迁容器时只改了留言条的底内边距） */
+#cbW .cbsayw .cbrec.on{padding-bottom:max(0px,calc(var(--cb-composer-bottom) - 8px))}
+#cbW .cbrec.on+.cbsay{opacity:1}
+#cbW .cbrec.on+.cbsay>:not(.imbox){visibility:hidden}
+#cbW .cbrec.on+.cbsay>#baaddw{display:none}
+#cbW .cbrec.on+.cbsay>.imbox{max-height:var(--ctl,44px)}
+#cbW .cbrec.on+.cbsay>.imbox>*{visibility:hidden}
+/* 玻璃取样只数「胶囊身后」的字：浮层的计时、提示字压在胶囊上面，不是身后的内容。浮层自己不接指针（只有它的按钮接），胶囊接，取样的叠层里才找得到胶囊、才不把浮层上的字当成身后有字（否则录音一开，k 变 1、胶囊多一层读字底） */
+#cbW .cbrec.on{pointer-events:none}
+#cbW .cbrec.on :is(button,[data-impl]){pointer-events:auto}
+#cbW .cbrec.on+.cbsay>.imbox{pointer-events:auto}

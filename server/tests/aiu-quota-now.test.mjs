@@ -75,15 +75,15 @@ test('pool empty: account 4 has week left (52%) but its 5h is full -> ring 0, no
   assert.equal((acc.match(/>本周已用完</g) || []).length, 4, 'other three Claude + GPT plan: week spent');
 });
 
-test('account 4 5h at 40%, week 48% used: ring shows the weekly room (52/5), not 0; no comeback line', () => {
+test('account 4 5h at 40%, week 48% used: ring shows the Claude pool weekly room (52/4), not 0; no comeback line', () => {
   const R = rows(snap({ h5: 40, wk4: 48 }));
   const { ctx, btn } = page(R);
   assert.equal(ctx.aiuAvg(R), 52 / 5);
   assert.equal(ctx.aiuAllOut(R), null);
   ctx.aiuDraw(1);
-  assert.equal(btn.attrs['aria-label'], 'AI 额度，合计剩 10%');
+  assert.equal(btn.attrs['aria-label'], 'AI 额度：Claude 池剩 13%（团队开发只用这个池）');   // T-252 r2: the ring counts the Claude pool only (52/4)
   assert.equal(btn.title, undefined);
-  assert.match(btn.innerHTML, /stroke-dasharray="7\.19 /);
+  assert.match(btn.innerHTML, /stroke-dasharray="8\.98 /);
   assert.ok(!ctx.aiuAcc().includes('aiu-5h'));
   // T-329: the GPT row names its login email (no fixed "GPT 套餐"); email split so a long one is cut in the middle, whole in title
   const acc = ctx.aiuAcc();

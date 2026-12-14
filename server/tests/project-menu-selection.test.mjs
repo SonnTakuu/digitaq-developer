@@ -18,7 +18,7 @@ test('native project menu selects only the current global page or project', () =
       $: id => id === 'cbB' || id === 'cbProjectName' ? { getAttribute: () => '' } : null,
       chrSx: () => null, chrMinor: () => minor, chrTint: () => null,
       chrLx: () => null, chrPl: () => 'verticalBar', chrVis: () => false,
-      document: { querySelector: () => null, querySelectorAll: () => [] },
+      document: { querySelector: () => null, querySelectorAll: () => [], documentElement: { classList: { contains: () => false } } },
       cbProj: () => true, cbPj: () => null, cfOn: () => false, t: key => key,
       cbS: () => ({ projects: [{ id: 'example', name: 'Example App' }] }),
     });

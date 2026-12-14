@@ -74,9 +74,38 @@ export function phonePng(accent) {
     crc.writeUInt32BE(crc32(Buffer.concat([k, data])));
     return Buffer.concat([len, k, data, crc]);
   };
+  return encodePng(w, h, rows, chunk);
+}
+
+function encodePng(w, h, rows, chunk) {
   const ihdr = Buffer.alloc(13);
   ihdr.writeUInt32BE(w, 0); ihdr.writeUInt32BE(h, 4); ihdr[8] = 8; ihdr[9] = 2;
   return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk('IHDR', ihdr), chunk('IDAT', deflateSync(Buffer.concat(rows), { level: 9 })), chunk('IEND', Buffer.alloc(0))]);
+}
+
+// 720x400 landscape line sketch (the "示意" picture of a plan card): two boxes joined by a line in `accent`, on white.
+export function sketchPng(accent) {
+  const w = 720, h = 400, rows = [];
+  const inBox = (x, y, x0, y0, x1, y1) => x >= x0 && x < x1 && y >= y0 && y < y1;
+  for (let y = 0; y < h; y++) {
+    const row = Buffer.alloc(1 + w * 3);
+    for (let x = 0; x < w; x++) {
+      let px = [255, 255, 255];
+      const edge = (x0, y0, x1, y1) => inBox(x, y, x0, y0, x1, y1) && !inBox(x, y, x0 + 4, y0 + 4, x1 - 4, y1 - 4);
+      if (edge(60, 90, 300, 310) || edge(420, 90, 660, 310)) px = accent;
+      if (inBox(x, y, 300, 196, 420, 204)) px = accent;
+      if (inBox(x, y, 90, 130, 270, 142) || inBox(x, y, 450, 130, 630, 142)) px = [60, 60, 67];
+      row.set(px, 1 + x * 3);
+    }
+    rows.push(row);
+  }
+  const chunk = (kind, data) => {
+    const k = Buffer.from(kind), len = Buffer.alloc(4), crc = Buffer.alloc(4);
+    len.writeUInt32BE(data.length);
+    crc.writeUInt32BE(crc32(Buffer.concat([k, data])));
+    return Buffer.concat([len, k, data, crc]);
+  };
+  return encodePng(w, h, rows, chunk);
 }
 
 function client(app, baseUrl) {
@@ -136,8 +165,8 @@ export async function seedBoard(app, { baseUrl, user, password } = {}) {
   const card = async (key, body) => { const c = (await pm('POST', '/cards', shotless(body))).card; out.cards[key] = c.id; return c; };
   const run_ = (id, extra = {}) => pm('PATCH', `/tickets/${id}`, { state: 'run', ...extra });
   const lane = (id, laneId, body) => pm('PUT', `/tickets/${id}/lanes/${laneId}`, body);
-  const png = async (accent, name) => {
-    const r = must(await call('POST', `${PM}/files?opId=${op()}&name=${encodeURIComponent(name)}`, { raw: phonePng(accent), type: 'image/png', headers: auth }), [200, 201], 'upload picture');
+  const png = async (accent, name, make = phonePng) => {
+    const r = must(await call('POST', `${PM}/files?opId=${op()}&name=${encodeURIComponent(name)}`, { raw: make(accent), type: 'image/png', headers: auth }), [200, 201], 'upload picture');
     out.files.push(r.fileId); return r.fileId;
   };
 
@@ -206,6 +235,36 @@ export async function seedBoard(app, { baseUrl, user, password } = {}) {
   await run_(tl, { waitingOn: { who: 'owner', note: '等你试用并打勾' } });
   await card('checklist', { ticket: tl, kind: 'proto', todo: '按清单试一遍，每做完一项就打勾\n\n- [ ] 打开看板\n- [ ] 点开一张卡', ifNot: '没勾完的写在回复里', see: { text: '- [ ] 看顶部简报卡' },
     try: { steps: [1, 2, 3].map(n => ({ do: `第 ${n} 步：试一项`, expect: `看到第 ${n} 项的结果` })) }, reply: { mode: 'pass' } });
+
+
+  // --- T-378: cards written like a product page: his sentence on top, a main picture, three lines, the rest folded ------------------
+  const ts1 = await ticket('saidPlan', { project: 'developer', type: 'feature', source: 'owner', title: '看板卡面：卡顶放他自己的原话', said: ['卡太乱，看不懂在干什么', '我想一眼看出这是我哪句话', '卡上的字最多三行，其余折叠起来'], understanding: '卡顶一行放他的原话，主图在上，字三行' });
+  const ts2 = await ticket('saidProto', { project: 'developer', type: 'feature', source: 'owner', title: '卡片主图随阶段换：方案示意、原型画面', said: ['卡的主体应该是一张图，不是字'], understanding: '同一位置：方案阶段示意图，原型好了换原型画面' });
+  const ts3 = await ticket('saidNone', { project: 'developer', type: 'change', title: '团队自查：卡面不出现内部卡号', understanding: '团队自己发现的，没有他的原话' });
+  // a release card is only issued for a ticket that really is his (see t10 below): his sentence comes in through the chat
+  const sayReal = '卡上要有设备上的实际截图';
+  const { homeConvUid: convReal } = must(await call('GET', '/api/collab'), [200], 'read test conversation');
+  must(await call('POST', `/api/chat/conversations/${encodeURIComponent(convReal)}/messages`, { json: { clientId: op(), kind: 'text', text: sayReal } }), [201], 'send test request');
+  const sourceReal = (await pm('GET', '/inbox?limit=50')).items.find(item => item.say?.text === sayReal);
+  if (!sourceReal) throw new Error('test request missing from inbox');
+  const ts4 = await ticket('saidReal', { project: 'developer', type: 'feature', title: '看板卡面照官网介绍作品写：做好了', fromInbox: [sourceReal.seq], understanding: '做好后主图换成设备实拍' });
+  for (const t of [ts1, ts2, ts3, ts4]) await run_(t, { waitingOn: { who: 'owner', note: '等你看一眼' } });
+  const sketch = await png([10, 132, 255], '示意 · 卡面.png', sketchPng);
+  const shot = await png([48, 164, 108], '原型 · 卡面.png');
+  await card('saidPlan', { ticket: ts1, kind: 'plan', todo: '看一眼这张示意图：卡顶放你自己的话，下面是图，再下面只有三行字。', ifNot: '已照推荐做了，明天中午前到手。',
+    see: { text: '卡顶一行：T 编号加你说过的那句话；主图固定在标题下；这段字会收进「详细」。', images: [{ fileId: sketch, caption: '卡面示意' }] }, try: { none: '方案阶段，暂时没有可试的' }, reply: { mode: 'pass' },
+    more: [['为什么这样排', '他看卡最大的困难是忘了当时想要什么，所以把原话放在卡顶。']] });
+  await card('saidProto', { ticket: ts2, kind: 'proto', todo: '点进原型上手试一下，主图是不是一眼能看懂。', ifNot: '不回就先按原型做。', see: { text: '原型已更新：主图在原型好了之后换成原型画面。', images: [{ fileId: shot, caption: '原型画面' }] },
+    try: { steps: [{ do: '打开原型', expect: '主图在标题下面' }] }, reply: { mode: 'pass' } });
+  await card('saidNone', { ticket: ts3, kind: 'plan', todo: '看一眼：卡面里的内部卡号已去掉。', ifNot: '不回就按现在的做。', see: { text: '只留 T 编号。' }, try: { none: '方案阶段，暂时没有可试的' }, reply: { mode: 'pass' } });
+  await card('saidReal', { ticket: ts4, kind: 'release', notify: 'silent', todo: '看一眼设备上的实拍，确认这样可以放出。', ifNot: '不确认就先不放出。', see: { text: '设备实拍：iPhone 17 Pro，亮色。', images: [{ fileId: shot, caption: 'iPhone 17 Pro 实拍' }] },
+    try: { steps: [{ do: '打开看板', expect: '卡顶有你的原话' }] }, notVerified: '还没改好：Duo 内屏横屏的折叠样式。', more: [['结论', '卡面已按新写法显示'], ['验过什么、在什么环境', '隔离测试看板'], ['没验到', 'Duo 内屏横屏'], ['三步', '打开看板、点开卡、展开详细']], reply: { mode: 'close' } });
+  // he changes what he said: the plan card still waiting from before is withdrawn by the server
+  const ts5 = await ticket('saidStale', { project: 'developer', type: 'feature', title: '卡片放在设置里还是首页', source: 'owner', said: ['先做个按钮'], understanding: '按钮放首页' });
+  await run_(ts5, { waitingOn: { who: 'owner', note: '等你看一眼' } });
+  await card('saidStale', { ticket: ts5, kind: 'plan', todo: '看一眼：按钮放首页。', ifNot: '不回就按推荐做。', see: { text: '按钮放在首页右上角。' }, try: { none: '方案阶段，暂时没有可试的' }, reply: { mode: 'pass' } });
+  const cur5 = (await pm('GET', `/tickets/${ts5}`)).ticket;
+  await pm('PATCH', `/tickets/${ts5}`, { ifRev: cur5.rev, said: ['先做个按钮', '改成放在设置里'] });
 
   // --- developer project: long titles, one closed ------------------------------------------------------------------
   const t7 = await ticket('brief', { project: 'developer', type: 'feature', flow: 'full', title: '进度简报卡：这一条的标题故意写得很长很长很长很长很长很长很长很长很长，用来检查省略号不会撑出卡片', said: ['你不在的时候发生了什么，一进看板就能看到，而且这句话也故意写得很长很长很长很长很长很长'], understanding: '看板顶部加一张可收起的简报卡' });

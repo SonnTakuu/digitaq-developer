@@ -91,10 +91,18 @@ function cbPickup(tk){if(cbS().releaseOwnersStatus==="unavailable")return t("cb.
 function cbActionTitle(c){if(!c||c.ans||c.held||c.ro)return "";
  /* Keep literal input intact. Only unwrap inline code and Markdown escapes. */
  return String(c.todo||"").replace(MDI,function(raw,escaped,ticks,code){return ticks?code:escaped||raw})}
+/* T-378: a card reads like a product page. Top line = his T number (a tap copies it) + the sentence this card answers (from the server's ownerSaid);
+   the first picture is the card's main picture, its corner tag follows the kind of card; the card's internal number stays out of sight. */
+function cbSaidLine(c,copy){if(!c||!c.ticket)return"";var id=jbUp(c.ticket),s=c.said,m=s&&/^\d{4}-(\d{2})-(\d{2})$/.exec(s.at||""),q=s&&s.tx&&m?imesc(t("cb.said.q",{m:+m[1],d:+m[2],x:s.tx}))+(s.rv>0?'<span class="cbsaid-rv"> \u00b7 '+imesc(t("cb.said.rv",{n:s.rv}))+"</span>":""):"";
+ return'<p class="cbsaid">'+(copy?'<button type="button" class="cbsaid-id kit-tag kit-tag-badge press" data-cbcopy="'+imesc(id)+'" aria-label="'+imesc(t("cb.said.copy",{x:id}))+'">'+imesc(id)+"</button>":'<span class="cbsaid-id kit-tag kit-tag-badge">'+imesc(id)+"</span>")+(q?'<span class="cbsaid-q">'+q+"</span>":"")+"</p>"}
+function cbMainTag(kind){return kind==="plan"?"plan":kind==="proto"?"proto":kind==="release"||kind==="canary"?"real":""}
+function cbTagH(k){return k?'<span class="cbfig-tag kit-tag kit-tag-badge k-'+k+'">'+imesc(t("cb.img."+k))+"</span>":""}
+function cbThumb(c){var i=c&&c.see&&c.see.imgs&&c.see.imgs[0];if(!i)return"";var g=cbMainTag(c.kind);
+ return'<span class="cbc1img"><img src="'+imesc(i.u)+'" alt="'+imesc(i.c||"")+'" loading="lazy" decoding="async">'+cbTagH(g)+"</span>"}
 function cbCardRow(c){var tk=cbTix(c.ticket)||{},g=cbGrpOf(c.kind),on=false,
  action=cbActionTitle(c),deps=!c.ans&&c.kind==="unblock"?cbS().tickets.filter(function(x){return x.g!=="done"&&x.g!=="dropped"&&(x.deps||[x.dep]).indexOf(c.ticket)>=0}).length:0;
  return'<div class="cbc1 g-'+g+(on?" on":"")+(c.ans?" ans":"")+(CB.hi===c.ticket&&!c.ans?" hi":"")+'" role="button" tabindex="0" aria-haspopup="dialog" data-cbtix="'+imesc(c.ticket)+'"><div class="cbc1h">'+cbKindChip("k-"+g,c.kind)+(tk.id&&c.kind==="release"&&!c.ans&&!c.ro?cbRsHtml(tk):"")+cbWaitBadge(c)+"</div>"+
-  '<b class="cbc1t">'+imesc(action||tk.title||"")+"</b>"+(action?'<small class="cbticket-sub">'+imesc(tk.title||"")+"</small>":"")+(tk.p?cbPTag(tk):"")+(c.ans?'<div class="cbc1a">'+imesc(cbAnsSaid(c))+(c.ans.say?'<span>'+imesc(t("cb.ans.next",{x:c.ans.say}))+"</span>":"")+(c.ans.rc?'<em class="cbrc">'+imesc(c.ans.rc)+"</em>":"")+"</div>":(deps?'<span class="cbimpact">'+imesc(t("cb.dependentCount",{n:deps}))+"</span>":""))+CBI.right+"</div>"}
+  '<b class="cbc1t">'+imesc(action||tk.title||"")+"</b>"+(action?'<small class="cbticket-sub">'+imesc(tk.title||"")+"</small>":"")+(c.ans?"":cbThumb(c))+(tk.p?cbPTag(tk):"")+(c.ans?'<div class="cbc1a">'+imesc(cbAnsSaid(c))+(c.ans.say?'<span>'+imesc(t("cb.ans.next",{x:c.ans.say}))+"</span>":"")+(c.ans.rc?'<em class="cbrc">'+imesc(c.ans.rc)+"</em>":"")+"</div>":(deps?'<span class="cbimpact">'+imesc(t("cb.dependentCount",{n:deps}))+"</span>":""))+CBI.right+"</div>"}
 function cbSegs(tk){var f=CBD.flow(tk),ci=f.indexOf(tk.step);return CBSEG.map(function(S){var ix=S[1].map(function(k){return f.indexOf(k)}).filter(function(i){return i>=0});
   if(!ix.length)return[S[0],"skip"];if(tk.g==="queue"||tk.g==="dropped")return[S[0],"todo"];
   if(tk.sd)return[S[0],ix.every(function(i){return tk.sd.indexOf(f[i])>=0})?"done":ix.indexOf(ci)>=0&&tk.g!=="done"?"cur":"todo"];
@@ -703,9 +711,9 @@ addEventListener("focusin",function(e){taGrow(e.target)},true);
    the row capped by --cbcap (CSS) so a tall screenshot is scaled down as a whole, never cropped. CBAR keeps each picture's aspect ratio
    once it has loaded, so later repaints of the card window lay out right away. Tap opens #cblb, the framed viewer (cbLb). */
 var CBAR={};
-function cbImgs(a,comparison){if(!a||!a.length)return"";var h='<div class="cbimgs'+(comparison?" cbcompare":"")+'">';
+function cbImgs(a,comparison,tag,off){if(!a||!a.length)return"";var h='<div class="cbimgs'+(comparison?" cbcompare":"")+'"'+(off!=null?' data-cboff="'+off+'"':"")+'>';
  for(var r=0;r<a.length;r+=3){var row=a.slice(r,r+3),sar=0;row.forEach(function(x){sar+=CBAR[x.u]||.75});
-  h+='<div class="cbimr" style="--sar:'+sar+";--gp:"+(row.length-1)*10+'px">'+row.map(function(x,k){return'<figure class="cbfig" style="--ar:'+(CBAR[x.u]||.75)+'"><button class="cbimb press" data-cbimg="'+(r+k)+'" data-cbu="'+imesc(x.u)+'" data-cbcap="'+imesc(x.c||"")+'" aria-label="'+imesc(t("cb.img.open",{x:x.c||""}))+'"><img src="'+imesc(x.u)+'" alt="'+imesc(x.c||"")+'" loading="lazy" decoding="async"></button>'+(x.c?"<figcaption>"+imesc(x.c)+"</figcaption>":"")+"</figure>"}).join("")+"</div>"}
+  h+='<div class="cbimr" style="--sar:'+sar+";--gp:"+(row.length-1)*10+'px">'+row.map(function(x,k){return'<figure class="cbfig" style="--ar:'+(CBAR[x.u]||.75)+'"><button class="cbimb press" data-cbimg="'+((off||0)+r+k)+'" data-cbu="'+imesc(x.u)+'" data-cbcap="'+imesc(x.c||"")+'" aria-label="'+imesc(t("cb.img.open",{x:x.c||""}))+'"><img src="'+imesc(x.u)+'" alt="'+imesc(x.c||"")+'" loading="lazy" decoding="async">'+(tag&&!r&&!k?cbTagH(tag):"")+"</button>"+(x.c?"<figcaption>"+imesc(x.c)+"</figcaption>":"")+"</figure>"}).join("")+"</div>"}
  return h+"</div>"}
 /*{{LEGACY:s03}}*/
 /*{{TW:ticket-viewer.js#v20}}*/
@@ -732,16 +740,21 @@ function cbPage(id){var s=cbS(),tk=CBD.tk(s,id);if(!tk)return'<div class="cbempt
  if(action)h+='<p class="cbticket-sub">'+imesc(tk.title)+"</p>";
  if(cbPlace(tk))h+='<p class="cbticket-sub cb-place">'+imesc(cbPlace(tk))+"</p>";
  if(c||la)h+='<div class="cbdk">'+cbChip("cbclaim",cbPickup(tk))+"</div>";
- if(c){var ub=c.kind==="unblock",see=c.see||{};
-  h+=sec("cb.h.todo",'<p class="cbtodo">'+cbRichC(c,"todo",c.todo||"")+"</p>"+cbIfNot(c,"cbifn"));
-  h+=sec(ub?"cb.h.where":"cb.h.see",cbReleaseLog(c,false)+'<p class="cbp1">'+cbRichC(c,"see",see.text||"")+"</p>"+cbImgs(see.imgs,c.kind==="release"&&!!c.notVerified)+cbPath(see.path)+cbGoBtn(c,"","big")+(see.link&&!see.link.url?'<p class="cbaddr">'+imesc(t("cb.addrProto"))+"</p>":"")+(see.report?'<div class="cbrep">'+(see.sample?cbChip("smp",t("cb.sample")):"")+cbMdS(see.report)+"</div>":""));
-  h+=sec(ub?"cb.h.do":"cb.h.try",cbReleaseLog(c,true)+(c.releaseLog&&c.steps.length?"<h5>"+imesc(t("cb.release.currentTrial"))+"</h5>":"")+(cbSteps(c)||'<p class="cbp1">'+t("cb.try.none")+"</p>"));
+ if(c){var ub=c.kind==="unblock",see=c.see||{},imgs=see.imgs||[],tick=(c.ck||[]).some(function(i){return i.id.indexOf("todo:")===0}),dk="cdetail:"+c.id;
+  /* T-378: his sentence, the card's main picture and the way in come first; then only what he is asked and what happens if he does not answer (three lines);
+     the rest (what to look at, how to try, more, the card's own number) is folded into "Details" at the end of the card. */
+  h+=cbSaidLine(c,true)+(imgs.length?'<div class="cbmain">'+cbImgs([imgs[0]],false,cbMainTag(c.kind),0)+"</div>":"")+cbGoBtn(c,"","big");
+  h+=sec("cb.h.todo",'<div class="cbbrief'+(tick?"":" cbclamp")+'"><p class="cbtodo">'+cbRichC(c,"todo",c.todo||"")+"</p>"+cbIfNot(c,"cbifn")+"</div>");
   if(c.kind==="release"&&c.notVerified&&c.notVerified!=="无")h+='<section class="cbs">'+cbReleaseNotVerified(c)+"</section>";
   if(cbReleaseOpen(c))h+='<section class="cbs">'+cbReleaseOpen(c)+"</section>";
   h+=sec("cb.h.reply",cbReply(c));
   h+=cfAnnotations(tk,c);
+  h+='<details class="cbdetail" data-cbdetails="'+imesc(dk)+'"'+(CB.exp[dk]?" open":"")+'><summary class="glass cap txt">'+t("cb.h.detail")+"</summary>";
+  h+=sec(ub?"cb.h.where":"cb.h.see",cbReleaseLog(c,false)+'<p class="cbp1">'+cbRichC(c,"see",see.text||"")+"</p>"+cbImgs(imgs.slice(1),c.kind==="release"&&!!c.notVerified,"",1)+cbPath(see.path)+(see.link&&!see.link.url?'<p class="cbaddr">'+imesc(t("cb.addrProto"))+"</p>":"")+(see.report?'<div class="cbrep">'+(see.sample?cbChip("smp",t("cb.sample")):"")+cbMdS(see.report)+"</div>":""));
+  h+=sec(ub?"cb.h.do":"cb.h.try",cbReleaseLog(c,true)+(c.releaseLog&&c.steps.length?"<h5>"+imesc(t("cb.release.currentTrial"))+"</h5>":"")+(cbSteps(c)||'<p class="cbp1">'+t("cb.try.none")+"</p>"));
   if(c.kind==="release"&&c.more&&c.more.length)h+=cbReleaseDetails(c);
-  else if(c.more&&c.more.length)h+='<section class="cbs cbmore"><h4>'+t("cb.h.more")+"</h4>"+c.more.map(function(x,mi){return"<h5>"+imesc(x[0])+'</h5><p class="cbp1">'+cbRichC(c,"more"+mi,x[1])+"</p>"}).join("")+"</section>"}
+  else if(c.more&&c.more.length)h+='<section class="cbs cbmore"><h4>'+t("cb.h.more")+"</h4>"+c.more.map(function(x,mi){return"<h5>"+imesc(x[0])+'</h5><p class="cbp1">'+cbRichC(c,"more"+mi,x[1])+"</p>"}).join("")+"</section>";
+  h+='<p class="cbp1 cbdim cbintid">'+imesc(t("cb.detail.id",{x:c.id}))+"</p></details>"}
  else if(la)h+=cbReply(la)+cfAnnotations(tk,la);
  if(c){var fold="ticket:"+id;h+='<details class="cbTicketAll" data-cbdetails="'+imesc(fold)+'"'+(CB.exp[fold]?" open":"")+'><summary>'+t("cb.allTicket")+'</summary>'}
  if(tk.g!=="dropped"){var now=cbNow(tk);h+='<div class="cbnow"><div><small>'+t("cb.now.at")+"</small><b>"+imesc(now.step)+"</b></div><div><small>"+imesc(now.label)+"</small><b>"+imesc(now.value)+"</b></div>"+(tk.next?'<p class="cbp1">'+imesc(tk.next)+"</p>":"")+"</div>"}
@@ -878,6 +891,7 @@ function chrDecl(){var d={v:1,page:"other",nav:null,items:[],tabs:null,hidden:fa
  /* T-285 体验验收：iPad／Duo 内屏（topCapsule、bars）上外壳画的关闭键落在窗口左上、压住卡号，且和对话键不一样大、不同行；所有摆法都收起外壳的键，统一用窗口顶栏右上自己的关闭键 */
  if(CB.det&&$("cbwx")){d.page="board.card";d.hidden=true;return d}
  if(CB.projectsOpen){var pc=$("cbProjectsClose")||$("cbProjectsBack");if(pc){d.page="board.projects";d.nav={id:"pjclose",role:pc.id==="cbProjectsClose"?"close":"back",label:pc.getAttribute("aria-label")||t("cb.close")};return d}}
+ if(document.documentElement.classList.contains("g-q-open")&&$("gQ")&&!$("gQ").hidden&&document.documentElement.classList.contains("rail")){d.page="board.quota";d.nav={id:"aiuclose",role:"close",label:t("common.close")};return d}   /* T-252: the quota panel owns the vertical bar; only its close key is declared */
  var vb=chrPl()==="verticalBar",pb=$("cbProjectName"),cb=$("cbPageBtn"),pmd=$("cbPmDot"),s=cbS();
  if(pb){var pj=CB.pj!=="all"&&cbPj(CB.pj);d.items.push({id:"project",icon:"square.grid.2x2",label:pb.getAttribute("aria-label")||t("cb.pj.all"),group:1,priority:90,style:"glass",selected:false,disabled:false,badge:pmd&&!pmd.hidden?chrDot():null,
   menu:cbProjectOptions(s).map(function(x){return chrRow("pj:"+x.id,x.name,CB.pj===x.id&&!cbGlob(CB.page))}).concat(cfOn()?[{id:"feed",label:t("fd.title"),icon:"clock.arrow.circlepath",destructive:false}]:[],cbGlobs().map(function(g){return chrRow("glob:"+g.k,g.name(),CB.page===g.k)}),vb?[{id:"settings",label:t("settings.title"),icon:"gearshape",destructive:false}]:[])})}
@@ -887,6 +901,7 @@ function chrDecl(){var d={v:1,page:"other",nav:null,items:[],tabs:null,hidden:fa
  if(CB.chat){d.page="board.chat";d.nav={id:"board",role:"back",label:t("cb.chat.board")};if(st)d.items.push(st);return d}
  d.page="board";var qi=$("cbQuickIdea"),cc=$("cbcb");
  if(chrVis(qi))d.items.push({id:"idea",icon:"lightbulb",label:qi.getAttribute("aria-label")||t("cb.quickIdea"),group:2,priority:70,style:"glass",selected:false,disabled:false,badge:null,menu:null});
+ if(vb&&chrVis($("aiuRings"))&&!$("aiuRings").hidden)d.items.push({id:"aiu",icon:"gauge.with.dots.needle.33percent",label:$("aiuRings").getAttribute("aria-label")||t("ai.title"),group:2,priority:75,style:"glass",selected:false,disabled:false,badge:null,menu:null});   /* T-252：Duo 外屏竖轴里的额度圈（经 chrome 声明放出来；点它打开额度面板，面板开着时竖轴只留关闭） */
  if(chrVis(cc))d.items.push({id:"chat",icon:"bubble.left.and.bubble.right",label:cc.getAttribute("aria-label")||t("cb.chat.open"),group:2,priority:80,style:"glass",selected:false,disabled:false,badge:svInbox().count||null,menu:null});
  if(st)d.items.push(st);
  var T=document.querySelectorAll("#cbT .cbcs [data-cbcol]");
@@ -894,12 +909,12 @@ function chrDecl(){var d={v:1,page:"other",nav:null,items:[],tabs:null,hidden:fa
    return{id:g,icon:CHRCOL[g]||"circle",label:vb?t("cb.kb.col",{name:cbColName(g),n:n}):cbColName(g),badge:(g==="wait"||vb&&g===CB.col)&&n>0?n:null}}),selected:CB.col};   /* Duo 竖条：只给选中栏和「待处理」带数字，免得四个角标挤在一起 */
  return d}
 function chrRow(id,label,on){return chrMinor()?{id:id,label:label,icon:null,checked:!!on,destructive:false}:{id:id,label:label,icon:on?"checkmark":null,destructive:false}}
-var CHRSEL={project:"#cbProjectName",page:"#cbPageBtn",idea:"#cbQuickIdea",chat:"#cbcb",board:"#cbcb",settings:"#prodset",tabs:"#cbT .cbcs",close:"#cbwx",pjclose:"#cbProjectsClose,#cbProjectsBack"};
+var CHRSEL={project:"#cbProjectName",page:"#cbPageBtn",idea:"#cbQuickIdea",chat:"#cbcb",board:"#cbcb",settings:"#prodset",tabs:"#cbT .cbcs",close:"#cbwx",pjclose:"#cbProjectsClose,#cbProjectsBack",aiuclose:"#gQrx",aiu:"#aiuRings"};
 /* v1.1 §8.3：data-nc 列出网页不画的胶囊＝全部系统级胶囊减去「本次声明了、回执没接住」的（同一个网页按钮的几个 id 一起算；竖轴上设置收在项目菜单里，项目没接住时网页的设置键也露出来） */
 var CHRSAME={chat:"board",board:"chat"};
 function chrDeclIds(d){var L=d.items.map(function(x){return x.id});if(d.nav)L.push(d.nav.id);if(d.tabs)L.push("tabs");return L}
 function chrNc(L){if(Array.isArray(L))CHR.rend=L.slice();document.documentElement.classList.toggle("nclb",CHR.rend.indexOf("lbclose")>=0);var S=CHR.ids.filter(function(x){return CHR.rend.indexOf(x)<0});if(S.indexOf("project")>=0&&CHR.ids.indexOf("settings")<0)S.push("settings");
- document.documentElement.dataset.nc=Object.keys(CHRSEL).concat("sxback").filter(function(x){return S.indexOf(x)<0&&S.indexOf(CHRSAME[x])<0&&!(CHR.own&&x==="close")}).join(" ")}
+ document.documentElement.dataset.nc=Object.keys(CHRSEL).concat("sxback").filter(function(x){return S.indexOf(x)<0&&S.indexOf(CHRSAME[x])<0&&!(CHR.own&&x==="close")&&(x!=="aiu"||CHR.ids.indexOf("aiu")>=0)}).join(" ")}
 function chrOff(){ceReset();var R0=document.documentElement;CHR.ids=[];CHR.rend=[];R0.classList.remove("natchrome","nclb");delete R0.dataset.nc;["--nct","--ncr","--ncb","--ncl"].forEach(function(k){R0.style.removeProperty(k)})}
 /* System menu on iPad and Apple silicon Mac. Only a shell declaring the capability
    receives this state; selecting a command uses the existing page actions. */
@@ -1149,6 +1164,7 @@ addEventListener("click",function(e){var tg=e.target;if(!tg.closest||!cbOn())ret
  /* the chat's own rows in the talk (cfTalkH): play / show-hide transcript / transcribe are the chat's handlers; photo viewer, downloads and the kit's player are handled by their own listeners */
  if(tg.closest("#cbW .cftalk")){if(d.impl){eat();implay(d.impl);return}if(d.imtg){eat();imtx(d.imtg);cbPaintWin();return}if(d.imtxr){eat();imtxr(d.imtxr);cbPaintWin();return}if(d.bamedia||b.matches("a.dq-chat-file,.dq-chat-voice>button"))return}
  eat();
+ if(d.cbcopy){copyText(d.cbcopy);return}
  if(d.fdnjump){fdnJump(d.fdnjump,true);return}
  if(d.fdno!=null){fdnGo(d.fdno);return}
  if(d.cbfo!=null){fdGo(d.cbfo);return}
@@ -1166,7 +1182,7 @@ addEventListener("click",function(e){var tg=e.target;if(!tg.closest||!cbOn())ret
  if(d.cbdropx){CB.dropc=null;cbPaintWin();return}
  if(d.cbcol){cbGoCol(d.cbcol,true);return}
  if(d.cbfold){CB.fold[d.cbfold]=!CB.fold[d.cbfold];cbPaint();return}
- if(d.cbimg!=null){var cbg=e.target.closest(".cbimgs"),cbl=cbg?[].map.call(cbg.querySelectorAll("[data-cbimg]"),function(b){return{u:b.dataset.cbu,c:b.dataset.cbcap||""}}):[];cbLb(cbl,+d.cbimg);return}
+ if(d.cbimg!=null){var cbg=e.target.closest(".cbimgs"),cbr=cbg&&cbg.dataset.cboff!=null&&cbg.closest(".cbwv"),cbl=cbg?[].map.call(cbr?[].slice.call(cbr.querySelectorAll(".cbimgs[data-cboff] [data-cbimg]")).sort(function(x,y){return x.dataset.cbimg-y.dataset.cbimg}):cbg.querySelectorAll("[data-cbimg]"),function(b){return{u:b.dataset.cbu,c:b.dataset.cbcap||""}}):[];cbLb(cbl,+d.cbimg);return}
  if(d.cbexp){CB.exp[d.cbexp]=!CB.exp[d.cbexp];cbPaintWin();return}
  if(d.cbkfold){var fc=cbFoldCalc(),fg=d.cbkfold,cf=cbCfLoad();if(fc.set[fg]){cf[fg]=false;var cs=cbCols();   /* no room for one more open column: fold the others (leftmost first) until the board fits again, never the one just opened */
   for(var ci=0;ci<cs.length&&cbFoldCalc().md==="one";ci++)if(cs[ci]!==fg&&cf[cs[ci]]!==true)cf[cs[ci]]=true}else if(cbCols().length-Object.keys(fc.set).length>1)cf[fg]=true;else return;cbCfSave();cbPaint();return}
@@ -1339,7 +1355,7 @@ function cfAns(c,a){var m=c.mode0,ok=a.decision==="pass"?true:a.decision==="rewo
  var rcp=a.imported?"imported":a.receipt;return{ok:ok,decision:a.decision,at:cfMs(a.at),text:tx,say:say,receipt:rcp,rc:cfRcText(rcp),imp:!!a.imported,files:a.files||[],picks:a.picks||null,notes:a.notes||null,annotations:a.annotations||[],q:a.source==="pm_final"&&a.heldText||"",originalLabel:a.label,from:a.from||null}}
 function cfFileUrl(id){return id?"/api/collab/files/"+encodeURIComponent(id):""}   /* T-136: an item's / option's picture */
 function cfCard(x){var rp=x.reply||{},m=rp.mode||"pass",see=x.see||{},tr=x.try||{};
- var c={id:x.id,ticket:x.ticket,kind:x.kind,at:cfMs(x.issuedAt),rev:x.rev,todo:x.todo||"",ifnot:x.ifNot||"",mode0:m,held:x.state==="held",hold:x.state==="held"&&x.hold?{text:x.hold.text||"",at:cfMs(x.hold.at),lb:x.hold.label||"fix"}:null,wd:x.state==="withdrawn",wr:x.withdrawReason||"",wa:cfMs(x.withdrawnAt),p:x.project||null,
+ var c={id:x.id,ticket:x.ticket,kind:x.kind,at:cfMs(x.issuedAt),rev:x.rev,todo:x.todo||"",ifnot:x.ifNot||"",mode0:m,held:x.state==="held",hold:x.state==="held"&&x.hold?{text:x.hold.text||"",at:cfMs(x.hold.at),lb:x.hold.label||"fix"}:null,said:x.ownerSaid?{tx:x.ownerSaid.text||"",at:x.ownerSaid.at||"",rv:+x.ownerSaid.revisions||0}:null,wd:x.state==="withdrawn",wr:x.withdrawReason||"",wa:cfMs(x.withdrawnAt),p:x.project||null,
   waitsForOwner:x.waitsForOwner,noReply:x.noReply,
   see:{text:see.text||"",path:see.path||[],link:cfLink(see.link),label:see.label||null,report:see.report||null,imgs:(see.images||[]).map(function(i){return{u:"/api/collab/files/"+encodeURIComponent(i.fileId),c:i.caption||""}})},
   steps:(tr.steps||[]).map(function(s){return{d:s["do"],e:s.expect,img:s.image&&s.image.fileId?{u:cfFileUrl(s.image.fileId),c:s.image.caption||""}:null,no:s.noShot||""}}),tryNone:tr.none||"",more:x.more||[],releaseLog:x.releaseLog||null,notVerified:x.notVerified||"",ro:x.state!=="pending",ck:(x.checklist||[]).map(function(i){return{id:i.id,n:i.n,tx:i.text,on:!!i.checked}}),
@@ -1589,7 +1605,7 @@ function cfConflict(e,tid,sent){var k=e&&e.code,said=sent&&(sent.picks&&Object.k
  if(CB.det===tid&&k!=="card_changed"&&k!=="already_replied"&&k!=="card_not_pending"&&k!=="card_held"){cbPaintWin();toast(errText(e));return}
  var msg=k==="card_changed"||k==="already_replied"||k==="card_not_pending"||k==="card_held"?t("cf.e."+k):errText(e);
  cfLoad(true).then(function(){if(cbTix(tid))cbOpen(tid);cfDetail(tid);toast(msg)})}
-/* T-275 "再想想": the plan card goes back into the idea pool; the ticket is paused (dropped) and the card withdrawn by the server */
+/* T-275 "放回灵感": the plan card goes back into the idea pool; the ticket is paused (dropped) and the card withdrawn by the server */
 function cfRethink(id){if(CFL.rethink)return;CFL.rethink=id;
  svcRetry(function(){return cfReq("POST","/api/collab/cards/"+encodeURIComponent(id)+"/rethink",{clientId:cfCid("r")})}).then(function(r){CFL.rethink=null;if(r.j&&r.j.idea)cfIdea(r.j.idea);CB.det=null;cbClose();cbFlash({text:t("cb.fl.rethink")});cfLoad(true);cfIdeasLoad(true)},function(e){CFL.rethink=null;toast(errText(e))})}
 /*{{POP:popups.js#idea}}*/

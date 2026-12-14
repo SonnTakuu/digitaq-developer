@@ -113,7 +113,7 @@ function jbGo(h){var ta=$("imta");if(ta){ta.value="";CH.draft[CH.cur]="";imgrow(
 function jbTChip(tid,cls){return'<small class="cbid jbid kit-tag'+(cls?" "+cls:"")+'" data-jbid="'+imesc(jbUp(tid))+'">'+imesc(jbUp(tid))+"</small>"}
 function jbVerH(c){var v=jbVer(c);return v?'<span class="jbv">'+imesc(t("jb.ver",{n:v}))+"</span>":""}
 var jb0row=cbCardRow;cbCardRow=function(c){var h=jb0row.apply(this,arguments);if(!c||!c.id)return h;
- h=h.replace('<div class="cbc1h">','<div class="cbc1h">'+jbTChip(c.ticket));var v=jbVerH(c);if(v)h=h.replace(/(<div class="cbc1h">(?:(?!<\/span>)[\s\S])*?<span class="cbchip [^"]*"[^>]*>[\s\S]*?<\/span>)/,"$1"+v);
+ h=h.replace('<div class="cbc1h">',function(){return cbSaidLine(c)+'<div class="cbc1h">'});var v=jbVerH(c);if(v)h=h.replace(/(<div class="cbc1h">(?:(?!<\/span>)[\s\S])*?<span class="cbchip [^"]*"[^>]*>[\s\S]*?<\/span>)/,"$1"+v);
  return h.replace(/^<div class="cbc1/,'<div data-jbc="'+imesc(jbUp(c.id))+'" class="cbc1')};
 /* numbers quoted in a message text become chips: a T number as it is, a C number as its ticket (T-…, the card in the label); in the window
    a chip is a button that opens it (a C chip opens the ticket on that card) */

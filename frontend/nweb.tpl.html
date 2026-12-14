@@ -3273,8 +3273,6 @@ html:has(#kitlist) :is(#imin :is(.imir>.glass,.vlov>.glass,.imrp.glass,.batr-b.g
 html:not(.g293) #chat.cbc .cbB .cbkcs{clip-path:inset(0 0 calc(var(--tabb,0px) + var(--inh,0px) + 10px) 0)}
 /* T-293 返工：底部输入栏（竖轴／外屏）和对话圆钮一直压在列表文字上，本体用素材库「浮在正文上的控件」那一档：底取滑块的 --glass-text-fill，不随内容变（按钮缝里的留白仍是设计留的，不画底） */
 html:not(.g293) :is(#imin :is(.imir>.glass,.vlov>.glass,.imrp.glass,.batr-b.glass,.immdh.glass),#cbcb.glass){--glass-min-fill:var(--glass-text-fill)}
-/* 显示比对 0.122.0：卡片窗口底部的留言条（竖轴／外屏，不挂 g293）同样一直压在滚过的按钮、文字上；「压字取样」删掉后它成了清玻璃，字落在蓝按钮上 2.77:1。和上面的输入栏同一档：底取 --glass-text-fill（.96），不随内容变 */
-html:not(.g293) #cbW .cbsay>:is(small,.imbox).glass{--glass-min-fill:var(--glass-text-fill)}
 #imin .batr-b.glass{--composer-radius:20px}
 :is(#imin :is(.imir>.glass,.vlov>.glass,.imrp.glass,.batr-b.glass,.immdh.glass),#cbQuickIdea.glass,#cbcb.glass,:where(#cbW) .cbsay>#baaddw.glass)::before {
   z-index:-1;
@@ -14078,7 +14076,8 @@ function sx72(P){if(!voOn()||!P.video)return;var st=function(){return VO.st||{}}
 var OPS={st:null,err:null,sig:"",busy:{},log:null,tm:0};
 IC.opsrs={{I:rotate-cw}};IC.opslg={{I:file-text}};IC.opsal={{I:triangle-alert}};
 function opsCall(args){return cfReq("POST","/api/collab/ops",{args:args}).then(function(r){return r.j||{}})}
-function opsPaint(){if($("sx")&&(SX.path.indexOf("ops")>=0||SX.path.indexOf("opslog")>=0)){sxmk();sxdraw(0)}}
+function opsPaint(){if($("sx")&&(SX.path.indexOf("ops")>=0||SX.path.indexOf("opslog")>=0)){var pe=$("oplgt"),ps=pe?pe.scrollTop:0;sxmk();sxdraw(0);pe=$("oplgt");if(pe&&ps)pe.scrollTop=ps}}   /* 重画会换掉日志框：把用户滑到的位置带回去 */
+function opsLogBottom(){var e=$("oplgt");if(e)e.scrollTop=e.scrollHeight}
 function opsLoad(){if(!cfOn())return Promise.resolve(false);
  return cfReq("GET","/api/collab/ops").then(function(r){var o=r.j&&r.j.out;if(o&&o.rows){OPS.st=o;OPS.err=null}else OPS.err="down"},function(e){OPS.err=e.status===404?"off":"down"}).then(function(){
   var sig=JSON.stringify([OPS.err,OPS.st&&OPS.st.rows,OPS.st&&[OPS.st.keepSora,OPS.st.pauseIntake,OPS.st.teamStopped]]);var ch=sig!==OPS.sig;OPS.sig=sig;
@@ -14097,7 +14096,7 @@ function opsKeep(on){if(!on){opsRun("keep",["keep-sora","off"]);return}
  opsCount(function(n){opsAsk(t("ops.keepQ"),t("ops.keepText",{n:n}),t("ops.keepYes"),function(){opsRun("keep",["keep-sora","on"])})})}
 function opsLogOpen(r){OPS.log={id:r.id,name:r.name,file:"",lines:null};sxmk();sxgo(sxchain("opslog"),1)}
 function opsLogLoad(){var L=OPS.log;if(!L)return Promise.resolve(false);L.lines=null;
- return opsCall(["logs",L.id,"-n","60"]).then(function(j){var o=j.out||{};L.file=o.file||"";L.lines=o.lines||[]},function(){L.lines=[]}).then(function(){return true})}
+ return opsCall(["logs",L.id,"-n","60"]).then(function(j){var o=j.out||{};L.file=o.file||"";L.lines=o.lines||[]},function(){L.lines=[]}).then(function(){setTimeout(opsLogBottom,0);setTimeout(opsLogBottom,300);return true})}   /* 载入／刷新后滚到最底（最新一行）；300ms 那次等页面滑入动画结束 */
 function opsRows(g){return(OPS.st?OPS.st.rows:[]).filter(function(r){return r.group===g}).map(function(r){return{k:"ops",id:r.id,t:imesc(r.name),
   act:function(a){var rr=opsRow(r.id);if(!rr||OPS.busy[r.id])return;if(a==="log")opsLogOpen(rr);else if(a==="rs")opsRun(r.id,["restart",r.id]);else if(a==="tg")opsToggle(rr,!rr.on)}}})}
 SXK6.ops=function(id,L,x){var r=opsRow(x.id)||{},b=!!OPS.busy[x.id],st=b?"restarting":r.state||"ok",keepLock=OPS.st&&OPS.st.keepSora&&r.group!=="services"&&r.id!=="sora",
@@ -19150,7 +19149,7 @@ html.g-bot #gBar .tabs{flex:1 1 auto;max-width:calc(5 * var(--g-tab-w))}
 #gBar .tabs button span{font-size:10px;white-space:nowrap}
 #gBar .g-chat{flex:none;width:var(--ctl,44px);height:var(--ctl,44px)}
 html.g-bot #gBar .g-chat{width:var(--g-chat-d);height:var(--g-chat-d)}
-.g-n{position:absolute;top:4px;right:calc(50% - 22px);min-width:16px;height:16px;padding:0 4px;border-radius:999px;background:var(--orange-ink,#c93400);color:#fff;color:contrast-color(var(--orange-ink,#c93400));font:600 11px/16px -apple-system,system-ui;font-style:normal;box-sizing:border-box;text-align:center}
+.g-n{position:absolute;top:4px;right:calc(50% - 22px);min-width:16px;height:16px;padding:0 5px;flex:none;white-space:nowrap;border-radius:999px;background:var(--orange-ink,#c93400);color:#fff;color:contrast-color(var(--orange-ink,#c93400));font:600 11px/16px -apple-system,system-ui;font-style:normal;box-sizing:border-box;text-align:center}
 #gBar .tab-acct{display:none}
 /* 中档 iPad／浏览器：同一组标签放顶上（素材库 tabbar-top.css），尾端账户钮管设置（8.6 第 5 条） */
 html.g-top #gBar{top:max(var(--st,0px),14px);bottom:auto;height:var(--ctl,44px)}
@@ -19308,8 +19307,8 @@ html.g293 .cbopt>small{font-weight:400}
 html.g293 #cbW .cbTicketAll>summary{border-radius:999px}
 /* 卡片窗口回复框：检查器窄，多行时框很高（脚本给高过 50 的框加 g-tall） */
 html.g293 #cbW .imbox.g-tall{border-radius:12px}   /* 检查器窄、回复框多行时框高过 44：圆角取窗口圆角−留白（12），不再按胶囊画 45 */
-/* 多列看板里的卡片在 22 圆角的列里留 8 → 14（同心） */
-html.g293 .cbk:not(.one)>.cbkc:not(.s-done) :is(.cbc1,.cbk1){border-radius:calc(var(--r-card,22px) - 8px)}
+/* 多列看板里的卡片：圆角＝列圆角－卡到列边的实际间距（--cbk-gap，和列内边距同一个变量，不写死数字，T-525） */
+html.g293 .cbk:not(.one)>.cbkc:not(.s-done) :is(.cbc1,.cbk1){border-radius:calc(var(--r-card,22px) - var(--cbk-gap,8px))}
 html.g293 .rlmd th,html.g293 .rlmd td{min-width:7.2em}
 html.g293 .rlmd th:first-child,html.g293 .rlmd td:first-child{min-width:0}
 html.g293 .cbocap>b{flex:1;min-width:0;padding:10px 0;font-size:15px;font-weight:600;line-height:1.3}
@@ -19758,6 +19757,7 @@ html.g293.g-on-feed [data-gtab=feed] .g-n{display:none}
 /* ① 下滚后大标题收成行内（和页首按钮同一行），顶上一条 ui.edge-fade 较实一档 */
 html.g293 .g-topedge{display:block;position:fixed;z-index:6;left:0;right:0;top:0;height:calc(var(--g-edge-h,120px) + var(--g-edge-more));opacity:0;transition:opacity .2s}
 html.g293.g-side .g-topedge{left:calc(var(--g-side-w) + var(--g-in) * 2)}
+#gNt{position:fixed;z-index:7;top:calc(var(--nct,var(--top,0px)) - 44px);height:22px;font-size:17px;line-height:22px;font-weight:700;letter-spacing:.2px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;opacity:0;transition:opacity .2s}#gNt.on{opacity:1}
 html.g293.g-scrolled .g-topedge{opacity:1}
 html.g293.g-scrolled #gHead .g-title b{font-size:17px;line-height:22px}
 html.g293.g-scrolled:not(.g-top) #gHead{top:calc(var(--top) + (var(--ctl,44px) - 22px) / 2)}
@@ -19815,6 +19815,35 @@ html.g293.g-meas #gHead,html.g293.g-meas #gHead .g-title b{transition:none}
     var on = y > 24; if (R.classList.contains('g-scrolled') !== on) { R.classList.toggle('g-scrolled', on); requestAnimationFrame(edgeH) }
   }
   document.addEventListener('scroll', onScroll, true);
+
+  /* ---------- T-326 iPad 原生壳（natchrome）：g293 外壳不起（没有 g-ready），页首还是原来的结构，页名大标题（h2#cbwt）滚走后圆钮那一行左边是空的。
+     这里在原结构上补一条行内小标题：只在 iPad 原生（natpad）、g293 没起时出现；位置按页内大标题的左缘、圆钮那一行量出来，不写死。 ---------- */
+  var nt = null;
+  function ntTitle() {
+    var on = false, h = null, left = 0;
+    if (!R.classList.contains('g293') && R.classList.contains('natpad')) {
+      var W = $('#cbW');
+      h = $$('#chat h2#cbwt').filter(function (x) { return !x.closest('#cbW') && x.offsetWidth })[0];
+      if (h && !(W && W.getAttribute('aria-hidden') === 'false')) {
+        var hr = h.getBoundingClientRect(); left = hr.left;
+        if (!nt) { nt = document.createElement('div'); nt.id = 'gNt'; nt.setAttribute('aria-hidden', 'true'); document.body.appendChild(nt) }
+        on = hr.bottom < nt.getBoundingClientRect().bottom + 6;   /* 大标题滚到小标题那一行以上 */
+      }
+    }
+    if (!on) { if (nt) nt.classList.remove('on'); return }
+    if (nt.textContent !== h.textContent) nt.textContent = h.textContent;
+    nt.style.left = Math.round(left) + 'px'; nt.style.maxWidth = Math.round((innerWidth - left) / 2) + 'px';
+    nt.classList.add('on');
+  }
+  document.addEventListener('scroll', function () { requestAnimationFrame(ntTitle) }, true);
+  addEventListener('resize', function () { requestAnimationFrame(ntTitle) });
+  /* iPad 原生壳里 g293 的 boot 一直等不到 g-ready（原生壳自己画导航，页首没有 .dq-vs-o[board]），下面 boot() 起不来，决定卡滚位和小标题跟着没人调：
+     这两样和 g293 无关，单独挂一个观察器（只在 g293 没起时；起了由 boot 里那个管） */
+  var liteQ = 0;
+  new MutationObserver(function () {
+    if (liteQ || R.classList.contains('g-ready')) return;
+    liteQ = requestAnimationFrame(function () { liteQ = 0; decide(); ntTitle(); });
+  }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-hidden', 'class', 'hidden'] });
 
 /*{{BPQ:quota.js#q3}}*/
 

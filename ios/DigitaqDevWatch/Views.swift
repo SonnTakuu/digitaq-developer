@@ -35,7 +35,7 @@ struct HomeView: View {
                 switch target {
                 case .chat(let source): WatchConversation(source: source).id(source)
                 case .card(let id): NotificationCard(id: id).id(id)
-                case .batch(let ids): List(ids, id: \.self) { id in NavigationLink(value: BoardModel.Destination.card(id)) { Text(id) } }.navigationTitle(Words.cards)
+                case .batch(let ids): List(ids, id: \.self) { BatchRow(id: $0) }.navigationTitle(Words.cards)
                 case .missing: Text(Words.missing)
                 }
             }
@@ -144,6 +144,21 @@ private struct Count: View {
             Text(label).font(.footnote).foregroundStyle(.secondary)
         }
         .accessibilityElement(children: .combine)
+    }
+}
+
+// T-378: a batch of cards is listed as "T number · title" (never the internal card number).
+private struct BatchRow: View {
+    let id: String
+    @Environment(BoardModel.self) private var model
+    @State private var loaded: WatchBoard.Card?
+
+    var body: some View {
+        let card = model.view?.cards.first { $0.id == id } ?? loaded
+        NavigationLink(value: BoardModel.Destination.card(id)) {
+            Text(card.map { "\($0.ticket) · \($0.title)" } ?? "…").lineLimit(2)
+        }
+        .task(id: id) { if card == nil { loaded = try? await WatchBoard.exactCard(id) } }
     }
 }
 

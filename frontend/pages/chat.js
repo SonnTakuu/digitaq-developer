@@ -435,7 +435,7 @@ function iminh(){var e=$("imin");if(!e)return;R.style.setProperty("--inh",(e.off
 function imPaintIn(){var el=$("imir"),v=imc(CH.cur);if(!el||!v)return;var Rc=CH.rec;
  if(!v.can.send){el.innerHTML='<div class="glass cap imbox ro"><span>'+t(v.type==="dm"&&v.peer&&v.peer.disabled?"chat.peerDisabled":v.type==="assistant"?"chat.agent.noAccess":"chat.cantSend")+"</span></div>";CH.rp=null;imPaintRp();glassUp();iminh();return}
  var vlr=!!(Rc&&Rc.k===CH.cur&&(Rc.ph==="hold"||Rc.ph==="app"||Rc.ph==="prev")),vlo=$("vlov");   /* b96: recorder = overlay #vlov over the untouched bar */
- if(el.classList.contains("cbrec")){el.innerHTML=vlr?vlMark(Rc):"";if(vlr)vlFx(el,Rc);if(vlr&&Rc.ph==="prev")VL.prevT=performance.now();if(vlr)imlvPaint(Rc);glassUp();return}
+ if(el.classList.contains("cbrec")){el.innerHTML=vlr?vlMark(Rc):"";if(vlr&&el.classList.contains("cb-win-rec")){var wb=el.querySelector(".imbox");if(wb)wb.classList.remove("glass")}if(vlr)vlFx(el,Rc);if(vlr&&Rc.ph==="prev")VL.prevT=performance.now();if(vlr)imlvPaint(Rc);glassUp();return}
  if(vlr?!el.querySelector("#imta"):!(vlo&&el.contains(vlo)&&el.querySelector("#imta")))el.innerHTML=kitInputBar({placeholder:v.type==="notify"?t("chat.replyNotice"):v.type==="assistant"?t("chat.agent.placeholder",{name:imBotName()}):t("chat.placeholder"),editing:CH.ed,enter:S.set.chatenter});
  if(vlr)vlOv(el,Rc);else{vlo=$("vlov");if(vlo)vlo.remove();el.classList.remove("vlon")}
  var ta=$("imta");if(ta){ta.value=CH.ed?(imfm(CH.cur,CH.ed)||{}).text||"":CH.draft[CH.cur]||"";imgrow();dqdCaret(ta)}imbtn();imPaintRp();glassUp();iminh()}

@@ -63,7 +63,9 @@ test('a ticket number opens that ticket or "not there", never a neighbour', () =
   assert.match(source, /if\(d\.cbtix\)\{cbOpen\(d\.cbtix\);return\}/);
   // the card row carries its own ticket number, the same one it shows
   assert.match(fn('cbCardRow'), /data-cbtix="'\+imesc\(c\.ticket\)\+'"/);
-  assert.match(source, /h\.replace\('<div class="cbc1h">','<div class="cbc1h">'\+jbTChip\(c\.ticket\)\)/);
+  // T-378: the number leads the row as the first line (his T number, a tap copies it), above the kind chip and the title
+  assert.match(source, /h\.replace\('<div class="cbc1h">',function\(\)\{return cbSaidLine\(c\)\+'<div class="cbc1h">'\}\)/);
+  assert.match(fn('cbSaidLine'), /var id=jbUp\(c\.ticket\)/);
 });
 
 test('typed numbers match exactly (leading zeros aside)', () => {

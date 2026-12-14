@@ -3,7 +3,7 @@
    与首页同在一个 <script>，TW 占位原位换回，函数声明提升。 */
 /*@@seg:w03*/
 /* a card picture has loaded: remember its proportions and correct its row in place (no repaint) */
-function cbImgAr(e){var im=e.target,b=im&&im.parentNode;if(!b||im.tagName!=="IMG"||!im.naturalWidth||!b.classList||!b.classList.contains("cbimb"))return;
+function cbImgAr(e){var im=e&&e.target||e,b=im&&im.parentNode;if(!b||im.tagName!=="IMG"||!im.naturalWidth||!b.classList||!b.classList.contains("cbimb"))return;
  var ar=im.naturalWidth/im.naturalHeight,f=b.parentNode,row=f.parentNode,sa=0;CBAR[b.dataset.cbu]=ar;f.style.setProperty("--ar",ar);
  [].forEach.call(row.children,function(x){sa+=+x.style.getPropertyValue("--ar")||.75});row.style.setProperty("--sar",sa)}
 addEventListener("load",cbImgAr,true);
@@ -65,9 +65,10 @@ function cbPaintWin(){var W=$("cbW");if(!W)return;var id=CB.det;if(!id){W.innerH
  /* B9.4 留言条＝SafeAreaInset(bottom)，写成滚动区的下一个兄弟：自己占一条、滚动区自动变矮让出、键盘出来整条上移；录音条、附件条、输入条都在它里面 */
  var h='<div class="cbwns" data-c="NavigationStack" data-title-mode="large" data-title-lines="3" data-title-follow="self">'+wh+
   '<div class="cbwv" id="cbwv" data-c="ScrollView" data-anchor="keep" tabindex="-1">'+head+wait+rest+'<div class="cbwend" aria-hidden="true"></div></div>'+
-  (say?'<div class="cbsayw" data-c="SafeAreaInset" data-edge="bottom"><div class="cbrec" id="cbrec"></div>'+say+"</div>":'<div class="cbrec" id="cbrec"></div>')+"</div>";
+  (say?'<div class="cbsayw" data-c="SafeAreaInset" data-edge="bottom"><div class="cbrec cb-win-rec" id="cbrec"></div>'+say+"</div>":'<div class="cbrec cb-win-rec" id="cbrec"></div>')+"</div>";
  /* T-097: the same window again: nothing changed -> leave it as it is; something changed -> only those parts (his draft, focus, images stay) */
  W.dataset.det=id;W.dataset.card=cardId;if(same){if(W._h===h)return;dqMorph(W,h)}else{W.innerHTML=h;[].forEach.call(W.querySelectorAll("#cbsy,textarea[data-cbin]"),dqdCaret)}W._h=h;
+ [].forEach.call(W.querySelectorAll(".cbimb>img"),function(im){if(im.complete)cbImgAr(im)});   /* T-378: the list thumbnail already loaded this picture, so its load event is gone before the window is in the page */
  var v=$("cbwv");if(v)cbScrollIds(v);
  cbRecPaint();taGrow($("cbsy"));CB.own=Date.now();cbEndWatch();if(fid&&$(fid)){$(fid).focus({preventScroll:true});if(sel)try{$(fid).setSelectionRange(sel[0],sel[1])}catch(_){}}}
 /*@@seg:w14*/

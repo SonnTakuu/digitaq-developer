@@ -264,11 +264,11 @@ export function collabRoutes(deps) {
     }
     return c.json({ ...ideaOut(out.idea) });
   });
-  // T-275 再想想：方案卡上「再想想」＝把这件事放回灵感池，卡撤下、工单取消。
+  // T-275 放回灵感：方案卡上「放回灵感」＝把这件事放回灵感池，卡撤下、工单取消。
   r.post('/cards/:id/rethink', async c => c.json(await rethinkCard(c.get('userId'), c.req.param('id'), await json(c))));
   async function rethinkCard(uid, cardId, b) {
     const row = service.row('card', cardId);
-    if (row.kind !== 'plan' || !['pending', 'held'].includes(row.state)) throw new AppError(409, 'card_not_pending', '这张卡现在不能再想想');
+    if (row.kind !== 'plan' || !['pending', 'held'].includes(row.state)) throw new AppError(409, 'card_not_pending', '这张卡现在不能放回灵感');
     const t = service.row('ticket', row.ticket_id);
     const note = `从 ${t.id} 放回`;
     const idea = await ideaPool.returnTicket(uid, t.id, { title: t.title, note, clientId: `rethink-${cardId}` });

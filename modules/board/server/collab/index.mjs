@@ -7,6 +7,7 @@ import { createCollabLines } from './lines.mjs';
 import { createInbox } from './inbox.mjs';
 import { createCollabWriter } from './writer.mjs';
 import { createWishes } from './wish.mjs';
+import { sayIdeaResult } from './idea-result.mjs';
 import { createOperations } from './operations.mjs';
 import { createTransfer } from './transfer.mjs';
 import { createCollabFiles } from './files.mjs';
@@ -464,6 +465,10 @@ export function createCollab({ db, config, workAccess, chat, chatStore, hub: raw
   const brand = createBrand({ store, hub, advisor, ownerId: cfg().ownerId, now });
   const advplan = createAdvPlan({ store, advdoc, advisor, writer, service, files, hub, ownerId: cfg().ownerId, config, now });
   function say(body) {
+    if (Object.hasOwn(body, 'actionResult')) return sayIdeaResult(store, body, sendLine);
+    return sendLine(body);
+  }
+  function sendLine(body) {
     restates.validate(body.restate);
     scanSecrets(body);
     text(body.text, 'text', 4000, true);

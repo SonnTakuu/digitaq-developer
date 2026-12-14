@@ -55,7 +55,9 @@ const schemas = {
   'POST /cards/:id/settle': fields('opId ok picks choice decision'),
   'POST /messages': fields('opId kind ticket project text advance notice'),
   'POST /messages/:id/retract': fields('opId'),
-  'POST /say': fields('opId text replyTo ctx options silent restate notice files', { ctx: fields('kind id'), options: [fields('key label on')] }),
+  'POST /say': fields('opId text replyTo ctx options silent restate notice files actionResult', {
+    actionResult: fields('seq ticket result'), ctx: fields('kind id'), options: [fields('key label on')],
+  }),
   'PUT /channels/:key': fields('opId name what base addr note empty'),
   'POST /import': fields('opId dryRun projects ideas tickets cards messages', {
     projects: [fields('id name note sort convUid archived createdAt')],
@@ -213,7 +215,7 @@ export function pmCollabRoutes(deps) {
     if (!tickets.length) throw badField('tickets');
     return c.json({ idea: await ideaPool.plan(ideaPool.owner(), id, tickets[0].id), tickets, version: store.version(), warnings: [] }, 201);
   });
-  // 按工单打回：PM 听出这件事还没想好，把工单放回灵感（同 App 里方案卡的「再想想」）
+  // 按工单打回：PM 听出这件事还没想好，把工单放回灵感（同 App 里方案卡的「放回灵感」）
   r.post('/ideas/return', jsonLimit, async c => {
     const b = wanted(await json(c), 'POST /ideas/return');
     const t = service.row('ticket', b.ticket);

@@ -153,3 +153,53 @@ html.g293.g-q-open:not(.g-bot):not(.g-q-sheet) .g-qr{display:none}
 #gQ .me-t{flex:none;white-space:nowrap}
 #gQ .me.open{max-width:none;flex-wrap:wrap}
 #gQ .me.open .me-h{overflow:visible;white-space:normal}
+/* ===== T-252 r2 原型层样式 ===== */
+/* ① 估算结论：ui.aiu-verdict 加「估算」标（ui.badge 胶囊） */
+.g-qv.est>b{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px}
+.g-qtag{flex:none;display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:999px;background:rgba(120,120,128,.22);color:var(--ink);font-size:calc(13px*var(--fz,1));font-weight:600}
+/* ② 每池一块：标题行 → 大字合计 → 合计条（ui.aiu-total＋ui.aiu-totalbar 按池各用一次） */
+.g-qpool .g-qph{align-items:center}
+.g-qpst{font-size:calc(14px*var(--fz,1))!important;font-weight:600;white-space:nowrap}
+.g-qpst.ok{color:var(--green-ink,#248a3d)!important}
+.g-qpst.out{color:var(--red-ink,#d70015)!important}
+.g-qpn{display:flex;align-items:baseline;gap:2px;font-variant-numeric:tabular-nums;margin-top:-2px}
+.g-qpn b{font-size:calc(28px*var(--fz,1));font-weight:700;line-height:1.2}
+.g-qpn span{font-size:calc(15px*var(--fz,1));color:var(--ink2-ink,var(--ink2))}
+.g-qpool>.g-qunit{margin:-2px 0 2px}
+.g-qpool>.grp{margin-top:4px!important}
+/* 两池合计一组（ui.list-group＋每行 ui.aiu-total＋ui.aiu-totalbar） */
+.g-qpools .g-qpr{display:flex!important;flex-direction:column;gap:4px;padding:12px 16px!important}
+.g-qpools .g-qpn b{font-size:calc(22px*var(--fz,1))}
+.g-qpu{color:var(--ink2-ink,var(--ink2));font-size:calc(13px*var(--fz,1))}
+.g-qpools>.g-qunit{margin:0 4px}
+/* ③ 账户名独占一行，状态挪到条的右边：名字不再被状态挤断 */
+#gQ .g-qan{display:flex;flex-direction:column;min-width:0}
+/* ui.middle-ellipsis 照库里的写法用块级 flex 占满整行：原来 inline-flex＋max-width:70% 让 .me-t 的 70% 按名字自身宽度算，短名也被截成「hi @tydd…」 */
+#gQ .g-qan .me{display:flex;max-width:100%;align-self:stretch}
+#gQ .g-qan .me-h{min-width:0}
+#gQ .g-qar>span{min-width:5.6em;text-align:right}
+#gQ .g-qar{align-items:center;margin:6px 0 4px}
+#gQ .g-qar .g-qab{flex:1;min-width:40px;margin:0}
+.g-qgn{font-size:calc(16px*var(--fz,1));font-weight:500}
+.g-qgm{display:block;color:var(--ink2-ink,var(--ink2));font-size:calc(13px*var(--fz,1));overflow-wrap:anywhere}
+.g-qr b{white-space:nowrap}
+/* ③ Duo 内屏（中档、面板形态）：面板顶边取外壳顶栏高度变量 --g-edge-h（顶栏下沿＋14，开面板时由 edgeH() 刷新），按钮行留在面板上方，不压面板、不挡关闭钮 */
+html.g293.g-top.g-q-sheet #gQ{top:calc(var(--g-edge-h,calc(max(var(--st,0px),14px) + var(--ctl,44px) + 18px)) - 6px)}
+html.g293.g-q-open.g-q-sheet.g-top #gHead,html.g293.g-q-open.g-q-sheet.g-top #gDqh{visibility:visible}
+/* ③ Duo 外屏（竖轴）：同一个面板做成内容区里的整高底部面板，只在面板里滚（滚到头不带走页面、不关面板），底部不加渐隐；关闭钮在竖轴最上面 */
+html.rail #gQ{position:fixed;z-index:30;left:var(--cbSl,0px);right:var(--cbSr,84px);top:calc(var(--cbT0,0px) + 10px);bottom:0;display:flex;flex-direction:column;overflow:hidden;border-radius:var(--r-sheet,30px) var(--r-sheet,30px) 0 0;background:var(--page);color:var(--ink)}
+html.rail #gQ[hidden]{display:none}
+html.rail #gQ::before{background:var(--page)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html.rail #gQ>.g-qhead,html.rail #gQ>.g-qbody{position:relative;z-index:1}
+html.rail #gQ .g-qhead{padding-right:20px}
+html.rail #gQ .g-qhead .g-qx{display:none}
+html.rail #gQ .g-qbody{overscroll-behavior:contain;padding-bottom:calc(24px + var(--cbB0,34px))}
+#gQrx{position:fixed;z-index:31;right:calc(var(--cbx,42px) - 25px);top:var(--dq-nav-top,168px);width:50px;height:50px;display:grid;place-items:center;padding:0;border-radius:50%}
+#gQrx[hidden]{display:none}
+#gQrx svg{width:20px;height:20px}
+/* 面板开着时：「启用通知」横条和竖轴里其余按钮收起（8.8 第 5 条：开着的那一层竖轴里只留它的关闭键） */
+html.g-q-open .cfnb{display:none!important}
+html.rail.g-q-open #chat .cbC,html.rail.g-q-open #aiuRings,html.rail.g-q-open #cbcb,html.rail.g-q-open #imth,html.rail.g-q-open #cbPageBtn,html.rail.g-q-open #cbT{visibility:hidden!important}
+html.natchrome[data-nc~=aiuclose] #gQrx{display:none!important}
+html.natchrome[data-nc~=aiu] #aiuRings{display:none!important}   /* 竖轴里的额度圈由外壳画（chrome 声明 aiu），网页自己的圈收起；没声明时（iPad／Duo 内屏）网页的圈照旧 */
+.g-nw{white-space:nowrap}

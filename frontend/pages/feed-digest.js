@@ -25,9 +25,9 @@ function fdDayName(ms){var d=cbDay(ms),n=cbDay(Date.now()),s=new Date(ms).toLoca
  return d===n?t("fd.today")+" \u00b7 "+s:d===n-1?t("fd.yday")+" \u00b7 "+s:s}
 function fdChips(x){var h="",c=function(label,to){return'<button type="button" class="cbchip kit-tag kit-tag-badge cbfe-id press" data-cbfo="'+imesc(to)+'" aria-label="'+imesc(t("fd.open",{x:label}))+'">'+imesc(label)+"</button>"};
  if(x.ticket)h+=c(x.ticket,x.ticket);
- if(x.card)h+=c(x.card,x.ticket||x.card);else if(x.idea)h+=c(x.idea,"idea:"+x.idea);else if(!x.ticket&&x.message)h+=c(x.message,x.message);return h}
+ if(x.idea&&!x.card)h+=c(x.idea,"idea:"+x.idea);else if(!x.ticket&&!x.card&&x.message)h+=c(x.message,x.message);return h}
 /* the card as it is now (what it said, what he answered) - read only: only the answered view of cbReply is used, never the form */
-function fdCard(x){var c=cfCard(x.cardFull),ub=c.kind==="unblock",h="<h5>"+imesc(cbKind(c.kind)+" \u00b7 "+x.card+(c.rev>1?" \u00b7 "+t("jb.ver",{n:c.rev}):""))+"</h5>";
+function fdCard(x){var c=cfCard(x.cardFull),ub=c.kind==="unblock",h="<h5>"+imesc(cbKind(c.kind)+(c.rev>1?" \u00b7 "+t("jb.ver",{n:c.rev}):""))+"</h5>";
  h+='<p class="cbp1">'+cbRichC(c,"todo",c.todo||"")+"</p>"+cbIfNot(c,"cbp1 cbifn");
  if(c.releaseLog||c.see.text||c.see.imgs.length||c.see.report)h+="<h5>"+t(ub?"cb.h.where":"cb.h.see")+"</h5>"+cbReleaseLog(c,false)+'<p class="cbp1">'+cbRichC(c,"see",c.see.text||"")+"</p>"+cbImgs(c.see.imgs,c.kind==="release"&&!!c.notVerified)+(c.see.report?'<div class="cbrep">'+cbMdS(c.see.report)+"</div>":"");
  if(c.releaseLog||c.steps.length)h+="<h5>"+t(ub?"cb.h.do":"cb.h.try")+"</h5>"+cbReleaseLog(c,true)+cbSteps(c);
